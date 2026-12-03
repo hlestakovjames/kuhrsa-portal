@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KUHRSA Member & Administration Portal
 
-## Getting Started
+The authenticated Next.js portal for the Kisii University Human Resource Students' Association (KUHRSA). It provides the Member and Administration experiences, including role-aware navigation and workflows backed by the KUHRSA API where integration has been implemented.
 
-First, run the development server:
+## Related repositories
+
+- [KUHRSA backend API](https://github.com/hlestakovjames/kuhrsa-backend)
+- [KUHRSA public website](https://github.com/hlestakovjames/kuhrsa-frontend)
+- [KUHRSA system documentation](https://github.com/hlestakovjames/kuhrsa-documentation)
+
+Before making changes, read the documentation repository's [Collaborator Start Here](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/COLLABORATOR-START-HERE.md), [system architecture](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/03-system-architecture/system-architecture.md) and [module register](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/05-module-specifications/module-register.md).
+
+## Technology
+
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+
+Exact dependency versions and scripts are maintained in `package.json` and the lockfile.
+
+## Setup
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the local URL printed by Next.js in the terminal (the default is usually `http://localhost:3000`). The backend must also be running and the portal's API configuration must point to the intended backend environment for authenticated workflows to work.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Do not guess API environment variable names or production values. Inspect the current API client/configuration and approved deployment settings. Never commit secrets or production tokens.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Available scripts
 
-## Learn More
+```bash
+# Development server
+npm run dev
 
-To learn more about Next.js, take a look at the following resources:
+# Production build
+npm run build
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Start the built application
+npm run start
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Lint
+npm run lint
+```
 
-## Deploy on Vercel
+## Application responsibilities
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The portal contains authenticated Member, Executive and Administration experiences. Navigation and visible actions may be role-aware, but the backend remains the authoritative enforcement boundary for authentication, permissions and organization isolation.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The portal includes a mixture of API-connected workspaces and views that have historically used fixtures, mock data or placeholders. A route, screen, button or demonstration record does not prove an operational workflow. Check the current [module register](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/05-module-specifications/module-register.md) and [implementation audit register](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/12-implementation-roadmap/implementation-audit-register.md), then verify the current source and runtime behavior before changing or describing a feature.
+
+## API integration and security
+
+- Trace each portal action to its API client call, backend controller, DTO, service and authorization guard.
+- Treat client-side role checks as presentation/navigation behavior, not a security boundary.
+- Handle loading, empty, success, validation and error states explicitly.
+- Do not replace live API behavior with mock data.
+- Do not expose access tokens, personal information or privileged controls in logs or client-visible error messages.
+- Coordinate changes to shared auth, roles and permissions with the backend owner.
+
+The API contract and permission requirements are maintained in the central documentation repository and must be updated when integration changes.
+
+## Engineering rules
+
+- Preserve established portal layouts and role-aware access behavior unless a change is approved.
+- Reuse existing API clients and shared components before creating alternatives.
+- Do not claim a workflow is complete until its backend integration and acceptance behavior are verified.
+- Update this README and affected central documentation in the same PR as relevant changes.
+- Use feature branches and reviewable PRs; do not push directly to `main`.
+
+## Deployment
+
+Follow the current project-owner deployment process and controlled operations documentation. Do not deploy or change production configuration without explicit approval.

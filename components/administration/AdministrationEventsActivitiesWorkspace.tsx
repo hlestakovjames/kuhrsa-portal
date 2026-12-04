@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { getToken, logout } from "@/lib/auth";
+import ParticipantsAttendancePanel from "./ParticipantsAttendancePanel";
 
 type EventsActivitiesView =
   | "dashboard"
@@ -714,51 +715,19 @@ function ActivityRegistrationView() {
 }
 
 function AttendanceView() {
-  const { events } = useEventsActivitiesData();
+  const { events, activities } = useEventsActivitiesData();
+  const options = [...events, ...activities].map((item) => ({
+    id: item.id,
+    title: item.title,
+    date: item.date,
+    status: item.status,
+  }));
   return (
-    <div className="space-y-6">
-      <Header
-        title="Attendance"
-        description="Monitor attendance records for KUHRSA events."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered" value="312" />
-        <StatCard label="Present" value="262" />
-        <StatCard label="Absent" value="50" />
-        <StatCard label="Attendance Rate" value="84%" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="space-y-3">
-          {events.map((event) => (
-            <div
-              key={event.title}
-              className="rounded-2xl bg-[#F8FBFC] p-4"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-black text-[#0B2633]">
-                    {event.title}
-                  </p>
-
-                  <p className="mt-1 text-xs text-black/40">
-                    {event.registrations} registered • 84% synthetic attendance
-                  </p>
-                </div>
-
-                <Link
-                  href="/administration/events/qr-check-in"
-                  className="text-sm font-black text-[#CE26A4]"
-                >
-                  Check-in →
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
+    <ParticipantsAttendancePanel
+      events={options}
+      title="Attendance"
+      description="Review registrations and record attendance for KUHRSA events and activities."
+    />
   );
 }
 
@@ -866,62 +835,19 @@ function VenuesView() {
 }
 
 function ParticipantsView() {
+  const { events, activities } = useEventsActivitiesData();
+  const options = [...events, ...activities].map((item) => ({
+    id: item.id,
+    title: item.title,
+    date: item.date,
+    status: item.status,
+  }));
   return (
-    <div className="space-y-6">
-      <Header
-        title="Participants"
-        description="View and manage registered event participants."
-      />
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left">
-            <thead>
-              <tr className="border-b border-black/[0.06]">
-                {[
-                  "Participant",
-                  "Member Number",
-                  "Event",
-                  "Status",
-                ].map((item) => (
-                  <th
-                    key={item}
-                    className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black/35 first:pl-0"
-                  >
-                    {item}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody>
-              {participants.map((item) => (
-                <tr
-                  key={`${item.member}-${item.event}`}
-                  className="border-b border-black/[0.05] last:border-0"
-                >
-                  <td className="px-3 py-4 text-sm font-black text-[#0B2633] first:pl-0">
-                    {item.name}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs text-black/55">
-                    {item.member}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs text-black/55">
-                    {item.event}
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={item.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+    <ParticipantsAttendancePanel
+      events={options}
+      title="Participants"
+      description="View the live registered-participant list for a selected KUHRSA event or activity."
+    />
   );
 }
 

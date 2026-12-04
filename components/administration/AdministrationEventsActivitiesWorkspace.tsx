@@ -839,7 +839,7 @@ export default function AdministrationEventsActivitiesWorkspace({
         return;
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
       const request = async (path: string) => {
         const response = await fetch(`${apiUrl}${path}`, {
           headers: { Authorization: `Bearer ${token}` },

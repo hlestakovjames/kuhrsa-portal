@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type EventsActivitiesView =
@@ -38,11 +38,19 @@ type ActivityRecord = {
   status: string;
 };
 
-let events: EventRecord[] = [];
+type VenueRecord = { name: string; capacity: number; location: string; status: string };
 
-let activities: ActivityRecord[] = [];
+const EventsActivitiesDataContext = createContext<{
+  events: EventRecord[];
+  activities: ActivityRecord[];
+  venues: VenueRecord[];
+} | null>(null);
 
-let venues: Array<{ name: string; capacity: number; location: string; status: string }> = [];
+function useEventsActivitiesData() {
+  const context = useContext(EventsActivitiesDataContext);
+  if (!context) throw new Error("Events & Activities data context is unavailable.");
+  return context;
+}
 
 const participants = [
   {
@@ -191,6 +199,7 @@ function Badge({ value }: { value: string }) {
 }
 
 function EventsTable() {
+  const { events } = useEventsActivitiesData();
   return (
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
       <div className="mb-5 flex items-center justify-between gap-4">
@@ -268,6 +277,7 @@ function EventsTable() {
 }
 
 function ActivitiesTable() {
+  const { activities } = useEventsActivitiesData();
   return (
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
       <div className="mb-5">
@@ -307,6 +317,7 @@ function ActivitiesTable() {
 }
 
 function DashboardView() {
+  const { events, activities } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -356,6 +367,7 @@ function DashboardView() {
 }
 
 function EventsView() {
+  const { events } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -385,6 +397,7 @@ function EventsView() {
 }
 
 function ActivitiesView() {
+  const { activities } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -404,6 +417,7 @@ function ActivitiesView() {
 }
 
 function EventRegistrationView() {
+  const { events } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -443,6 +457,7 @@ function EventRegistrationView() {
 }
 
 function ActivityRegistrationView() {
+  const { activities } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -482,6 +497,7 @@ function ActivityRegistrationView() {
 }
 
 function AttendanceView() {
+  const { events } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -592,6 +608,7 @@ function QRCheckInView() {
 }
 
 function VenuesView() {
+  const { venues } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -826,7 +843,9 @@ function ReportsView() {
 export default function AdministrationEventsActivitiesWorkspace({
   view,
 }: Props) {
-  const [, setRevision] = useState(0);
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [activities, setActivities] = useState<ActivityRecord[]>([]);
+  const [venues, setVenues] = useState<VenueRecord[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -878,27 +897,26 @@ export default function AdministrationEventsActivitiesWorkspace({
           COMPLETED: "Completed",
         }[value] ?? value);
 
-        events = (Array.isArray(eventRows) ? eventRows : []).map((item: any) => ({
+        setEvents((Array.isArray(eventRows) ? eventRows : []).map((item: any) => ({
           title: item.title,
           date: formatDate(item.startsAt),
           venue: item.venue?.name ?? "Venue not assigned",
           registrations: item._count?.registrations ?? 0,
           status: statusLabel(item.status),
-        }));
-        activities = (Array.isArray(activityRows) ? activityRows : []).map((item: any) => ({
+        })));
+        setActivities((Array.isArray(activityRows) ? activityRows : []).map((item: any) => ({
           title: item.title,
           date: formatDate(item.startsAt),
           participants: item._count?.registrations ?? 0,
           status: statusLabel(item.status),
-        }));
-        venues = (Array.isArray(venueRows) ? venueRows : []).map((item: any) => ({
+        })));
+        setVenues((Array.isArray(venueRows) ? venueRows : []).map((item: any) => ({
           name: item.name,
           capacity: item.capacity ?? 0,
           location: item.location ?? "Location not specified",
           status: item.isActive ? "Available" : "Unavailable",
-        }));
+        })));
         setLoadError(null);
-        setRevision((value) => value + 1);
       } catch (error) {
         if (active) setLoadError(error instanceof Error ? error.message : "Unable to load event data.");
       }
@@ -961,7 +979,9 @@ export default function AdministrationEventsActivitiesWorkspace({
           Live event data is unavailable: {loadError}
         </div>
       ) : null}
-      {content}
+      <EventsActivitiesDataContext.Provider value={{ events, activities, venues }}>
+        {content}
+      </EventsActivitiesDataContext.Provider>
     </div>
   );
 }

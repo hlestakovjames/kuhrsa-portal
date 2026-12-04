@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type EventsActivitiesView =
@@ -241,7 +241,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
 
   let title = "Events & Activities Overview";
   let description = "Discover published KUHRSA events and activities, register for opportunities and review your participation.";
-  let content: React.ReactNode;
+  let content: ReactNode;
 
   if (view === "overview") {
     title = "Events & Activities Overview";

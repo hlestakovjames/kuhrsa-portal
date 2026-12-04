@@ -38,71 +38,11 @@ type ActivityRecord = {
   status: string;
 };
 
-let events: EventRecord[] = [
-  {
-    title: "AGM & First-Year Welcome",
-    date: "17 Sep 2026",
-    venue: "New Amphitheater",
-    registrations: 214,
-    status: "Upcoming",
-  },
-  {
-    title: "Professional Development Session",
-    date: "24 Sep 2026",
-    venue: "Main Lecture Hall",
-    registrations: 86,
-    status: "Registration Open",
-  },
-  {
-    title: "Leadership Forum",
-    date: "03 Oct 2026",
-    venue: "University Conference Centre",
-    registrations: 112,
-    status: "Planned",
-  },
-];
+let events: EventRecord[] = [];
 
-let activities: ActivityRecord[] = [
-  {
-    title: "Student Mentorship",
-    date: "19 Sep 2026",
-    participants: 54,
-    status: "Upcoming",
-  },
-  {
-    title: "Career & Professional Engagement",
-    date: "27 Sep 2026",
-    participants: 72,
-    status: "Registration Open",
-  },
-  {
-    title: "Academic Support Initiative",
-    date: "05 Oct 2026",
-    participants: 41,
-    status: "Planned",
-  },
-];
+let activities: ActivityRecord[] = [];
 
-let venues = [
-  {
-    name: "New Amphitheater",
-    capacity: 500,
-    location: "Main Campus",
-    status: "Available",
-  },
-  {
-    name: "Main Lecture Hall",
-    capacity: 250,
-    location: "Academic Block",
-    status: "Available",
-  },
-  {
-    name: "Student Centre",
-    capacity: 180,
-    location: "Student Centre",
-    status: "Reserved",
-  },
-];
+let venues: Array<{ name: string; capacity: number; location: string; status: string }> = [];
 
 const participants = [
   {

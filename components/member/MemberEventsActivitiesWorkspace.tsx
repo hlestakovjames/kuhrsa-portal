@@ -206,10 +206,6 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     () => registrations.filter((registration) => registration.status === "REGISTERED"),
     [registrations],
   );
-  const cancelledRegistrations = useMemo(
-    () => registrations.filter((registration) => registration.status === "CANCELLED"),
-    [registrations],
-  );
   const registeredByEvent = useMemo(
     () => new Map(activeRegistrations.map((registration) => [registration.eventId, registration])),
     [activeRegistrations],

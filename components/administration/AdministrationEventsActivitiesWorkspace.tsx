@@ -200,7 +200,7 @@ function EventsTable() {
           </h2>
 
           <p className="mt-1 text-sm text-black/40">
-            Synthetic event records for frontend development.
+            Live event records from the KUHRSA Events API.
           </p>
         </div>
 
@@ -276,7 +276,7 @@ function ActivitiesTable() {
         </h2>
 
         <p className="mt-1 text-sm text-black/40">
-          Activities remain separate from event records.
+          Live activity records from the KUHRSA Events API.
         </p>
       </div>
 
@@ -315,10 +315,10 @@ function DashboardView() {
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Upcoming Events" value="12" />
-        <StatCard label="Upcoming Activities" value="8" />
-        <StatCard label="Registrations" value="312" />
-        <StatCard label="Attendance Rate" value="84%" />
+        <StatCard label="Events" value={String(events.length)} />
+        <StatCard label="Activities" value={String(activities.length)} />
+        <StatCard label="Registrations" value={String(events.reduce((total, item) => total + item.registrations, 0) + activities.reduce((total, item) => total + item.participants, 0))} />
+        <StatCard label="Attendance Rate" value="Not available" />
       </section>
 
       <EventsTable />
@@ -372,9 +372,9 @@ function EventsView() {
 
         <div className="mt-5 grid gap-3 md:grid-cols-3">
           {[
-            ["Upcoming", "12"],
-            ["Registration Open", "7"],
-            ["Completed", "28"],
+            ["Published", String(events.filter((item) => item.status === "Published").length)],
+            ["Draft", String(events.filter((item) => item.status === "Draft").length)],
+            ["Completed", String(events.filter((item) => item.status === "Completed").length)],
           ].map(([label, value]) => (
             <StatCard key={label} label={label} value={value} />
           ))}
@@ -395,9 +395,9 @@ function ActivitiesView() {
       <ActivitiesTable />
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Upcoming" value="8" />
-        <StatCard label="Participants" value="167" />
-        <StatCard label="Completed" value="31" />
+        <StatCard label="Activities" value={String(activities.length)} />
+        <StatCard label="Registrations" value={String(activities.reduce((total, item) => total + item.participants, 0))} />
+        <StatCard label="Completed" value={String(activities.filter((item) => item.status === "Completed").length)} />
       </section>
     </div>
   );

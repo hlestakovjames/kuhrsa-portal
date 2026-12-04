@@ -36,7 +36,8 @@ type ApiRegistration = {
   id: string;
   eventId: string;
   registeredAt: string;
-  status: string;
+  cancelledAt: string | null;
+  status: "REGISTERED" | "CANCELLED";
   event: ApiEvent;
   attendance: { id: string; checkedInAt: string } | null;
 };
@@ -201,13 +202,23 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     void load();
   }, [load, refreshVersion]);
 
-  const registeredByEvent = useMemo(
-    () => new Map(registrations.map((registration) => [registration.eventId, registration])),
+  const activeRegistrations = useMemo(
+    () => registrations.filter((registration) => registration.status === "REGISTERED"),
     [registrations],
   );
+  const cancelledRegistrations = useMemo(
+    () => registrations.filter((registration) => registration.status === "CANCELLED"),
+    [registrations],
+  );
+  const registeredByEvent = useMemo(
+    () => new Map(activeRegistrations.map((registration) => [registration.eventId, registration])),
+    [activeRegistrations],
+  );
   const allEvents = useMemo(() => [...events, ...activities], [events, activities]);
-  const upcomingRegistrations = registrations.filter((registration) => new Date(registration.event.startsAt).getTime() >= Date.now());
-  const pastRegistrations = registrations.filter((registration) => new Date(registration.event.startsAt).getTime() < Date.now());
+  const upcomingRegistrations = activeRegistrations.filter((registration) => new Date(registration.event.startsAt).getTime() >= Date.now());
+  const pastRegistrations = registrations.filter((registration) =>
+    registration.status === "CANCELLED" || new Date(registration.event.startsAt).getTime() < Date.now(),
+  );
 
   const runRegistrationAction = async (eventId: string, action: "register" | "cancel-registration") => {
     setBusyId(eventId);
@@ -250,7 +261,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
         <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <InfoTile label="Upcoming Events" value={String(events.length)} />
           <InfoTile label="Upcoming Activities" value={String(activities.length)} />
-          <InfoTile label="My Registrations" value={String(registrations.length)} />
+          <InfoTile label="Active Registrations" value={String(activeRegistrations.length)} />
           <InfoTile label="Past Registered Items" value={String(pastRegistrations.length)} />
         </section>
         <section className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -273,7 +284,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
           <h2 className="text-lg font-black text-[#0B2633]">My Participation</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <InfoTile label="Upcoming registrations" value={String(upcomingRegistrations.length)} />
-            <InfoTile label="Attendance records" value={String(registrations.filter((item) => Boolean(item.attendance)).length)} />
+            <InfoTile label="Attendance records" value={String(activeRegistrations.filter((item) => Boolean(item.attendance)).length)} />
           </div>
         </section>
       </>
@@ -296,12 +307,20 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     content = eventCards(activities.filter((event) => !registeredByEvent.has(event.id)));
   } else if (view === "registrations") {
     title = "My Registrations";
-    description = "Review your active registrations and cancel those that have not yet been checked in.";
+    description = "Review your active and cancelled registrations, including their status and cancellation dates.";
     content = (
       <section className="mt-6 space-y-4">
-        {registrations.length ? registrations.map((registration) => (
+        {registrations.length ? registrations.map((registration) => registration.status === "CANCELLED" ? (
+          <div key={registration.id} className="rounded-2xl border border-black/[0.06] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-sm font-black text-[#0B2633]">{registration.event.title}</p><p className="mt-1 text-xs text-black/45">{formatDate(registration.event.startsAt)} · {registration.event.kind === "EVENT" ? "Event" : "Activity"}</p></div>
+              <span className={`rounded-full px-3 py-1 text-xs font-black ${statusClass("Cancelled")}`}>Cancelled</span>
+            </div>
+            <p className="mt-3 text-xs text-black/50">Cancelled {registration.cancelledAt ? formatDateTime(registration.cancelledAt) : "date unavailable"}</p>
+          </div>
+        ) : (
           <EventCard key={registration.id} event={registration.event} registration={registration} busy={busyId === registration.eventId} onRegister={(id) => void runRegistrationAction(id, "register")} onCancel={(id) => void runRegistrationAction(id, "cancel-registration")} />
-        )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-black/45">You do not have any active event or activity registrations.</div>}
+        )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-black/45">You do not have any event or activity registration records yet.</div>}
       </section>
     );
   } else if (view === "attendance") {
@@ -320,12 +339,15 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     );
   } else if (view === "history") {
     title = "Participation History";
-    description = "Review previous registrations and recorded attendance.";
+    description = "Review past participation and cancelled registrations, including recorded attendance where available.";
     content = (
       <section className="mt-6 space-y-3">
         {pastRegistrations.length ? pastRegistrations.map((registration) => (
-          <div key={registration.id} className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-sm font-black text-[#0B2633]">{registration.event.title}</p><p className="mt-1 text-xs text-black/45">{formatDate(registration.event.startsAt)} · {registration.event.kind === "EVENT" ? "Event" : "Activity"}</p><p className="mt-2 text-xs text-black/50">{registration.attendance ? "Attendance recorded" : "Registered; attendance not recorded"}</p></div>
-        )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-black/45">No past registered items are available yet.</div>}
+          <div key={registration.id} className="rounded-2xl border border-black/[0.06] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-black text-[#0B2633]">{registration.event.title}</p><p className="mt-1 text-xs text-black/45">{formatDate(registration.event.startsAt)} · {registration.event.kind === "EVENT" ? "Event" : "Activity"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-black ${statusClass(registration.status === "CANCELLED" ? "Cancelled" : "Registered")}`}>{registration.status === "CANCELLED" ? "Cancelled" : "Completed / past"}</span></div>
+            <p className="mt-2 text-xs text-black/50">{registration.status === "CANCELLED" ? `Cancelled ${registration.cancelledAt ? formatDateTime(registration.cancelledAt) : "date unavailable"}` : registration.attendance ? "Attendance recorded" : "Registered; attendance not recorded"}</p>
+          </div>
+        )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-black/45">No past or cancelled registrations are available yet.</div>}
       </section>
     );
   } else {

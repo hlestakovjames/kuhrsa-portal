@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getToken, logout } from "@/lib/auth";
 
 type EventsActivitiesView =
   | "dashboard"
@@ -36,7 +38,7 @@ type ActivityRecord = {
   status: string;
 };
 
-const events: EventRecord[] = [
+let events: EventRecord[] = [
   {
     title: "AGM & First-Year Welcome",
     date: "17 Sep 2026",
@@ -60,7 +62,7 @@ const events: EventRecord[] = [
   },
 ];
 
-const activities: ActivityRecord[] = [
+let activities: ActivityRecord[] = [
   {
     title: "Student Mentorship",
     date: "19 Sep 2026",
@@ -81,7 +83,7 @@ const activities: ActivityRecord[] = [
   },
 ];
 
-const venues = [
+let venues = [
   {
     name: "New Amphitheater",
     capacity: 500,
@@ -884,45 +886,142 @@ function ReportsView() {
 export default function AdministrationEventsActivitiesWorkspace({
   view,
 }: Props) {
-  switch (view) {
-    case "events":
-      return <EventsView />;
+  const [, setRevision] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-    case "activities":
-      return <ActivitiesView />;
+  useEffect(() => {
+    let active = true;
 
-    case "event-registration":
-      return <EventRegistrationView />;
+    async function loadEvents() {
+      const token = getToken();
+      if (!token) {
+        if (active) setLoadError("Your session has expired. Please sign in again.");
+        return;
+      }
 
-    case "activity-registration":
-      return <ActivityRegistrationView />;
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
+      const request = async (path: string) => {
+        const response = await fetch(`${apiUrl}${path}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => null);
+        if (response.status === 401) {
+          logout();
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+        if (!response.ok) {
+          const message = Array.isArray(data?.message) ? data.message.join(", ") : data?.message;
+          throw new Error(message || "Events and activities could not be loaded.");
+        }
+        return data;
+      };
 
-    case "attendance":
-      return <AttendanceView />;
+      try {
+        const [eventRows, activityRows, venueRows] = await Promise.all([
+          request("/events?kind=EVENT"),
+          request("/events?kind=ACTIVITY"),
+          request("/events/venues"),
+        ]);
+        if (!active) return;
 
-    case "qr-check-in":
-      return <QRCheckInView />;
+        const formatDate = (value: string) =>
+          new Date(value).toLocaleDateString("en-KE", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          });
+        const statusLabel = (value: string) => ({
+          DRAFT: "Draft",
+          PUBLISHED: "Published",
+          CANCELLED: "Cancelled",
+          COMPLETED: "Completed",
+        }[value] ?? value);
 
-    case "venues":
-      return <VenuesView />;
+        events = (Array.isArray(eventRows) ? eventRows : []).map((item: any) => ({
+          title: item.title,
+          date: formatDate(item.startsAt),
+          venue: item.venue?.name ?? "Venue not assigned",
+          registrations: item._count?.registrations ?? 0,
+          status: statusLabel(item.status),
+        }));
+        activities = (Array.isArray(activityRows) ? activityRows : []).map((item: any) => ({
+          title: item.title,
+          date: formatDate(item.startsAt),
+          participants: item._count?.registrations ?? 0,
+          status: statusLabel(item.status),
+        }));
+        venues = (Array.isArray(venueRows) ? venueRows : []).map((item: any) => ({
+          name: item.name,
+          capacity: item.capacity ?? 0,
+          location: item.location ?? "Location not specified",
+          status: item.isActive ? "Available" : "Unavailable",
+        }));
+        setLoadError(null);
+        setRevision((value) => value + 1);
+      } catch (error) {
+        if (active) setLoadError(error instanceof Error ? error.message : "Unable to load event data.");
+      }
+    }
 
-    case "participants":
-      return <ParticipantsView />;
+    void loadEvents();
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    case "logistics":
-      return <LogisticsView />;
+  const content = (() => {
+    switch (view) {
+      case "events":
+        return <EventsView />;
 
-    case "tasks":
-      return <TasksView />;
+      case "activities":
+        return <ActivitiesView />;
 
-    case "documents":
-      return <DocumentsView />;
+      case "event-registration":
+        return <EventRegistrationView />;
 
-    case "reports":
-      return <ReportsView />;
+      case "activity-registration":
+        return <ActivityRegistrationView />;
 
-    case "dashboard":
-    default:
-      return <DashboardView />;
-  }
+      case "attendance":
+        return <AttendanceView />;
+
+      case "qr-check-in":
+        return <QRCheckInView />;
+
+      case "venues":
+        return <VenuesView />;
+
+      case "participants":
+        return <ParticipantsView />;
+
+      case "logistics":
+        return <LogisticsView />;
+
+      case "tasks":
+        return <TasksView />;
+
+      case "documents":
+        return <DocumentsView />;
+
+      case "reports":
+        return <ReportsView />;
+
+      case "dashboard":
+      default:
+        return <DashboardView />;
+    }
+  })();
+
+  return (
+    <div className="space-y-4">
+      {loadError ? (
+        <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Live event data is unavailable: {loadError}
+        </div>
+      ) : null}
+      {content}
+    </div>
+  );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type EventsActivitiesView =
@@ -46,7 +46,7 @@ type ActivityRecord = EventFormRecord & {
   participants: number;
 };
 
-type VenueRecord = { name: string; capacity: number; location: string; status: string };
+type VenueRecord = { id: string; name: string; capacity: number; location: string; status: string };
 
 const EventsActivitiesDataContext = createContext<{
   events: EventRecord[];
@@ -451,7 +451,7 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
     return data;
   };
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     setError(null);
@@ -537,7 +537,7 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
           Venue
           <select value={venueId} onChange={(event) => setVenueId(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]">
             <option value="">No venue assigned</option>
-            {venues.map((venue) => <option key={venue.name} value={(venue as VenueRecord & { id?: string }).id}>{venue.name}</option>)}
+            {venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
           </select>
         </label>
         <label className="space-y-1 text-xs font-bold text-black/60">

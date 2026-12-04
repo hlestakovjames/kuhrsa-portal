@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type EventOption = { id: string; title: string; date: string; status: string };
@@ -44,7 +44,7 @@ export default function ParticipantsAttendancePanel({ events, title, description
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
 
-  async function request(path: string, method = "GET", body?: unknown) {
+  const request = useCallback(async (path: string, method = "GET", body?: unknown) => {
     const token = getToken();
     if (!token) {
       logout();
@@ -69,7 +69,7 @@ export default function ParticipantsAttendancePanel({ events, title, description
       throw new Error(message || "The participant data could not be loaded.");
     }
     return data;
-  }
+  }, [apiUrl]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -84,7 +84,7 @@ export default function ParticipantsAttendancePanel({ events, title, description
       .catch((cause) => { if (active) { setDetail(null); setError(cause instanceof Error ? cause.message : "Unable to load participants."); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [selectedId, refreshVersion]);
+  }, [selectedId, refreshVersion, request]);
 
   const registrations = detail?.registrations ?? [];
   const attendedCount = registrations.filter((item) => Boolean(item.attendance)).length;

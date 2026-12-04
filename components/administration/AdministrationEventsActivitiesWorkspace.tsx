@@ -62,33 +62,6 @@ function useEventsActivitiesData() {
   return context;
 }
 
-const participants = [
-  {
-    name: "Alex Morgan",
-    member: "KUHRSA-STD-0042",
-    event: "AGM & First-Year Welcome",
-    status: "Registered",
-  },
-  {
-    name: "Brian Otieno",
-    member: "KUHRSA-STD-0077",
-    event: "Professional Development Session",
-    status: "Registered",
-  },
-  {
-    name: "Cynthia Wambui",
-    member: "KUHRSA-ALU-0018",
-    event: "Leadership Forum",
-    status: "Confirmed",
-  },
-  {
-    name: "Daniel Kariuki",
-    member: "KUHRSA-LCT-0009",
-    event: "AGM & First-Year Welcome",
-    status: "Attended",
-  },
-];
-
 const tasks = [
   {
     title: "Confirm amphitheater setup",

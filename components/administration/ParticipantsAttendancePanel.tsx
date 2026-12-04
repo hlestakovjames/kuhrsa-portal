@@ -42,7 +42,7 @@ export default function ParticipantsAttendancePanel({ events, title, description
   const [search, setSearch] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
 
   const request = useCallback(async (path: string, method = "GET", body?: unknown) => {
     const token = getToken();

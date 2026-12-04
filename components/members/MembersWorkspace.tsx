@@ -591,7 +591,11 @@ async function downloadFile(
   );
 }
 
-export default function MembersWorkspace() {
+export default function MembersWorkspace({
+  initialView = "registry",
+}: {
+  initialView?: MembersView;
+}) {
   const router = useRouter();
 
   const [members, setMembers] =
@@ -611,7 +615,7 @@ export default function MembersWorkspace() {
 
   const [view, setView] =
     useState<MembersView>(
-      "registry",
+      initialView,
     );
 
   const [search, setSearch] =

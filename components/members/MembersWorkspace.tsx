@@ -593,8 +593,12 @@ async function downloadFile(
 
 export default function MembersWorkspace({
   initialView = "registry",
+  initialCategory = "ALL",
+  initialStatus = "ALL",
 }: {
   initialView?: MembersView;
+  initialCategory?: "ALL" | MemberCategory;
+  initialStatus?: "ALL" | MemberStatus;
 }) {
   const router = useRouter();
 
@@ -626,14 +630,14 @@ export default function MembersWorkspace({
     setCategoryFilter,
   ] = useState<
     "ALL" | MemberCategory
-  >("ALL");
+  >(initialCategory);
 
   const [
     statusFilter,
     setStatusFilter,
   ] = useState<
     "ALL" | MemberStatus
-  >("ALL");
+  >(initialStatus);
 
   const [
     activationFilter,

@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
+import { getToken, logout } from "@/lib/auth";
+import ParticipantsAttendancePanel from "./ParticipantsAttendancePanel";
 
 type EventsActivitiesView =
   | "dashboard"
@@ -21,113 +24,43 @@ type Props = {
   view: EventsActivitiesView;
 };
 
-type EventRecord = {
+type EventFormRecord = {
+  id: string;
   title: string;
   date: string;
+  startsAt: string;
+  endsAt: string;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  venueId: string | null;
+  capacity: number | null;
+  description: string;
+  status: string;
+};
+
+type EventRecord = EventFormRecord & {
   venue: string;
   registrations: number;
-  status: string;
 };
 
-type ActivityRecord = {
-  title: string;
-  date: string;
+type ActivityRecord = EventFormRecord & {
   participants: number;
-  status: string;
 };
 
-const events: EventRecord[] = [
-  {
-    title: "AGM & First-Year Welcome",
-    date: "17 Sep 2026",
-    venue: "New Amphitheater",
-    registrations: 214,
-    status: "Upcoming",
-  },
-  {
-    title: "Professional Development Session",
-    date: "24 Sep 2026",
-    venue: "Main Lecture Hall",
-    registrations: 86,
-    status: "Registration Open",
-  },
-  {
-    title: "Leadership Forum",
-    date: "03 Oct 2026",
-    venue: "University Conference Centre",
-    registrations: 112,
-    status: "Planned",
-  },
-];
+type VenueRecord = { id: string; name: string; capacity: number; location: string; status: string };
 
-const activities: ActivityRecord[] = [
-  {
-    title: "Student Mentorship",
-    date: "19 Sep 2026",
-    participants: 54,
-    status: "Upcoming",
-  },
-  {
-    title: "Career & Professional Engagement",
-    date: "27 Sep 2026",
-    participants: 72,
-    status: "Registration Open",
-  },
-  {
-    title: "Academic Support Initiative",
-    date: "05 Oct 2026",
-    participants: 41,
-    status: "Planned",
-  },
-];
+const EventsActivitiesDataContext = createContext<{
+  events: EventRecord[];
+  activities: ActivityRecord[];
+  venues: VenueRecord[];
+  refresh: () => void;
+} | null>(null);
 
-const venues = [
-  {
-    name: "New Amphitheater",
-    capacity: 500,
-    location: "Main Campus",
-    status: "Available",
-  },
-  {
-    name: "Main Lecture Hall",
-    capacity: 250,
-    location: "Academic Block",
-    status: "Available",
-  },
-  {
-    name: "Student Centre",
-    capacity: 180,
-    location: "Student Centre",
-    status: "Reserved",
-  },
-];
-
-const participants = [
-  {
-    name: "Alex Morgan",
-    member: "KUHRSA-STD-0042",
-    event: "AGM & First-Year Welcome",
-    status: "Registered",
-  },
-  {
-    name: "Brian Otieno",
-    member: "KUHRSA-STD-0077",
-    event: "Professional Development Session",
-    status: "Registered",
-  },
-  {
-    name: "Cynthia Wambui",
-    member: "KUHRSA-ALU-0018",
-    event: "Leadership Forum",
-    status: "Confirmed",
-  },
-  {
-    name: "Daniel Kariuki",
-    member: "KUHRSA-LCT-0009",
-    event: "AGM & First-Year Welcome",
-    status: "Attended",
-  },
-];
+function useEventsActivitiesData() {
+  const context = useContext(EventsActivitiesDataContext);
+  if (!context) throw new Error("Events & Activities data context is unavailable.");
+  return context;
+}
 
 const tasks = [
   {
@@ -249,6 +182,7 @@ function Badge({ value }: { value: string }) {
 }
 
 function EventsTable() {
+  const { events } = useEventsActivitiesData();
   return (
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
       <div className="mb-5 flex items-center justify-between gap-4">
@@ -258,7 +192,7 @@ function EventsTable() {
           </h2>
 
           <p className="mt-1 text-sm text-black/40">
-            Synthetic event records for frontend development.
+            Live event records from the KUHRSA Events API.
           </p>
         </div>
 
@@ -326,6 +260,7 @@ function EventsTable() {
 }
 
 function ActivitiesTable() {
+  const { activities } = useEventsActivitiesData();
   return (
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
       <div className="mb-5">
@@ -334,7 +269,7 @@ function ActivitiesTable() {
         </h2>
 
         <p className="mt-1 text-sm text-black/40">
-          Activities remain separate from event records.
+          Live activity records from the KUHRSA Events API.
         </p>
       </div>
 
@@ -365,6 +300,7 @@ function ActivitiesTable() {
 }
 
 function DashboardView() {
+  const { events, activities } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -373,10 +309,10 @@ function DashboardView() {
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Upcoming Events" value="12" />
-        <StatCard label="Upcoming Activities" value="8" />
-        <StatCard label="Registrations" value="312" />
-        <StatCard label="Attendance Rate" value="84%" />
+        <StatCard label="Events" value={String(events.length)} />
+        <StatCard label="Activities" value={String(activities.length)} />
+        <StatCard label="Registrations" value={String(events.reduce((total, item) => total + item.registrations, 0) + activities.reduce((total, item) => total + item.participants, 0))} />
+        <StatCard label="Attendance Rate" value="Not available" />
       </section>
 
       <EventsTable />
@@ -413,13 +349,220 @@ function DashboardView() {
   );
 }
 
+function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
+  const { events, activities, venues, refresh } = useEventsActivitiesData();
+  const records = kind === "EVENT" ? events : activities;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [registrationOpensAt, setRegistrationOpensAt] = useState("");
+  const [registrationClosesAt, setRegistrationClosesAt] = useState("");
+  const [venueId, setVenueId] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const reset = () => {
+    setEditingId(null);
+    setTitle("");
+    setDescription("");
+    setStartsAt("");
+    setEndsAt("");
+    setRegistrationOpensAt("");
+    setRegistrationClosesAt("");
+    setVenueId("");
+    setCapacity("");
+    setError(null);
+  };
+
+  const toLocalInput = (value: string | null) => {
+    if (!value) return "";
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  };
+
+  const editRecord = (record: EventFormRecord) => {
+    setEditingId(record.id);
+    setTitle(record.title);
+    setDescription(record.description ?? "");
+    setStartsAt(toLocalInput(record.startsAt));
+    setEndsAt(toLocalInput(record.endsAt));
+    setRegistrationOpensAt(toLocalInput(record.registrationOpensAt));
+    setRegistrationClosesAt(toLocalInput(record.registrationClosesAt));
+    setVenueId(record.venueId ?? "");
+    setCapacity(record.capacity == null ? "" : String(record.capacity));
+    setError(null);
+  };
+
+  const apiRequest = async (path: string, method: string, body?: unknown) => {
+    const token = getToken();
+    if (!token) {
+      logout();
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
+    const response = await fetch(`${apiUrl}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) {
+      logout();
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    if (!response.ok) {
+      const message = Array.isArray(data?.message) ? data.message.join(", ") : data?.message;
+      throw new Error(message || "The event operation could not be completed.");
+    }
+    return data;
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const payload: Record<string, unknown> = {
+        title: title.trim(),
+        description: description.trim(),
+        startsAt: new Date(startsAt).toISOString(),
+        endsAt: new Date(endsAt).toISOString(),
+      };
+      if (!editingId) payload.kind = kind;
+      if (registrationOpensAt) payload.registrationOpensAt = new Date(registrationOpensAt).toISOString();
+      if (registrationClosesAt) payload.registrationClosesAt = new Date(registrationClosesAt).toISOString();
+      if (venueId) payload.venueId = venueId;
+      else if (editingId) payload.venueId = null;
+      if (capacity.trim()) payload.capacity = Number(capacity);
+      else if (editingId) payload.capacity = null;
+
+      await apiRequest(editingId ? `/events/${editingId}` : "/events", editingId ? "PATCH" : "POST", payload);
+      reset();
+      refresh();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to save the event.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const runAction = async (record: EventFormRecord, action: "publish" | "cancel") => {
+    setError(null);
+    try {
+      await apiRequest(`/events/${record.id}/${action}`, "POST");
+      refresh();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to update the event.");
+    }
+  };
+
+  return (
+    <section className="space-y-5 rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-black text-[#0B2633]">
+            {editingId ? "Edit record" : `Create ${kind === "EVENT" ? "event" : "activity"}`}
+          </h2>
+          <p className="mt-1 text-sm text-black/45">
+            Changes are saved to the KUHRSA backend.
+          </p>
+        </div>
+        {editingId ? (
+          <button type="button" onClick={reset} className="rounded-xl border border-black/10 px-4 py-2 text-xs font-bold">
+            Cancel editing
+          </button>
+        ) : null}
+      </div>
+
+      <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+        <label className="space-y-1 text-xs font-bold text-black/60 md:col-span-2">
+          Title
+          <input required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60 md:col-span-2">
+          Description
+          <textarea maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" rows={3} />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Starts
+          <input required type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Ends
+          <input required type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Registration opens
+          <input type="datetime-local" value={registrationOpensAt} onChange={(event) => setRegistrationOpensAt(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Registration closes
+          <input type="datetime-local" value={registrationClosesAt} onChange={(event) => setRegistrationClosesAt(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Venue
+          <select value={venueId} onChange={(event) => setVenueId(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]">
+            <option value="">No venue assigned</option>
+            {venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Capacity (optional)
+          <input type="number" min="1" step="1" value={capacity} onChange={(event) => setCapacity(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        {error ? <p role="alert" className="text-sm text-red-700 md:col-span-2">{error}</p> : null}
+        <div className="flex gap-2 md:col-span-2">
+          <button disabled={saving} type="submit" className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-50">
+            {saving ? "Saving…" : editingId ? "Save changes" : "Create draft"}
+          </button>
+          {editingId ? <button type="button" onClick={reset} className="rounded-xl border border-black/10 px-5 py-3 text-xs font-bold">Discard</button> : null}
+        </div>
+      </form>
+
+      <div className="space-y-2 border-t border-black/[0.06] pt-5">
+        <h3 className="text-sm font-black text-[#0B2633]">Existing {kind === "EVENT" ? "events" : "activities"}</h3>
+        {records.length === 0 ? <p className="text-sm text-black/45">No records have been created yet.</p> : records.map((record) => (
+          <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8FBFC] p-4">
+            <div>
+              <p className="text-sm font-bold text-[#0B2633]">{record.title}</p>
+              <p className="mt-1 text-xs text-black/45">{record.date} · {record.status}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {record.status !== "Cancelled" && record.status !== "Completed" ? (
+                <button type="button" onClick={() => editRecord(record)} className="rounded-lg border border-black/10 px-3 py-2 text-xs font-bold">Edit</button>
+              ) : null}
+              {record.status === "Draft" ? (
+                <button type="button" onClick={() => void runAction(record, "publish")} className="rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white">Publish</button>
+              ) : null}
+              {record.status !== "Cancelled" && record.status !== "Completed" ? (
+                <button type="button" onClick={() => void runAction(record, "cancel")} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Cancel</button>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function EventsView() {
+  const { events } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
         title="Events"
         description="Manage KUHRSA event records and their lifecycle."
       />
+
+      <EventManagementPanel kind="EVENT" />
 
       <EventsTable />
 
@@ -430,9 +573,9 @@ function EventsView() {
 
         <div className="mt-5 grid gap-3 md:grid-cols-3">
           {[
-            ["Upcoming", "12"],
-            ["Registration Open", "7"],
-            ["Completed", "28"],
+            ["Published", String(events.filter((item) => item.status === "Published").length)],
+            ["Draft", String(events.filter((item) => item.status === "Draft").length)],
+            ["Completed", String(events.filter((item) => item.status === "Completed").length)],
           ].map(([label, value]) => (
             <StatCard key={label} label={label} value={value} />
           ))}
@@ -443,6 +586,7 @@ function EventsView() {
 }
 
 function ActivitiesView() {
+  const { activities } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -450,18 +594,21 @@ function ActivitiesView() {
         description="Manage KUHRSA activities separately from event records."
       />
 
+      <EventManagementPanel kind="ACTIVITY" />
+
       <ActivitiesTable />
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Upcoming" value="8" />
-        <StatCard label="Participants" value="167" />
-        <StatCard label="Completed" value="31" />
+        <StatCard label="Activities" value={String(activities.length)} />
+        <StatCard label="Registrations" value={String(activities.reduce((total, item) => total + item.participants, 0))} />
+        <StatCard label="Completed" value={String(activities.filter((item) => item.status === "Completed").length)} />
       </section>
     </div>
   );
 }
 
 function EventRegistrationView() {
+  const { events } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -501,6 +648,7 @@ function EventRegistrationView() {
 }
 
 function ActivityRegistrationView() {
+  const { activities } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -540,50 +688,19 @@ function ActivityRegistrationView() {
 }
 
 function AttendanceView() {
+  const { events, activities } = useEventsActivitiesData();
+  const options = [...events, ...activities].map((item) => ({
+    id: item.id,
+    title: item.title,
+    date: item.date,
+    status: item.status,
+  }));
   return (
-    <div className="space-y-6">
-      <Header
-        title="Attendance"
-        description="Monitor attendance records for KUHRSA events."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered" value="312" />
-        <StatCard label="Present" value="262" />
-        <StatCard label="Absent" value="50" />
-        <StatCard label="Attendance Rate" value="84%" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="space-y-3">
-          {events.map((event) => (
-            <div
-              key={event.title}
-              className="rounded-2xl bg-[#F8FBFC] p-4"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-black text-[#0B2633]">
-                    {event.title}
-                  </p>
-
-                  <p className="mt-1 text-xs text-black/40">
-                    {event.registrations} registered • 84% synthetic attendance
-                  </p>
-                </div>
-
-                <Link
-                  href="/administration/events/qr-check-in"
-                  className="text-sm font-black text-[#CE26A4]"
-                >
-                  Check-in →
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
+    <ParticipantsAttendancePanel
+      events={options}
+      title="Attendance"
+      description="Review registrations and record attendance for KUHRSA events and activities."
+    />
   );
 }
 
@@ -650,6 +767,7 @@ function QRCheckInView() {
 }
 
 function VenuesView() {
+  const { venues } = useEventsActivitiesData();
   return (
     <div className="space-y-6">
       <Header
@@ -690,62 +808,19 @@ function VenuesView() {
 }
 
 function ParticipantsView() {
+  const { events, activities } = useEventsActivitiesData();
+  const options = [...events, ...activities].map((item) => ({
+    id: item.id,
+    title: item.title,
+    date: item.date,
+    status: item.status,
+  }));
   return (
-    <div className="space-y-6">
-      <Header
-        title="Participants"
-        description="View and manage registered event participants."
-      />
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left">
-            <thead>
-              <tr className="border-b border-black/[0.06]">
-                {[
-                  "Participant",
-                  "Member Number",
-                  "Event",
-                  "Status",
-                ].map((item) => (
-                  <th
-                    key={item}
-                    className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black/35 first:pl-0"
-                  >
-                    {item}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody>
-              {participants.map((item) => (
-                <tr
-                  key={`${item.member}-${item.event}`}
-                  className="border-b border-black/[0.05] last:border-0"
-                >
-                  <td className="px-3 py-4 text-sm font-black text-[#0B2633] first:pl-0">
-                    {item.name}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs text-black/55">
-                    {item.member}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs text-black/55">
-                    {item.event}
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={item.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+    <ParticipantsAttendancePanel
+      events={options}
+      title="Participants"
+      description="View the live registered-participant list for a selected KUHRSA event or activity."
+    />
   );
 }
 
@@ -884,45 +959,164 @@ function ReportsView() {
 export default function AdministrationEventsActivitiesWorkspace({
   view,
 }: Props) {
-  switch (view) {
-    case "events":
-      return <EventsView />;
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [activities, setActivities] = useState<ActivityRecord[]>([]);
+  const [venues, setVenues] = useState<VenueRecord[]>([]);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const refresh = () => setRefreshVersion((version) => version + 1);
 
-    case "activities":
-      return <ActivitiesView />;
+  useEffect(() => {
+    let active = true;
 
-    case "event-registration":
-      return <EventRegistrationView />;
+    async function loadEvents() {
+      const token = getToken();
+      if (!token) {
+        if (active) setLoadError("Your session has expired. Please sign in again.");
+        return;
+      }
 
-    case "activity-registration":
-      return <ActivityRegistrationView />;
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
+      const request = async (path: string) => {
+        const response = await fetch(`${apiUrl}${path}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => null);
+        if (response.status === 401) {
+          logout();
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+        if (!response.ok) {
+          const message = Array.isArray(data?.message) ? data.message.join(", ") : data?.message;
+          throw new Error(message || "Events and activities could not be loaded.");
+        }
+        return data;
+      };
 
-    case "attendance":
-      return <AttendanceView />;
+      try {
+        const [eventRows, activityRows, venueRows] = await Promise.all([
+          request("/events?kind=EVENT"),
+          request("/events?kind=ACTIVITY"),
+          request("/events/venues"),
+        ]);
+        if (!active) return;
 
-    case "qr-check-in":
-      return <QRCheckInView />;
+        const formatDate = (value: string) =>
+          new Date(value).toLocaleDateString("en-KE", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          });
+        const statusLabel = (value: string) => ({
+          DRAFT: "Draft",
+          PUBLISHED: "Published",
+          CANCELLED: "Cancelled",
+          COMPLETED: "Completed",
+        }[value] ?? value);
 
-    case "venues":
-      return <VenuesView />;
+        setEvents((Array.isArray(eventRows) ? eventRows : []).map((item: any) => ({
+          id: item.id,
+          title: item.title,
+          description: item.description ?? "",
+          startsAt: item.startsAt,
+          endsAt: item.endsAt,
+          registrationOpensAt: item.registrationOpensAt,
+          registrationClosesAt: item.registrationClosesAt,
+          venueId: item.venueId ?? null,
+          capacity: item.capacity ?? null,
+          date: formatDate(item.startsAt),
+          venue: item.venue?.name ?? "Venue not assigned",
+          registrations: item._count?.registrations ?? 0,
+          status: statusLabel(item.status),
+        })));
+        setActivities((Array.isArray(activityRows) ? activityRows : []).map((item: any) => ({
+          id: item.id,
+          title: item.title,
+          description: item.description ?? "",
+          startsAt: item.startsAt,
+          endsAt: item.endsAt,
+          registrationOpensAt: item.registrationOpensAt,
+          registrationClosesAt: item.registrationClosesAt,
+          venueId: item.venueId ?? null,
+          capacity: item.capacity ?? null,
+          date: formatDate(item.startsAt),
+          participants: item._count?.registrations ?? 0,
+          status: statusLabel(item.status),
+        })));
+        setVenues((Array.isArray(venueRows) ? venueRows : []).map((item: any) => ({
+          id: item.id,
+          name: item.name,
+          capacity: item.capacity ?? 0,
+          location: item.location ?? "Location not specified",
+          status: item.isActive ? "Available" : "Unavailable",
+        })));
+        setLoadError(null);
+      } catch (error) {
+        if (active) setLoadError(error instanceof Error ? error.message : "Unable to load event data.");
+      }
+    }
 
-    case "participants":
-      return <ParticipantsView />;
+    void loadEvents();
+    return () => {
+      active = false;
+    };
+  }, [refreshVersion]);
 
-    case "logistics":
-      return <LogisticsView />;
+  const content = (() => {
+    switch (view) {
+      case "events":
+        return <EventsView />;
 
-    case "tasks":
-      return <TasksView />;
+      case "activities":
+        return <ActivitiesView />;
 
-    case "documents":
-      return <DocumentsView />;
+      case "event-registration":
+        return <EventRegistrationView />;
 
-    case "reports":
-      return <ReportsView />;
+      case "activity-registration":
+        return <ActivityRegistrationView />;
 
-    case "dashboard":
-    default:
-      return <DashboardView />;
-  }
+      case "attendance":
+        return <AttendanceView />;
+
+      case "qr-check-in":
+        return <QRCheckInView />;
+
+      case "venues":
+        return <VenuesView />;
+
+      case "participants":
+        return <ParticipantsView />;
+
+      case "logistics":
+        return <LogisticsView />;
+
+      case "tasks":
+        return <TasksView />;
+
+      case "documents":
+        return <DocumentsView />;
+
+      case "reports":
+        return <ReportsView />;
+
+      case "dashboard":
+      default:
+        return <DashboardView />;
+    }
+  })();
+
+  return (
+    <div className="space-y-4">
+      {loadError ? (
+        <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Live event data is unavailable: {loadError}
+        </div>
+      ) : null}
+      <EventsActivitiesDataContext.Provider value={{ events, activities, venues, refresh }}>
+        {content}
+      </EventsActivitiesDataContext.Provider>
+    </div>
+  );
 }

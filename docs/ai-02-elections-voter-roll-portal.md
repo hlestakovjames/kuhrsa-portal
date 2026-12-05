@@ -79,3 +79,12 @@ The current approved operational Executive Board catalogue contains seven electi
 - The portal obtains live elective positions from the backend. The member application form filters Vice Chairperson as the joint running-mate office.
 - For the four Legal Representative offices and ICT Manager, the approved initial appointment process is: Executive Board recruits and recommends; General Assembly approves or rejects each nomination by recorded resolution; an authorised Administrator formalises and assigns only the GA-approved candidate; the appointee accepts and completes the required oath before exercising office powers. Administrator formalisation is not independent appointment authority.
 - Appointments are for the remainder of the current Executive Board term, commencing after formal appointment and oath. Reappointment requires a fresh approval. Vacancy replacement remains a distinct process and must not reuse the initial-appointment workflow without the applicable constitutional interpretation.
+
+
+## Appointed-officer GA establishment evidence
+
+- The GA decision screen explicitly asks whether the same resolution also establishes the appointed office. This must be confirmed only when the resolution/minutes expressly record both office establishment and approval of the nominee.
+- If the resolution approves only the nominee, the office-establishment requirement remains outstanding unless a separate GA establishment resolution is already recorded against the position.
+- The backend records office-establishment reference/date on the Position separately from the nominee approval evidence, even when both use the same GA resolution.
+- Formalisation uses the recorded position-level establishment reference; administrators cannot satisfy this requirement by entering an unrelated free-text reference.
+- The proposed start date captured during recommendation is not the effective appointment date. The backend sets the assignment's effective start to the recorded oath-completion timestamp and rejects an oath after the current Board term ends.

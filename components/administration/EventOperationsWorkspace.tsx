@@ -129,6 +129,19 @@ export default function EventOperationsWorkspace({ view }: { view: "qr-check-in"
     } catch (e) { setError(e instanceof Error ? e.message : "Camera access failed."); stopScanner(); }
   };
 
+
+  const deleteTask = async (taskId: string) => {
+    if (!window.confirm("Delete this event task?")) return;
+    try { await request(`/events/${eventId}/tasks/${taskId}/delete`, "POST"); setNotice("Event task deleted."); await loadSelected(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Task deletion failed."); }
+  };
+
+  const deleteLogistics = async (itemId: string) => {
+    if (!window.confirm("Delete this logistics item?")) return;
+    try { await request(`/events/${eventId}/logistics/${itemId}/delete`, "POST"); setNotice("Logistics item deleted."); await loadSelected(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Logistics deletion failed."); }
+  };
+
   const addTask = async (event: FormEvent) => {
     event.preventDefault(); if (!eventId || !taskTitle.trim()) return;
     setBusy(true); setError("");
@@ -249,7 +262,7 @@ export default function EventOperationsWorkspace({ view }: { view: "qr-check-in"
             <input type="datetime-local" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} className="rounded-xl border p-3 text-sm" />
             <button disabled={busy} className="rounded-xl bg-[#0B2633] p-3 text-sm font-bold text-white disabled:opacity-50">Add task</button>
           </form>
-          {tasks.map((task) => <div key={task.id} className="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-black/[0.06] sm:flex-row sm:items-center sm:justify-between"><div><p className="font-bold text-[#0B2633]">{task.title}</p><p className="mt-1 text-xs text-black/45">{task.assignedTo ?? "Unassigned"} · {task.dueAt ? new Date(task.dueAt).toLocaleString() : "No due date"}</p></div><select value={task.status} onChange={(e) => void updateTaskStatus(task, e.target.value)} className="rounded-xl border p-2 text-sm"><option>TODO</option><option>IN_PROGRESS</option><option>BLOCKED</option><option>COMPLETED</option><option>CANCELLED</option></select></div>)}
+          {tasks.map((task) => <div key={task.id} className="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-black/[0.06] sm:flex-row sm:items-center sm:justify-between"><div><p className="font-bold text-[#0B2633]">{task.title}</p><p className="mt-1 text-xs text-black/45">{task.assignedTo ?? "Unassigned"} · {task.dueAt ? new Date(task.dueAt).toLocaleString() : "No due date"}</p></div><div className="flex gap-2"><select value={task.status} onChange={(e) => void updateTaskStatus(task, e.target.value)} className="rounded-xl border p-2 text-sm"><option>TODO</option><option>IN_PROGRESS</option><option>BLOCKED</option><option>COMPLETED</option><option>CANCELLED</option></select><button type="button" onClick={() => void deleteTask(task.id)} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Delete</button></div></div>)}
         </section>
       ) : null}
 
@@ -261,7 +274,7 @@ export default function EventOperationsWorkspace({ view }: { view: "qr-check-in"
             <input value={logOwner} onChange={(e) => setLogOwner(e.target.value)} placeholder="Responsible person/team" className="rounded-xl border p-3 text-sm" />
             <button disabled={busy} className="rounded-xl bg-[#0B2633] p-3 text-sm font-bold text-white">Add requirement</button>
           </form>
-          <div className="grid gap-3 md:grid-cols-2">{logistics.map((item) => <div key={item.id} className="rounded-2xl bg-white p-5 ring-1 ring-black/[0.06]"><p className="text-xs font-black uppercase text-[#168DB8]">{item.category}</p><h3 className="mt-2 font-bold text-[#0B2633]">{item.title}</h3><p className="mt-1 text-xs text-black/45">{item.owner ?? "Unassigned"} · {item.status}</p><select value={item.status} onChange={async (e) => { try { await request(`/events/${eventId}/logistics/${item.id}`, "PATCH", { status: e.target.value }); await loadSelected(); } catch (err) { setError(err instanceof Error ? err.message : "Update failed."); } }} className="mt-3 rounded-lg border p-2 text-xs"><option>PENDING</option><option>IN_PROGRESS</option><option>READY</option><option>COMPLETED</option><option>CANCELLED</option></select></div>)}</div>
+          <div className="grid gap-3 md:grid-cols-2">{logistics.map((item) => <div key={item.id} className="rounded-2xl bg-white p-5 ring-1 ring-black/[0.06]"><p className="text-xs font-black uppercase text-[#168DB8]">{item.category}</p><h3 className="mt-2 font-bold text-[#0B2633]">{item.title}</h3><p className="mt-1 text-xs text-black/45">{item.owner ?? "Unassigned"} · {item.status}</p><div className="mt-3 flex gap-2"><select value={item.status} onChange={async (e) => { try { await request(`/events/${eventId}/logistics/${item.id}`, "PATCH", { status: e.target.value }); await loadSelected(); } catch (err) { setError(err instanceof Error ? err.message : "Update failed."); } }} className="rounded-lg border p-2 text-xs"><option>PENDING</option><option>IN_PROGRESS</option><option>READY</option><option>COMPLETED</option><option>CANCELLED</option></select><button type="button" onClick={() => void deleteLogistics(item.id)} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Delete</button></div></div>)}</div>
         </section>
       ) : null}
 

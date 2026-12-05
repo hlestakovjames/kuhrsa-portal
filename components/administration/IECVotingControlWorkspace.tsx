@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { electionsApi, type ElectionCycle } from "@/lib/elections-api";
+import { formatInstitutionalDate } from "@/lib/institutional-time";
 
 type RollSummary = {
   id: string; cutoffAt: string; eligibleCount: number; ineligibleCount: number;
@@ -130,8 +131,8 @@ export default function IECVotingControlWorkspace() {
           <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-black/40">Current election stage</p><h2 className="mt-1 text-2xl font-black text-[#0B2633]">{cycle.title}</h2></div><span className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-xs font-black uppercase text-[#168DB8]">{cycle.status.replace(/_/g, " ")}</span></div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase text-black/40">Campaign</p><p className="mt-2 text-xs font-semibold text-[#0B2633]">{cycle.campaignStartsAt ? new Date(cycle.campaignStartsAt).toLocaleString() : "Not configured"} – {cycle.campaignEndsAt ? new Date(cycle.campaignEndsAt).toLocaleString() : "Not configured"}</p></div>
-              <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase text-black/40">Voting</p><p className="mt-2 text-xs font-semibold text-[#0B2633]">{cycle.votingStartsAt ? new Date(cycle.votingStartsAt).toLocaleString() : "Not configured"} – {cycle.votingEndsAt ? new Date(cycle.votingEndsAt).toLocaleString() : "Not configured"}</p></div>
+              <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase text-black/40">Campaign</p><p className="mt-2 text-xs font-semibold text-[#0B2633]">{cycle.campaignStartsAt ? formatInstitutionalDate(cycle.campaignStartsAt) : "Not configured"} – {cycle.campaignEndsAt ? formatInstitutionalDate(cycle.campaignEndsAt) : "Not configured"}</p></div>
+              <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase text-black/40">Voting</p><p className="mt-2 text-xs font-semibold text-[#0B2633]">{cycle.votingStartsAt ? formatInstitutionalDate(cycle.votingStartsAt) : "Not configured"} – {cycle.votingEndsAt ? formatInstitutionalDate(cycle.votingEndsAt) : "Not configured"}</p></div>
               <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase text-black/40">Ballot method</p><p className="mt-2 text-sm font-black text-[#0B2633]">{(cycle.ballotMethod ?? "NOT_CONFIGURED").replace(/_/g, " ")}</p></div>
               <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase text-black/40">Voter roll</p><p className="mt-2 text-sm font-black text-[#0B2633]">{roll ? `${roll.eligibleCount.toLocaleString()} eligible` : "Not frozen"}</p></div>
             </div>

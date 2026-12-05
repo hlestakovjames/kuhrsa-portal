@@ -335,6 +335,10 @@ function DashboardView() {
               ["Venues", "/administration/events/venues"],
               ["Participants", "/administration/events/participants"],
               ["Logistics", "/administration/events/logistics"],
+              ["Tasks", "/administration/events/tasks"],
+              ["Documents", "/administration/events/documents"],
+              ["Reports", "/administration/events/reports"],
+              ["Certificates", "/administration/events/certificates"],
             ].map(([label, href]) => (
               <Link
                 key={href}

@@ -13,8 +13,8 @@ export const memberElectionsMock = {
       status: "Active",
       openingDate: "08 September 2026",
       closingDate: "15 September 2026",
-      description: "Election of members to the ten approved KUHRSA elective Executive Board offices. Chairperson and Vice Chairperson contest as one joint ticket.",
-      positions: 10,
+      description: "Election for the seven confirmed elective Executive Board offices. Chairperson and Vice Chairperson contest as one joint ticket.",
+      positions: 7,
     },
     {
       id: "election-002",
@@ -61,7 +61,7 @@ export const memberElectionsMock = {
     {
       id: "candidate-004",
       name: "Riley James",
-      position: "Organizing Secretary",
+      position: "Membership and Welfare Director",
       election: "KUHRSA Executive Committee Election",
       category: "Student",
     },
@@ -70,13 +70,17 @@ export const memberElectionsMock = {
   positions: [
     { id: "position-001", title: "Chairperson + Vice Chairperson (Joint Ticket)", candidates: 2 },
     { id: "position-002", title: "Secretary General", candidates: 2 },
-    { id: "position-003", title: "Treasurer / Finance Director", candidates: 0 },
-    { id: "position-004", title: "Publicity Secretary / Public Relations Officer", candidates: 0 },
+    { id: "position-003", title: "Finance Director", candidates: 0 },
+    { id: "position-004", title: "Public Relations Officer", candidates: 0 },
     { id: "position-005", title: "Legal Affairs Secretary", candidates: 0 },
-    { id: "position-006", title: "Academic and Research Director", candidates: 0 },
-    { id: "position-007", title: "Membership and Welfare Director", candidates: 0 },
-    { id: "position-008", title: "Sports, Culture and Talent Director", candidates: 0 },
-    { id: "position-009", title: "Organizing Secretary", candidates: 0 },
+    { id: "position-006", title: "Membership and Welfare Director", candidates: 0 },
+  ],
+
+  appointedPositions: [
+    "Legal Representative Year 1",
+    "Legal Representative Year 2",
+    "Legal Representative Year 3",
+    "Legal Representative Year 4",
   ],
 
   eligibility: {

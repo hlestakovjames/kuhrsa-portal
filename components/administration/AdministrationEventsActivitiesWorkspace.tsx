@@ -703,41 +703,79 @@ function AttendanceView() {
 }
 
 function VenuesView() {
-  const { venues } = useEventsActivitiesData();
+  const { venues, refresh } = useEventsActivitiesData();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [location, setLocation] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const reset = () => { setEditingId(null); setName(""); setLocation(""); setCapacity(""); setNotes(""); setError(""); };
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const token = getToken();
+      if (!token) { logout(); throw new Error("Your session has expired. Sign in again."); }
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
+      const response = await fetch(`${apiUrl}${editingId ? `/events/venues/${editingId}` : "/events/venues"}`, {
+        method: editingId ? "PATCH" : "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), location: location.trim() || null, capacity: capacity ? Number(capacity) : null, notes: notes.trim() || null }),
+      });
+      const data = await response.json().catch(() => null);
+      if (response.status === 401) { logout(); throw new Error("Your session has expired. Sign in again."); }
+      if (!response.ok) throw new Error(data?.message || "Venue could not be saved.");
+      reset(); refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Venue could not be saved."); }
+    finally { setBusy(false); }
+  };
+
+  const edit = (venue: VenueRecord) => {
+    setEditingId(venue.id); setName(venue.name); setLocation(venue.location === "Location not specified" ? "" : venue.location);
+    setCapacity(venue.capacity ? String(venue.capacity) : ""); setError("");
+  };
+
+  const toggleActive = async (venue: VenueRecord) => {
+    setBusy(true); setError("");
+    try {
+      const token = getToken();
+      if (!token) { logout(); throw new Error("Your session has expired. Sign in again."); }
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
+      const response = await fetch(`${apiUrl}/events/venues/${venue.id}${venue.status === "Available" ? "/deactivate" : ""}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        ...(venue.status === "Available" ? {} : { body: JSON.stringify({ isActive: true }) }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.message || "Venue status could not be updated.");
+      refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Venue status could not be updated."); }
+    finally { setBusy(false); }
+  };
+
   return (
     <div className="space-y-6">
-      <Header
-        title="Venues"
-        description="Manage event venues, capacity and reservation status."
-      />
-
+      <Header title="Venues" description="Manage KUHRSA event venues, capacity, location and availability." />
+      <form onSubmit={save} className="grid gap-3 rounded-3xl bg-white p-6 ring-1 ring-black/[0.06] md:grid-cols-4">
+        <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Venue name" className="rounded-xl border p-3 text-sm" />
+        <input maxLength={240} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location" className="rounded-xl border p-3 text-sm" />
+        <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="Capacity" className="rounded-xl border p-3 text-sm" />
+        <div className="flex gap-2"><button disabled={busy} className="flex-1 rounded-xl bg-[#0B2633] p-3 text-xs font-bold text-white">{editingId ? "Save venue" : "Add venue"}</button>{editingId ? <button type="button" onClick={reset} className="rounded-xl border px-3 text-xs font-bold">Cancel</button> : null}</div>
+        <input maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Venue notes (optional)" className="rounded-xl border p-3 text-sm md:col-span-4" />
+        {error ? <p role="alert" className="text-sm text-red-700 md:col-span-4">{error}</p> : null}
+      </form>
       <section className="grid gap-4 lg:grid-cols-2">
         {venues.map((venue) => (
-          <div
-            key={venue.name}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg font-black text-[#0B2633]">
-                {venue.name}
-              </h2>
-
-              <Badge value={venue.status} />
-            </div>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <StatCard
-                label="Capacity"
-                value={String(venue.capacity)}
-              />
-
-              <StatCard
-                label="Location"
-                value={venue.location}
-              />
-            </div>
+          <div key={venue.id} className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
+            <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-black text-[#0B2633]">{venue.name}</h2><Badge value={venue.status} /></div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2"><StatCard label="Capacity" value={venue.capacity ? String(venue.capacity) : "Not specified"} /><StatCard label="Location" value={venue.location} /></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => edit(venue)} className="rounded-lg border border-black/10 px-3 py-2 text-xs font-bold">Edit</button><button type="button" disabled={busy} onClick={() => void toggleActive(venue)} className="rounded-lg border border-black/10 px-3 py-2 text-xs font-bold disabled:opacity-40">{venue.status === "Available" ? "Deactivate" : "Reactivate"}</button></div>
           </div>
         ))}
+        {!venues.length ? <p className="text-sm text-black/45">No venues have been created.</p> : null}
       </section>
     </div>
   );
@@ -861,7 +899,7 @@ export default function AdministrationEventsActivitiesWorkspace({
           name: item.name,
           capacity: item.capacity ?? 0,
           location: item.location ?? "Location not specified",
-          status: item.isActive ? "Available" : "Unavailable",
+          status: item.isActive ? "Available" : "Inactive",
         })));
         setLoadError(null);
       } catch (error) {

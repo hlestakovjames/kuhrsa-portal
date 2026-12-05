@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { electionsApi } from "@/lib/elections-api";
+import { formatInstitutionalDate } from "@/lib/institutional-time";
 
 type PetitionCycle = { id: string; code: string; title: string; declaredAt: string; petitionDeadline: string };
 
@@ -46,7 +47,7 @@ export default function MemberElectionPetitionWorkspace() {
           <div className="mt-5 space-y-4">
             <label className="block text-xs font-bold text-black/55">Election cycle</label>
             <select value={cycleId} onChange={(event) => setCycleId(event.target.value)} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm">
-              {cycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.title} · Deadline {new Date(cycle.petitionDeadline).toLocaleString()}</option>)}
+              {cycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.title} · Deadline {formatInstitutionalDate(cycle.petitionDeadline)}</option>)}
             </select>
             <label className="block text-xs font-bold text-black/55">Petition grounds</label>
             <textarea value={grounds} onChange={(event) => setGrounds(event.target.value)} rows={5} className="w-full rounded-xl border border-black/10 px-3 py-3 text-sm" placeholder="Explain the grounds of your petition." />

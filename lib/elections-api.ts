@@ -52,6 +52,7 @@ export const electionsApi = {
     request<ElectoralCommissioner>(`/elections/commissions/${commissionId}/internal-leadership`, { method: "POST", body: JSON.stringify(input) }),
   getCommission: (commissionId: string) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}`),
+  memberEligibility: () => request<{ eligible: boolean; reasonCodes: string[]; policyVersion: string; evaluatedAt: string }>("/elections/member/eligibility"),
   openCycles: () => request<Array<{ id: string; code: string; title: string; status: string; nominationsOpenAt: string; nominationsCloseAt: string }>>("/elections/member/open-cycles"),
   electivePositions: () => request<Array<{ id: string; code: string; name: string }>>("/elections/member/elective-positions"),
   lookupRunningMate: (memberNumber: string) => request<{ id: string; memberNumber: string; displayName: string }>(`/elections/member/running-mate?memberNumber=${encodeURIComponent(memberNumber)}`),

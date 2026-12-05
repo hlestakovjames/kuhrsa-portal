@@ -23,6 +23,7 @@ function ApplicationForm() {
   const [cycles, setCycles] = useState<Cycle[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [eligibility, setEligibility] = useState<{ eligible: boolean; reasonCodes: string[]; policyVersion: string } | null>(null);
   const [cycleId, setCycleId] = useState("");
   const [positionId, setPositionId] = useState("");
   const [runningMateNumber, setRunningMateNumber] = useState("");
@@ -44,7 +45,7 @@ function ApplicationForm() {
         if (!active) return;
         setCycles(cycleData);
         setPositions(positionData);
-        setApplications(applicationData);
+        setApplications(applicationData);\n        setEligibility(eligibilityData);
         if (cycleData[0]) setCycleId(cycleData[0].id);
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load Elections data."); })
@@ -82,6 +83,7 @@ function ApplicationForm() {
         <span className="w-fit rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-[10px] font-black uppercase text-[#168DB8]">Live API</span>
       </div>
 
+      {eligibility && <div className={`mt-6 rounded-2xl p-4 ${eligibility.eligible ? "bg-emerald-50" : "bg-amber-50"}`}><p className="text-sm font-black text-[#0B2633]">Your current election eligibility: {eligibility.eligible ? "Eligible" : "Not yet eligible"}</p><p className="mt-1 text-xs text-black/55">Policy {eligibility.policyVersion}</p>{!eligibility.eligible && <p className="mt-2 text-xs leading-5 text-amber-800">The system requires membership verification and a current active membership period. Reasons: {eligibility.reasonCodes.join(", ").replaceAll("_", " ").toLowerCase()}.</p>}</div>}
       {loading ? <p className="mt-6 text-sm text-black/50">Loading current election opportunities…</p> : cycles.length === 0 ? <div className="mt-6 rounded-2xl bg-[#F8FBFC] p-5"><p className="text-sm font-black text-[#0B2633]">No open nominations</p><p className="mt-2 text-xs leading-5 text-black/50">There is currently no election cycle accepting applications. Check back when the IEC opens nominations.</p></div> : (
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <label className="block"><span className="text-xs font-bold text-black/55">Election cycle</span><select value={cycleId} onChange={(event) => setCycleId(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#168DB8]">{cycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.title}</option>)}</select></label>

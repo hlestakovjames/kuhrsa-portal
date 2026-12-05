@@ -6,13 +6,10 @@ import ProtectedPortal from "@/components/auth/ProtectedPortal";
 
 const individualPositions = [
   "Secretary General",
-  "Treasurer / Finance Director",
-  "Publicity Secretary / Public Relations Officer",
+  "Finance Director",
+  "Public Relations Officer",
   "Legal Affairs Secretary",
-  "Academic and Research Director",
   "Membership and Welfare Director",
-  "Sports, Culture and Talent Director",
-  "Organizing Secretary",
 ];
 
 const steps = [

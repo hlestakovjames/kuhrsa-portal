@@ -321,6 +321,7 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
   const { events, activities, venues, refresh } = useEventsActivitiesData();
   const records = kind === "EVENT" ? events : activities;
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [reviewRecord, setReviewRecord] = useState<EventFormRecord | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [publicSummary, setPublicSummary] = useState("");
@@ -542,7 +543,7 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
                 <button type="button" onClick={() => editRecord(record)} className="rounded-lg border border-black/10 px-3 py-2 text-xs font-bold">Edit</button>
               ) : null}
               {record.status === "Draft" ? (
-                <button type="button" onClick={() => void runAction(record, "publish")} className="rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white">Publish</button>
+                <button type="button" onClick={() => setReviewRecord(record)} className="rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white">Review before publishing</button>
               ) : null}
               {record.status !== "Cancelled" && record.status !== "Completed" ? (
                 <button type="button" onClick={() => void runAction(record, "cancel")} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Cancel</button>
@@ -550,7 +551,57 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
             </div>
           </div>
         ))}
+
       </div>
+
+      {reviewRecord ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#071923]/75 p-4" role="dialog" aria-modal="true" aria-labelledby="event-public-review-title">
+          <div className="my-auto w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 px-6 py-5">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#168DB8]">Pre-publication checkpoint</p>
+                <h3 id="event-public-review-title" className="mt-1 text-xl font-black text-[#0B2633]">Review public presentation</h3>
+                <p className="mt-1 text-xs text-black/50">This previews the information visitors will see. The draft is not public yet.</p>
+              </div>
+              <button type="button" onClick={() => setReviewRecord(null)} className="rounded-xl border border-black/10 px-4 py-2 text-xs font-bold">Close review</button>
+            </div>
+            <div className="max-h-[65vh] space-y-5 overflow-y-auto p-6">
+              <article className="overflow-hidden rounded-3xl bg-[#F4FAFC] ring-1 ring-black/10">
+                {reviewRecord.coverImageUrl ? (
+                  <div role="img" aria-label={reviewRecord.title + " cover image"} className="h-52 bg-cover bg-center" style={{ backgroundImage: 'url("' + reviewRecord.coverImageUrl.replace(/"/g, "%22") + '")' }} />
+                ) : null}
+                <div className="space-y-3 p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-white px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#168DB8]">{reviewRecord.category || (kind === "ACTIVITY" ? "Activity" : "Event")}</span>
+                    {reviewRecord.isFeatured ? <span className="rounded-full bg-[#FFF1D8] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#8A5A00]">Featured</span> : null}
+                  </div>
+                  <h4 className="text-2xl font-black tracking-tight text-[#0B2633]">{reviewRecord.title}</h4>
+                  <p className="text-sm font-semibold text-[#168DB8]">{new Date(reviewRecord.startsAt).toLocaleString("en-KE", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Nairobi" })}</p>
+                  <p className="text-sm leading-6 text-black/65">{reviewRecord.publicSummary || reviewRecord.description || "No public summary has been provided."}</p>
+                  <div className="border-t border-black/10 pt-4 text-xs text-black/55">
+                    <p><strong>Venue:</strong> {venues.find((venue) => venue.id === reviewRecord.venueId)?.name ?? "To be announced"}</p>
+                    <p className="mt-1"><strong>Ends:</strong> {new Date(reviewRecord.endsAt).toLocaleString("en-KE", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Nairobi" })}</p>
+                  </div>
+                </div>
+              </article>
+              <div className="rounded-2xl bg-[#F8FBFC] p-4 text-xs leading-5 text-black/60">
+                <p className="font-black text-[#0B2633]">Publishing checklist</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  <li>Title, public summary and category are accurate.</li>
+                  <li>Event dates, venue and registration window are correct.</li>
+                  <li>Cover image is appropriate and accessible.</li>
+                  <li>Featured placement is intentional.</li>
+                </ul>
+                <p className="mt-3">Participant lists, internal tasks, logistics and documents remain restricted to authorized KUHRSA users.</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-black/10 px-6 py-5">
+              <button type="button" onClick={() => { editRecord(reviewRecord); setReviewRecord(null); }} className="rounded-xl border border-black/10 px-4 py-3 text-xs font-bold">Edit draft</button>
+              <button type="button" onClick={async () => { await runAction(reviewRecord, "publish"); setReviewRecord(null); }} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white">Confirm and publish</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

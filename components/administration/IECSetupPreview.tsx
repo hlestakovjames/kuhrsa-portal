@@ -34,16 +34,18 @@ export default function IECSetupPreview() {
     let active = true;
     electionsApi.listCycles().then((items) => {
       const code = `KUHRSA-${cycle.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase()}`;
-      const existing = items.find((item) => item.code === code && item.commission);
-      if (active && existing?.commission) {
+      const existing = items.find((item) => item.code === code);
+      if (active && existing) {
         setCycleId(existing.id);
-        setCommissionId(existing.commission.id);
-        setCommissionStatus(existing.commission.status);
-        setCommissionerRecords(existing.commission.commissioners);
-        setInvitationReference(existing.commission.invitationReference ?? "");
-        setInvitationDate(existing.commission.invitationDate?.slice(0, 10) ?? "");
-        setCommissioners(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.fullName ?? ""));
-        setCommissionerMemberNumbers(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.member?.memberNumber ?? ""));
+        if (existing.commission) {
+          setCommissionId(existing.commission.id);
+          setCommissionStatus(existing.commission.status);
+          setCommissionerRecords(existing.commission.commissioners);
+          setInvitationReference(existing.commission.invitationReference ?? "");
+          setInvitationDate(existing.commission.invitationDate?.slice(0, 10) ?? "");
+          setCommissioners(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.fullName ?? ""));
+          setCommissionerMemberNumbers(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.member?.memberNumber ?? ""));
+        }
       }
     }).catch(() => { /* setup access may be limited for member-only users */ });
     return () => { active = false; };

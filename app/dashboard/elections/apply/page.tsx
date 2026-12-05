@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ProtectedPortal from "@/components/auth/ProtectedPortal";
@@ -115,7 +115,7 @@ function ApplicationWorkspace() {
   return <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     <section className="rounded-3xl bg-[#0B2633] p-7 text-white sm:p-9"><p className="text-xs font-black uppercase tracking-[0.16em] text-[#9DDDF1]">Member portal / Elections</p><h1 className="mt-3 text-3xl font-black tracking-tight">Candidate application</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-white/65">Submit your application for an elective KUHRSA office. Only eligible Student members may contest elective Executive Board positions.</p></section>
     <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-      <ApplicationForm />
+      <Suspense fallback={<div className="rounded-2xl bg-white p-6 text-sm text-black/50">Loading application form…</div>}><ApplicationForm /></Suspense>
       <section className="rounded-3xl border border-black/[0.06] bg-white p-6"><h2 className="text-lg font-black text-[#0B2633]">Application journey</h2><div className="mt-5 space-y-4">{steps.map(([number,title,detail]) => <div key={number} className="flex gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#168DB8]/10 text-xs font-black text-[#168DB8]">{number}</span><div><h3 className="text-sm font-black text-[#0B2633]">{title}</h3><p className="mt-1 text-xs leading-5 text-black/50">{detail}</p></div></div>)}</div></section>
     </div>
     <Link href="/dashboard/elections" className="inline-flex rounded-xl border border-black/10 px-4 py-3 text-sm font-bold text-[#0B2633] hover:bg-black/[0.03]">Back to Elections</Link>

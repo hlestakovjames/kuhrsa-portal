@@ -745,7 +745,7 @@ function VenuesView() {
       if (!token) { logout(); throw new Error("Your session has expired. Sign in again."); }
       const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\\/+$/, "") ?? "http://localhost:3001";
       const response = await fetch(`${apiUrl}/events/venues/${venue.id}${venue.status === "Available" ? "/deactivate" : ""}`, {
-        method: "POST",
+        method: venue.status === "Available" ? "POST" : "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         ...(venue.status === "Available" ? {} : { body: JSON.stringify({ isActive: true }) }),
       });

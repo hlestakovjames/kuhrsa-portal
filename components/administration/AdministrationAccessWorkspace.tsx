@@ -73,35 +73,6 @@ function StatCard({
   );
 }
 
-function Badge({ value }: { value: string }) {
-  const positive =
-    value === "Active" ||
-    value === "Assigned" ||
-    value === "Enabled" ||
-    value === "Approved";
-
-  const attention =
-    value === "Pending" ||
-    value === "Scheduled" ||
-    value === "Restricted" ||
-    value === "Term / Assigned" ||
-    value === "Appointment";
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ${
-        positive
-          ? "bg-emerald-50 text-emerald-700"
-          : attention
-            ? "bg-[#CE26A4]/10 text-[#CE26A4]"
-            : "bg-black/[0.05] text-black/50"
-      }`}
-    >
-      {value}
-    </span>
-  );
-}
-
 const ACCESS_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ??
   "http://localhost:3001";

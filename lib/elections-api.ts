@@ -77,4 +77,21 @@ export const electionsApi = {
   myApplications: () => request<any[]>("/elections/applications/mine"),
   submitApplication: (cycleId: string, input: { positionId: string; runningMateMemberId?: string; statement?: string }) =>
     request<any>(`/elections/cycles/${cycleId}/applications`, { method: "POST", body: JSON.stringify(input) }),
+  recordTally: (cycleId: string, input: { evidenceReference: string; iecResolutionReference: string; results: Array<{ positionId: string; candidates: Array<{ applicationId: string; votes: number }>; validVotes?: number; invalidVotes?: number }> }) =>
+    request<any>(`/elections/cycles/${cycleId}/tally`, { method: "POST", body: JSON.stringify(input) }),
+  getTally: (cycleId: string) => request<any>(`/elections/cycles/${cycleId}/tally`),
+  listPetitions: (cycleId: string) => request<any[]>(`/elections/cycles/${cycleId}/petitions`),
+  declarePetitionConflict: (petitionId: string, input: { declaration: "NO_CONFLICT" | "RECUSED"; reason?: string }) =>
+    request<any>(`/elections/petitions/${petitionId}/conflict-declaration`, { method: "POST", body: JSON.stringify(input) }),
+  determinePetition: (petitionId: string, input: { decisionText: string; resolutionReference: string }) =>
+    request<any>(`/elections/petitions/${petitionId}/determination`, { method: "POST", body: JSON.stringify(input) }),
+  finalizeResults: (cycleId: string, resolutionReference: string) =>
+    request<ElectionCycle>(`/elections/cycles/${cycleId}/finalize-results`, { method: "POST", body: JSON.stringify({ resolutionReference }) }),
+  recordOathCompletion: (cycleId: string, evidenceReference: string) =>
+    request<ElectionCycle>(`/elections/cycles/${cycleId}/oath-completion`, { method: "POST", body: JSON.stringify({ evidenceReference }) }),
+  recordAssumption: (cycleId: string, evidenceReference: string) =>
+    request<ElectionCycle>(`/elections/cycles/${cycleId}/assumption`, { method: "POST", body: JSON.stringify({ evidenceReference }) }),
+  filePetition: (cycleId: string, input: { grounds: string; evidenceReference: string }) =>
+    request<any>(`/elections/cycles/${cycleId}/petitions`, { method: "POST", body: JSON.stringify(input) }),
+
 };

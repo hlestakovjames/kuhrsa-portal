@@ -53,7 +53,7 @@ export default function IECCandidateReviewWorkspace() {
     setSavingId(applicationId); setError(""); setNotice("");
     try {
       await electionsApi.reviewApplication(applicationId, { status, reason: reason[applicationId]?.trim() });
-      setNotice(`Application updated: ${status.replaceAll("_", " ")}.`);
+      setNotice(`Application updated: ${status.replace(/_/g, " ")}.`);
       await loadApplications(cycleId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update application.");
@@ -77,15 +77,15 @@ export default function IECCandidateReviewWorkspace() {
         {applications.map((application) => (
           <article key={application.id} className="rounded-2xl bg-white p-5 shadow-[0_8px_30px_rgba(11,38,51,0.04)] ring-1 ring-black/[0.06]">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">{application.position.name}</p><h2 className="mt-1 text-lg font-black text-[#0B2633]">{application.member.memberNumber}</h2><p className="mt-1 text-xs text-black/45">Applicant category: {application.member.category} · Status: {application.status.replaceAll("_", " ")}</p>{application.runningMate && <p className="mt-1 text-xs text-black/55">Joint-ticket running mate: {application.runningMate.memberNumber}</p>}</div>
-              <span className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-[10px] font-black uppercase text-[#168DB8]">{application.status.replaceAll("_", " ")}</span>
+              <div><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">{application.position.name}</p><h2 className="mt-1 text-lg font-black text-[#0B2633]">{application.member.memberNumber}</h2><p className="mt-1 text-xs text-black/45">Applicant category: {application.member.category} · Status: {application.status.replace(/_/g, " ")}</p>{application.runningMate && <p className="mt-1 text-xs text-black/55">Joint-ticket running mate: {application.runningMate.memberNumber}</p>}</div>
+              <span className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-[10px] font-black uppercase text-[#168DB8]">{application.status.replace(/_/g, " ")}</span>
             </div>
             {application.statement && <p className="mt-4 whitespace-pre-wrap rounded-xl bg-[#F8FBFC] p-4 text-sm leading-6 text-black/60">{application.statement}</p>}
             {application.reviewReason && <p className="mt-3 text-xs text-amber-700">Previous review note: {application.reviewReason}</p>}
             {["SUBMITTED", "UNDER_REVIEW", "CLARIFICATION_REQUIRED"].includes(application.status) && <div className="mt-4 space-y-3">
               <label className="block"><span className="text-xs font-bold text-black/55">Reason / clarification note (required for clarification or rejection)</span><textarea rows={2} value={reason[application.id] ?? ""} onChange={(event) => setReason((current) => ({ ...current, [application.id]: event.target.value }))} className="mt-2 w-full rounded-xl border border-black/10 px-3 py-2 text-sm" /></label>
               <div className="flex flex-wrap gap-2">
-                {(["UNDER_REVIEW", "CLARIFICATION_REQUIRED", "APPROVED", "REJECTED"] as const).map((status) => <button key={status} type="button" disabled={savingId === application.id} onClick={() => review(application.id, status)} className="rounded-lg border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633] hover:bg-[#F8FBFC] disabled:opacity-40">{savingId === application.id ? "Saving…" : status.replaceAll("_", " ")}</button>)}
+                {(["UNDER_REVIEW", "CLARIFICATION_REQUIRED", "APPROVED", "REJECTED"] as const).map((status) => <button key={status} type="button" disabled={savingId === application.id} onClick={() => review(application.id, status)} className="rounded-lg border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633] hover:bg-[#F8FBFC] disabled:opacity-40">{savingId === application.id ? "Saving…" : status.replace(/_/g, " ")}</button>)}
               </div>
             </div>}
           </article>

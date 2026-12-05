@@ -73,7 +73,7 @@ The current confirmed KUHRSA Executive Board catalogue contains seven elective o
 
 - Elective: Chairperson, Vice Chairperson, Secretary General, Finance Director, Public Relations Officer, Legal Affairs Secretary, Membership and Welfare Director.
 - Chairperson and Vice Chairperson remain one joint ticket; the member applies once for Chairperson and supplies the Vice Chairperson running mate.
-- Appointed: Legal Representative Year 1, Year 2, Year 3 and Year 4. These must not be returned by the elective-position API or shown as candidate-application options.
+- Appointed: Legal Representative Year 1, Year 2, Year 3, Year 4, and ICT Manager. These must not be returned by the elective-position API or shown as candidate-application options. ICT Manager's appointing authority and procedure remain subject to an approved governance decision.
 - Academic and Research Director, Sports, Culture and Talent Director, and Organizing Secretary are removed from the active position catalogue and must not be offered as election vacancies or new assignment choices. Historical records remain preserved.
 - The portal obtains live elective positions from the backend. The backend seed and migration now define the authoritative catalogue; the member application form continues to filter Vice Chairperson as the joint running-mate office.
 - Appointment authority, procedure, eligibility and term for Legal Representatives remain unspecified. No appointment UI or automated appointment action is introduced by this update.

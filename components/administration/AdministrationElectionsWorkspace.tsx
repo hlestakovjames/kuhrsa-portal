@@ -3,6 +3,7 @@
 import Link from "next/link";
 import IECVoterRollWorkspace from "@/components/administration/IECVoterRollWorkspace";
 import IECVotingControlWorkspace from "@/components/administration/IECVotingControlWorkspace";
+import IECTallyPetitionsWorkspace from "@/components/administration/IECTallyPetitionsWorkspace";
 
 type ElectionsView =
   | "dashboard"
@@ -436,31 +437,7 @@ function VotingView() {
 }
 
 function ResultsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Results"
-        description="Review tally, preliminary results, petitions, final results and assumption as separate constitutional stages."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Elective Offices" value="10" />
-        <StatCard label="Votes Counted" value="684" />
-        <StatCard label="Positions Finalized" value="0" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Result Status
-        </h2>
-
-        <p className="mt-2 text-sm leading-6 text-black/50">
-          Election results will appear here after the authorized election
-          process is completed and verified.
-        </p>
-      </section>
-    </div>
-  );
+  return <IECTallyPetitionsWorkspace />;
 }
 
 function ReportsView() {

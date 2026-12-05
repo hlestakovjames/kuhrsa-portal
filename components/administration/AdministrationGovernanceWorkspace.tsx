@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getToken, logout } from "@/lib/auth";
+import ElectionGovernanceHandoff from "@/components/administration/ElectionGovernanceHandoff";
 
 type GovernanceView =
   | "dashboard"
@@ -317,6 +318,8 @@ export default function AdministrationGovernanceWorkspace({ view }: Props) {
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <Header title="Governance Dashboard" description="Current organization positions, leadership terms and appointment status from the KUHRSA governance backend." />
+      <ElectionGovernanceHandoff />
+
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Executive Positions" value={String(data.positions.filter((item) => item.isExecutive).length)} detail={`${activePositions.length} active positions overall`} />
         <StatCard label="Active Office Bearers" value={String(activeAssignments.length)} detail="Current active appointments" />

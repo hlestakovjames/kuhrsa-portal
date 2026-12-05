@@ -748,10 +748,9 @@ function VenuesView() {
       const token = getToken();
       if (!token) { logout(); throw new Error("Your session has expired. Sign in again."); }
       const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
-      const response = await fetch(`${apiUrl}/events/venues/${venue.id}${venue.status === "Available" ? "/deactivate" : ""}`, {
-        method: venue.status === "Available" ? "POST" : "PATCH",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        ...(venue.status === "Available" ? {} : { body: JSON.stringify({ isActive: true }) }),
+      const response = await fetch(`${apiUrl}/events/venues/${venue.id}/${venue.status === "Available" ? "deactivate" : "reactivate"}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.message || "Venue status could not be updated.");

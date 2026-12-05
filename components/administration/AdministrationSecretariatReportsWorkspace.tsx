@@ -18,7 +18,7 @@ export default function AdministrationSecretariatReportsWorkspace() {
     </section>
     {error&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
     {loading?<p className="py-8 text-sm text-black/45">Loading reports…</p>:!report?<p className="py-8 text-sm text-black/45">No report data available.</p>:<>
-      <p className="text-xs text-black/40">Generated {new Intl.DateTimeFormat("en-KE",{dateStyle:"medium",timeStyle:"short"}).format(new Date(report.generatedAt))}</p>
+      <p className="text-xs text-black/40">Generated {new Intl.DateTimeFormat("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}).format(new Date(report.generatedAt))}</p>
       <section className="grid gap-4 sm:grid-cols-3">
         <div className={card}><p className="text-xs font-bold text-black/45">Correspondence groups</p><p className="mt-2 text-2xl font-black text-[#0B2633]">{report.correspondence.reduce((n,r)=>n+r.count,0)}</p></div>
         <div className={card}><p className="text-xs font-bold text-black/45">Letter drafts</p><p className="mt-2 text-2xl font-black text-[#0B2633]">{report.letterDrafts.reduce((n,r)=>n+r.count,0)}</p></div>

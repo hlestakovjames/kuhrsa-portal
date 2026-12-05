@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type Cycle = { id: string; code: string; title: string; status: string; finalResultsResolutionReference?: string | null; assumedAt?: string | null; assumptionEvidenceReference?: string | null };

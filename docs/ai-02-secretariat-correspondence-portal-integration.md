@@ -15,6 +15,6 @@ The Administration Secretariat dashboard, all-correspondence, incoming and outgo
 - No role/permission grants are changed by this portal PR.
 - Outgoing register entry does not mean approved, signed, issued or dispatched.
 - Official letters, notices, attachments, file storage, dispatch/delivery and retention are not yet integrated.
-- The received timestamp input remains optional; canonical timezone interpretation must follow AI-01's shared timekeeping contract.
+- The portal does not yet collect a received timestamp; timestamp entry will be added after canonical timezone interpretation is available through AI-01's shared timekeeping contract.
 
 This PR is a draft and requires CI and shared-contract review. No merge or deployment.

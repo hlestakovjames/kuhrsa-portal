@@ -276,7 +276,7 @@ function DashboardView() {
         <StatCard label="Events" value={String(events.length)} />
         <StatCard label="Activities" value={String(activities.length)} />
         <StatCard label="Registrations" value={String(events.reduce((total, item) => total + item.registrations, 0) + activities.reduce((total, item) => total + item.participants, 0))} />
-        <StatCard label="Attendance Rate" value={(() => { const registered = events.reduce((sum, item) => sum + item.registrations, 0) + activities.reduce((sum, item) => sum + item.participants, 0); const attended = events.reduce((sum, item) => sum + item.attendance, 0) + activities.reduce((sum, item) => sum + item.attendance, 0); return registered ? `${Math.round((attended / registered) * 100)}%` : "Not available"; })()} />
+        <StatCard label="Attendance Rate" value={(() => { const completed = [...events, ...activities].filter((item) => item.status === "Completed"); const registered = completed.reduce((sum, item) => sum + ("registrations" in item ? item.registrations : item.participants), 0); const attended = completed.reduce((sum, item) => sum + item.attendance, 0); return registered ? `${Math.round((attended / registered) * 100)}%` : "Not available"; })()} />
       </section>
 
       <EventsTable />

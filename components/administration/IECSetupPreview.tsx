@@ -22,6 +22,7 @@ export default function IECSetupPreview() {
   const [commissionId, setCommissionId] = useState<string | null>(null);
   const [commissionStatus, setCommissionStatus] = useState<string | null>(null);
   const [commissionerRecords, setCommissionerRecords] = useState<Array<{ id: string; fullName: string; office?: string | null }>>([]);
+  const [leadershipElectionReference, setLeadershipElectionReference] = useState("");
   const [officeSelections, setOfficeSelections] = useState({ CHAIRPERSON: "", VICE_CHAIRPERSON: "", SECRETARY: "" });
   const [apiMessage, setApiMessage] = useState("");
   const [apiError, setApiError] = useState("");
@@ -79,10 +80,10 @@ export default function IECSetupPreview() {
   }
 
   async function recordInternalOffice(office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY") {
-    if (!commissionId || !officeSelections[office]) return;
+    if (!commissionId || !officeSelections[office] || !leadershipElectionReference.trim()) return;
     setSaving(true); setApiError(""); setApiMessage("");
     try {
-      const updated = await electionsApi.electInternalOffice(commissionId, { commissionerId: officeSelections[office], office });
+      const updated = await electionsApi.electInternalOffice(commissionId, { commissionerId: officeSelections[office], office, electionReference: leadershipElectionReference.trim() });
       setCommissionerRecords((current) => current.map((item) => item.id === updated.id ? { ...item, office: updated.office } : item));
       setApiMessage(`${office.replaceAll("_", " ")} election record saved.`);
     } catch (error) {
@@ -154,6 +155,7 @@ export default function IECSetupPreview() {
       <fieldset disabled={commissionStatus !== "ACTIVE" || commissionerRecords.length !== 7} className="mt-7 disabled:opacity-45">
         <legend className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership</legend>
         <p className="mt-1 text-xs leading-5 text-black/45">After General Assembly constitution, approved Commissioners elect their own Chairperson, Vice Chairperson and Secretary. Each office must be held by a different Commissioner.</p>
+        <label className="mt-4 block"><span className="text-xs font-bold text-black/55">Commission meeting / internal election resolution reference</span><input value={leadershipElectionReference} onChange={(event) => setLeadershipElectionReference(event.target.value)} placeholder="Commission minutes / resolution reference" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {(["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"] as const).map((office) => (
             <div key={office} className="rounded-xl border border-black/10 bg-white p-3">
@@ -163,7 +165,7 @@ export default function IECSetupPreview() {
                   {commissionerRecords.filter((item) => item.status === "APPROVED" && (!item.office || item.office === office)).map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}
                 </select>
               </label>
-              <button type="button" disabled={saving || !officeSelections[office]} onClick={() => recordInternalOffice(office)} className="mt-3 w-full rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Record Commissioner election</button>
+              <button type="button" disabled={saving || !officeSelections[office] || !leadershipElectionReference.trim()} onClick={() => recordInternalOffice(office)} className="mt-3 w-full rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Record Commissioner election</button>
             </div>
           ))}
         </div>

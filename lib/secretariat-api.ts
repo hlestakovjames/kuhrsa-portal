@@ -130,3 +130,10 @@ export function createNoticeDraft(input: { title: string; body: string; intended
 export function updateNoticeDraftStatus(id: string, input: { status: SecretariatDraftStatus; note?: string }) {
   return request<NoticeDraft>(`/secretariat/notice-drafts/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify(input) });
 }
+
+export function editLetterDraft(id: string, input: { subject?: string; recipient?: string; body?: string }) {
+  return request<LetterDraft>(`/secretariat/letter-drafts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
+}
+export function editNoticeDraft(id: string, input: { title?: string; body?: string; intendedAudience?: string }) {
+  return request<NoticeDraft>(`/secretariat/notice-drafts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
+}

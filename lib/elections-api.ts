@@ -55,6 +55,8 @@ export const electionsApi = {
   openCycles: () => request<Array<{ id: string; code: string; title: string; status: string; nominationsOpenAt: string; nominationsCloseAt: string }>>("/elections/member/open-cycles"),
   electivePositions: () => request<Array<{ id: string; code: string; name: string }>>("/elections/member/elective-positions"),
   lookupRunningMate: (memberNumber: string) => request<{ id: string; memberNumber: string; displayName: string }>(`/elections/member/running-mate?memberNumber=${encodeURIComponent(memberNumber)}`),
+  listApplications: (cycleId: string) => request<any[]>(`/elections/cycles/${cycleId}/applications`),
+  reviewApplication: (applicationId: string, input: { status: "UNDER_REVIEW" | "CLARIFICATION_REQUIRED" | "APPROVED" | "REJECTED"; reason?: string }) => request<any>(`/elections/applications/${applicationId}/review`, { method: "POST", body: JSON.stringify(input) }),
   myApplications: () => request<any[]>("/elections/applications/mine"),
   submitApplication: (cycleId: string, input: { positionId: string; runningMateMemberId?: string; statement?: string }) =>
     request<any>(`/elections/cycles/${cycleId}/applications`, { method: "POST", body: JSON.stringify(input) }),

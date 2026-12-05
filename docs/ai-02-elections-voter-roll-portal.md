@@ -8,10 +8,19 @@
 - The portal displays the persisted snapshot's cutoff, approval reference, eligible/ineligible aggregate counts, policy version and SHA-256 integrity hash.
 - The portal never receives the eligible-member ID list and does not display individual voter identities.
 
+## Campaign and voting control
+- Administration Elections > Voting now uses `IECVotingControlWorkspace` instead of synthetic buttons and counts.
+- After the voter roll is frozen, an approved Commissioner records the IEC ballot-method resolution and separate University approval reference/date.
+- The backend enforces campaign and voting windows, voter-roll availability, candidate-vetting completion and Commissioner authority before changing stages.
+- PHYSICAL mode only tracks the approved external secret-ballot voting period; this portal does not cast or store votes.
+- ELECTRONIC method approval can be recorded, but electronic voting cannot be opened until anonymous ballot storage, identity-choice separation and exactly-once vote handling are implemented and reviewed.
+
 ## Backend contract
 - `GET /elections/cycles` supplies cycles and active IEC status.
 - `GET /elections/cycles/:id/voter-roll` supplies the approved snapshot summary.
 - `POST /elections/cycles/:id/voter-roll/freeze` freezes the voter roll from server-side membership facts.
+- `POST /elections/cycles/:id/ballot-method` records IEC and University method approvals.
+- `POST /elections/cycles/:id/start-campaign`, `/open-voting` and `/close-voting` enforce the approved timetable and stage transitions.
 - Matching backend implementation: `hlestakovjames/kuhrsa-backend#17`, branch `ai-02/elections-backend-workflow`.
 
 ## Safety

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { electionsApi } from "@/lib/elections-api";
 
 export default function IECSetupPreview() {
   const [cycle, setCycle] = useState("2026/27");
@@ -14,15 +15,20 @@ export default function IECSetupPreview() {
   const [viceChairperson, setViceChairperson] = useState("");
   const [secretary, setSecretary] = useState("");
   const [preview, setPreview] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [cycleId, setCycleId] = useState<string | null>(null);
+  const [commissionId, setCommissionId] = useState<string | null>(null);
+  const [apiMessage, setApiMessage] = useState("");
+  const [apiError, setApiError] = useState("");
   const filledCount = commissioners.filter((name) => name.trim().length > 0).length;
   const gaApprovalReady = Boolean(filledCount === 7 && approvalConfirmed && meetingReference.trim() && approvalDate);
-  const canPreview = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && gaApprovalReady);
+  const canPreview = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7);\n  const canSave = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7 && !saving && !commissionId);\n\n  async function saveSetup() {\n    if (!canSave) return;\n    setSaving(true); setApiError(""); setApiMessage("");\n    try {\n      let activeCycleId = cycleId;\n      if (!activeCycleId) {\n        const code = `KUHRSA-${cycle.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase()}`;\n        const created = await electionsApi.createCycle({ code, title: `KUHRSA Executive Election ${cycle.trim()}` });\n        activeCycleId = created.id; setCycleId(created.id);\n      }\n      let activeCommissionId = commissionId;\n      if (!activeCommissionId) {\n        const created = await electionsApi.createCommission(activeCycleId, { invitationReference: invitationReference.trim(), invitationDate });\n        activeCommissionId = created.id; setCommissionId(created.id);\n      }\n      await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName) => ({ fullName: fullName.trim() })));\n      const submitted = await electionsApi.submitForGaApproval(activeCommissionId);\n      setApiMessage(`IEC setup saved. Status: ${submitted.status}. It is awaiting separate General Assembly approval.`);\n    } catch (error) {\n      setApiError(error instanceof Error ? error.message : "Unable to save IEC setup.");\n    } finally { setSaving(false); }\n  }
 
   return (
     <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div><p className="text-xs font-black uppercase tracking-[0.15em] text-[#CE26A4]">Interactive mock form</p><h2 className="mt-2 text-xl font-black text-[#0B2633]">IEC setup and approval record</h2><p className="mt-2 text-sm leading-6 text-black/50">Prepare a local preview of the Executive Board invitation, seven proposed Commissioners and General Assembly approval evidence.</p></div>
-        <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-black uppercase text-amber-700">Not saved · Not activated</span>
+        <div><p className="text-xs font-black uppercase tracking-[0.15em] text-[#CE26A4]">Connected IEC setup</p><h2 className="mt-2 text-xl font-black text-[#0B2633]">IEC setup and approval record</h2><p className="mt-2 text-sm leading-6 text-black/50">Create an organization-scoped IEC setup record, then submit the seven proposed Commissioners for General Assembly approval.</p></div>
+        <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-black uppercase text-amber-700">Setup only · Not operational</span>
       </div>
 
       <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -50,18 +56,22 @@ export default function IECSetupPreview() {
           <label className="block"><span className="text-xs font-bold text-black/55">GA meeting / resolution reference</span><input value={meetingReference} onChange={(event) => { setMeetingReference(event.target.value); setPreview(false); }} placeholder="GA minutes / resolution number" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label>
           <label className="block"><span className="text-xs font-bold text-black/55">Approval date</span><input type="date" value={approvalDate} onChange={(event) => { setApprovalDate(event.target.value); setPreview(false); }} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label>
         </div>
-        <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-black/60"><input type="checkbox" checked={approvalConfirmed} onChange={(event) => { setApprovalConfirmed(event.target.checked); setPreview(false); }} className="mt-1 h-4 w-4 accent-[#168DB8]" /><span>I am recording that the General Assembly has approved the seven proposed Commissioners. This checkbox is a local demonstration only and is not legal or system approval.</span></label>
+        <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-black/60"><input type="checkbox" checked={approvalConfirmed} onChange={(event) => { setApprovalConfirmed(event.target.checked); setPreview(false); }} className="mt-1 h-4 w-4 accent-[#168DB8]" /><span>I am recording that the General Assembly has approved the seven proposed Commissioners. This is preview-only. The actual GA approval must be recorded by a separately authorized actor.</span></label>
       </div>
 
       <fieldset disabled={!gaApprovalReady} className="mt-7 disabled:opacity-45">
         <legend className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership (after constitution)</legend>
-        <p className="mt-1 text-xs leading-5 text-black/45">Enabled only after the seven nominees and GA approval evidence are complete. The Commissioners elect their own Chairperson, Vice Chairperson and Secretary; these are not Executive Board offices.</p>
+        <p className="mt-1 text-xs leading-5 text-black/45">Preview only. Actual internal leadership is recorded by approved Commissioners after GA constitution. The Commissioners elect their own Chairperson, Vice Chairperson and Secretary; these are not Executive Board offices.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {[[chairperson,setChairperson,"Commission Chairperson"],[viceChairperson,setViceChairperson,"Commission Vice Chairperson"],[secretary,setSecretary,"Commission Secretary"]].map(([value,setter,label]) => <label key={label as string} className="block"><span className="text-xs font-bold text-black/55">{label as string}</span><input value={value as string} onChange={(event) => { (setter as (value:string)=>void)(event.target.value); setPreview(false); }} placeholder="Full name" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label>)}
         </div>
       </fieldset>
 
       <button type="button" disabled={!canPreview} onClick={() => setPreview(true)} className="mt-6 rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-bold text-white hover:bg-[#163C4B] disabled:cursor-not-allowed disabled:opacity-40">Preview setup record</button>
+      <button type="button" disabled={!canSave} onClick={saveSetup} className="ml-3 mt-6 rounded-xl bg-[#168DB8] px-5 py-3 text-sm font-bold text-white hover:bg-[#11799D] disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Saving IEC setup..." : commissionId ? "IEC setup saved" : "Save setup and submit to GA"}</button>
+      {apiError && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{apiError}</p>}
+      {apiMessage && <div className="mt-4 rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-4 text-sm text-[#0B2633]">{apiMessage}<p className="mt-1 text-xs text-black/50">Commission ID: {commissionId}</p></div>}
+      {commissionId && <p className="mt-3 text-xs text-black/45">GA approval is a separate constitutional action and cannot be recorded by the setup creator or by a Super Administrator acting only in that capacity.</p>}
       {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview only · IEC remains non-operational</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership elected by Commissioners: {chairperson || "—"} / {viceChairperson || "—"} / {secretary || "—"}</p><p className="mt-3 text-xs font-bold text-amber-700">This preview does not save nominations, verify approval, create the Commission, grant IEC permissions or activate any election operation.</p></div>}
     </section>
   );

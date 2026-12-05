@@ -13,9 +13,8 @@ export const memberElectionsMock = {
       status: "Active",
       openingDate: "08 September 2026",
       closingDate: "15 September 2026",
-      description:
-        "Election of members to selected KUHRSA executive committee positions.",
-      positions: 4,
+      description: "Election for the seven confirmed elective Executive Board offices. Chairperson and Vice Chairperson contest as one joint ticket.",
+      positions: 7,
     },
     {
       id: "election-002",
@@ -23,8 +22,7 @@ export const memberElectionsMock = {
       status: "Upcoming",
       openingDate: "05 October 2026",
       closingDate: "10 October 2026",
-      description:
-        "Election of departmental representatives for the upcoming association cycle.",
+      description: "Election of departmental representatives for the upcoming association cycle, subject to the applicable approved rules.",
       positions: 6,
     },
     {
@@ -33,8 +31,7 @@ export const memberElectionsMock = {
       status: "Completed",
       openingDate: "01 September 2025",
       closingDate: "07 September 2025",
-      description:
-        "Completed executive committee election.",
+      description: "Completed executive committee election.",
       positions: 5,
     },
   ],
@@ -42,72 +39,64 @@ export const memberElectionsMock = {
   candidates: [
     {
       id: "candidate-001",
-      name: "Jordan Taylor",
-      position: "Chairperson",
+      name: "Jordan Taylor / Morgan Lee",
+      position: "Chairperson + Vice Chairperson (Joint Ticket)",
       election: "KUHRSA Executive Committee Election",
-      category: "Student",
+      category: "Students",
     },
     {
       id: "candidate-002",
-      name: "Morgan Lee",
-      position: "Chairperson",
+      name: "Taylor Morgan",
+      position: "Secretary General",
       election: "KUHRSA Executive Committee Election",
       category: "Student",
     },
     {
       id: "candidate-003",
-      name: "Taylor Morgan",
-      position: "Secretary",
+      name: "Casey Jordan",
+      position: "Treasurer / Finance Director",
       election: "KUHRSA Executive Committee Election",
       category: "Student",
     },
     {
       id: "candidate-004",
-      name: "Casey Jordan",
-      position: "Secretary",
+      name: "Riley James",
+      position: "Membership and Welfare Director",
       election: "KUHRSA Executive Committee Election",
       category: "Student",
     },
   ],
 
   positions: [
-    {
-      id: "position-001",
-      title: "Chairperson",
-      candidates: 2,
-    },
-    {
-      id: "position-002",
-      title: "Secretary",
-      candidates: 2,
-    },
-    {
-      id: "position-003",
-      title: "Treasurer",
-      candidates: 0,
-    },
-    {
-      id: "position-004",
-      title: "Organizing Secretary",
-      candidates: 0,
-    },
+    { id: "position-001", title: "Chairperson + Vice Chairperson (Joint Ticket)", candidates: 2 },
+    { id: "position-002", title: "Secretary General", candidates: 2 },
+    { id: "position-003", title: "Finance Director", candidates: 0 },
+    { id: "position-004", title: "Public Relations Officer", candidates: 0 },
+    { id: "position-005", title: "Legal Affairs Secretary", candidates: 0 },
+    { id: "position-006", title: "Membership and Welfare Director", candidates: 0 },
+  ],
+
+  appointedPositions: [
+    "Legal Representative Year 1",
+    "Legal Representative Year 2",
+    "Legal Representative Year 3",
+    "Legal Representative Year 4",
   ],
 
   eligibility: {
     status: "Eligible",
     election: "KUHRSA Executive Committee Election",
-    reason:
-      "Membership is active and the member meets the current election eligibility requirements.",
+    reason: "Only eligible Student members may vote or contest elective Executive Board offices. Alumni and Lecturers are not eligible for these elective roles.",
   },
 
   voting: {
     election: "KUHRSA Executive Committee Election",
     status: "Not Yet Voted",
     instructions: [
-      "Review the election information.",
-      "Review candidate information.",
-      "Select the permitted candidate for each position.",
-      "Review your selections before submitting.",
+      "Review the election information and IEC notices.",
+      "Review approved candidate profiles and joint-ticket details.",
+      "Cast one secret ballot for each permitted elective office or joint ticket.",
+      "Review your selections before final submission.",
     ],
   },
 

@@ -78,3 +78,62 @@ export function updateCorrespondenceStatus(
     { method: "POST", body: JSON.stringify(input) },
   );
 }
+
+
+export type SecretariatDraftStatus = "DRAFT" | "READY_FOR_REVIEW" | "RETURNED" | "ARCHIVED";
+export type SecretariatDraftActivity = {
+  id: string;
+  action: string;
+  note?: string | null;
+  fromStatus?: SecretariatDraftStatus | null;
+  toStatus?: SecretariatDraftStatus | null;
+  createdAt: string;
+};
+export type LetterDraft = {
+  id: string;
+  reference: string;
+  subject: string;
+  recipient?: string | null;
+  body: string;
+  status: SecretariatDraftStatus;
+  createdAt: string;
+  updatedAt: string;
+  activities: SecretariatDraftActivity[];
+};
+export type NoticeDraft = {
+  id: string;
+  reference: string;
+  title: string;
+  body: string;
+  intendedAudience?: string | null;
+  status: SecretariatDraftStatus;
+  createdAt: string;
+  updatedAt: string;
+  activities: SecretariatDraftActivity[];
+};
+
+export function getLetterDrafts() {
+  return request<LetterDraft[]>("/secretariat/letter-drafts");
+}
+export function createLetterDraft(input: { subject: string; recipient?: string; body: string }) {
+  return request<LetterDraft>("/secretariat/letter-drafts", { method: "POST", body: JSON.stringify(input) });
+}
+export function updateLetterDraftStatus(id: string, input: { status: SecretariatDraftStatus; note?: string }) {
+  return request<LetterDraft>(`/secretariat/letter-drafts/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify(input) });
+}
+export function getNoticeDrafts() {
+  return request<NoticeDraft[]>("/secretariat/notice-drafts");
+}
+export function createNoticeDraft(input: { title: string; body: string; intendedAudience?: string }) {
+  return request<NoticeDraft>("/secretariat/notice-drafts", { method: "POST", body: JSON.stringify(input) });
+}
+export function updateNoticeDraftStatus(id: string, input: { status: SecretariatDraftStatus; note?: string }) {
+  return request<NoticeDraft>(`/secretariat/notice-drafts/${encodeURIComponent(id)}/status`, { method: "POST", body: JSON.stringify(input) });
+}
+
+export function editLetterDraft(id: string, input: { subject?: string; recipient?: string; body?: string }) {
+  return request<LetterDraft>(`/secretariat/letter-drafts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
+}
+export function editNoticeDraft(id: string, input: { title?: string; body?: string; intendedAudience?: string }) {
+  return request<NoticeDraft>(`/secretariat/notice-drafts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
+}

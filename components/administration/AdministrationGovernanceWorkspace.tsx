@@ -347,14 +347,14 @@ export default function AdministrationGovernanceWorkspace({ view }: Props) {
 
         <div className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
           <h2 className="text-lg font-black text-[#0B2633]">Current Appointments</h2>
-          <p className="mt-1 text-sm text-black/40">Latest position assignments returned by the backend.</p>
+          <p className="mt-1 text-sm text-black/40">Active position assignments returned by the backend.</p>
           <div className="mt-5 space-y-3">
-            {data.assignments.slice(0, 5).map((item) => (
+            {activeAssignments.slice(0, 5).map((item) => (
               <div key={item.id} className="rounded-2xl border border-black/[0.05] p-4">
                 <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-black text-[#0B2633]">{item.position.name}</p><p className="mt-1 text-xs text-black/45">{[item.member.user?.firstName, item.member.user?.lastName].filter(Boolean).join(" ") || item.member.memberNumber}</p><p className="mt-1 text-[11px] text-black/40">{item.term.name}</p></div><Badge value={item.status} /></div>
               </div>
             ))}
-            {data.assignments.length === 0 && <p className="text-sm text-black/45">No appointments have been recorded.</p>}
+            {activeAssignments.length === 0 && <p className="text-sm text-black/45">No active appointments have been recorded.</p>}
           </div>
           <Link href="/administration/governance/office-bearers" className="mt-5 inline-flex text-sm font-black text-[#CE26A4]">View office bearers →</Link>
         </div>

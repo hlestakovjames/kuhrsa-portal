@@ -21,7 +21,7 @@ export default function IECSetupPreview() {
   const [cycleId, setCycleId] = useState<string | null>(null);
   const [commissionId, setCommissionId] = useState<string | null>(null);
   const [commissionStatus, setCommissionStatus] = useState<string | null>(null);
-  const [commissionerRecords, setCommissionerRecords] = useState<Array<{ id: string; fullName: string; office?: string | null }>>([]);
+  const [commissionerRecords, setCommissionerRecords] = useState<Array<{ id: string; fullName: string; memberId?: string | null; office?: string | null }>>([]);
   const [leadershipElectionReference, setLeadershipElectionReference] = useState("");
   const [officeSelections, setOfficeSelections] = useState({ CHAIRPERSON: "", VICE_CHAIRPERSON: "", SECRETARY: "" });
   const [apiMessage, setApiMessage] = useState("");
@@ -154,7 +154,7 @@ export default function IECSetupPreview() {
 
       <fieldset disabled={commissionStatus !== "ACTIVE" || commissionerRecords.length !== 7} className="mt-7 disabled:opacity-45">
         <legend className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership</legend>
-        <p className="mt-1 text-xs leading-5 text-black/45">After General Assembly constitution, approved Commissioners elect their own Chairperson, Vice Chairperson and Secretary. Each office must be held by a different Commissioner.</p>
+        <p className="mt-1 text-xs leading-5 text-black/45">After General Assembly constitution, approved Commissioners elect their own Chairperson, Vice Chairperson and Secretary. Each office must be held by a different Commissioner. Online office selection is available only after the Commissioner account is linked to a KUHRSA member record; non-member account association requires a separate verified identity workflow.</p>
         <label className="mt-4 block"><span className="text-xs font-bold text-black/55">Commission meeting / internal election resolution reference</span><input value={leadershipElectionReference} onChange={(event) => setLeadershipElectionReference(event.target.value)} placeholder="Commission minutes / resolution reference" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {(["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"] as const).map((office) => (
@@ -162,7 +162,7 @@ export default function IECSetupPreview() {
               <label className="block"><span className="text-xs font-bold text-black/55">Commission {office.replaceAll("_", " ")}</span>
                 <select value={officeSelections[office]} onChange={(event) => setOfficeSelections((current) => ({ ...current, [office]: event.target.value }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-xs">
                   <option value="">Select approved Commissioner</option>
-                  {commissionerRecords.filter((item) => item.status === "APPROVED" && (!item.office || item.office === office)).map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}
+                  {commissionerRecords.filter((item) => item.status === "APPROVED" && item.memberId && (!item.office || item.office === office)).map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}
                 </select>
               </label>
               <button type="button" disabled={saving || !officeSelections[office] || !leadershipElectionReference.trim()} onClick={() => recordInternalOffice(office)} className="mt-3 w-full rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Record Commissioner election</button>

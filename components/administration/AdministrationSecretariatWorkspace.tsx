@@ -1,547 +1,217 @@
 "use client";
 
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  createCorrespondence,
+  getCorrespondence,
+  updateCorrespondenceStatus,
+  type CorrespondenceRecord,
+  type SecretariatDirection,
+  type SecretariatStatus,
+} from "@/lib/secretariat-api";
 
 type SecretariatView =
-  | "dashboard"
-  | "correspondence"
-  | "incoming"
-  | "outgoing"
-  | "letters"
-  | "notices"
-  | "requests"
-  | "documents"
-  | "reports";
+  | "dashboard" | "correspondence" | "incoming" | "outgoing"
+  | "letters" | "notices" | "requests" | "documents" | "reports";
 
-type Props = {
-  view: SecretariatView;
+type Props = { view: SecretariatView };
+
+const statusLabels: Record<SecretariatStatus, string> = {
+  REGISTERED: "Registered",
+  UNDER_REVIEW: "Under review",
+  ACTION_REQUIRED: "Action required",
+  CLOSED: "Closed",
+  ARCHIVED: "Archived",
 };
 
-const correspondence = [
-  {
-    ref: "COR-026",
-    subject: "Request for partnership meeting",
-    direction: "Incoming",
-    date: "04 Sep 2026",
-    status: "Open",
-  },
-  {
-    ref: "COR-025",
-    subject: "Annual executive communication",
-    direction: "Outgoing",
-    date: "03 Sep 2026",
-    status: "Sent",
-  },
-  {
-    ref: "COR-024",
-    subject: "Student affairs coordination",
-    direction: "Incoming",
-    date: "02 Sep 2026",
-    status: "Review",
-  },
-  {
-    ref: "COR-023",
-    subject: "Official response to department",
-    direction: "Outgoing",
-    date: "01 Sep 2026",
-    status: "Sent",
-  },
-];
+const transitions: Record<SecretariatStatus, SecretariatStatus[]> = {
+  REGISTERED: ["UNDER_REVIEW", "ACTION_REQUIRED", "CLOSED"],
+  UNDER_REVIEW: ["ACTION_REQUIRED", "CLOSED"],
+  ACTION_REQUIRED: ["UNDER_REVIEW", "CLOSED"],
+  CLOSED: ["ARCHIVED"],
+  ARCHIVED: [],
+};
 
-const requests = [
-  {
-    title: "Official letter request",
-    requester: "Programs Department",
-    status: "Pending",
-  },
-  {
-    title: "Meeting documentation request",
-    requester: "Executive Committee",
-    status: "In Review",
-  },
-  {
-    title: "Administrative clearance request",
-    requester: "Events Team",
-    status: "Completed",
-  },
-];
+function date(value?: string | null) {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+}
 
-const notices = [
-  "Executive committee meeting notice",
-  "Membership renewal reminder",
-  "Upcoming activities coordination notice",
-  "Administrative office schedule",
-];
-
-const records = [
-  "Correspondence register",
-  "Incoming correspondence archive",
-  "Outgoing correspondence archive",
-  "Official letters register",
-  "Administrative notices",
-  "Secretariat document index",
-  "Secretariat reports",
-];
-
-function Header({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
+function Header({ title, description }: { title: string; description: string }) {
   return (
     <section className="rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] ring-1 ring-black/[0.06] sm:p-8">
-      <p className="text-xs font-black uppercase tracking-[0.17em] text-[#CE26A4]">
-        Secretariat
-      </p>
-
-      <h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">
-        {title}
-      </h1>
-
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">
-        {description}
-      </p>
+      <p className="text-xs font-black uppercase tracking-[0.17em] text-[#CE26A4]">Secretariat</p>
+      <h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">{title}</h1>
+      <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">{description}</p>
     </section>
   );
 }
 
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_6px_20px_rgba(11,38,51,0.03)]">
-      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/35">
-        {label}
-      </p>
-
-      <p className="mt-2 text-2xl font-black tracking-tight text-[#0B2633]">
-        {value}
-      </p>
-    </div>
-  );
+function Status({ value }: { value: SecretariatStatus }) {
+  return <span className="inline-flex rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-[#168DB8]">{statusLabels[value]}</span>;
 }
 
-function Badge({ value }: { value: string }) {
-  const positive =
-    value === "Sent" ||
-    value === "Completed";
+export default function AdministrationSecretariatWorkspace({ view }: Props) {
+  const direction: SecretariatDirection | undefined =
+    view === "incoming" ? "INCOMING" : view === "outgoing" ? "OUTGOING" : undefined;
+  const [items, setItems] = useState<CorrespondenceRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [formDirection, setFormDirection] = useState<SecretariatDirection>(direction ?? "INCOMING");
+  const [subject, setSubject] = useState("");
+  const [sender, setSender] = useState("");
+  const [recipient, setRecipient] = useState("");
+  const [receivedAt, setReceivedAt] = useState("");
+  const [summary, setSummary] = useState("");
+  const [nextStatuses, setNextStatuses] = useState<Record<string, SecretariatStatus>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
-  const active =
-    value === "Open" ||
-    value === "Review" ||
-    value === "Pending" ||
-    value === "In Review";
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await getCorrespondence(direction);
+      setItems(result);
+      setNextStatuses(Object.fromEntries(result.map((item) => [item.id, item.status])));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load Secretariat correspondence.");
+    } finally {
+      setLoading(false);
+    }
+  }, [direction]);
 
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ${
-        positive
-          ? "bg-emerald-50 text-emerald-700"
-          : active
-            ? "bg-[#CE26A4]/10 text-[#CE26A4]"
-            : "bg-black/[0.05] text-black/50"
-      }`}
-    >
-      {value}
-    </span>
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const openCount = useMemo(
+    () => items.filter((item) => !["CLOSED", "ARCHIVED"].includes(item.status)).length,
+    [items],
   );
-}
+  const incomingCount = useMemo(() => items.filter((item) => item.direction === "INCOMING").length, [items]);
+  const outgoingCount = useMemo(() => items.filter((item) => item.direction === "OUTGOING").length, [items]);
 
-function DashboardView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Secretariat Dashboard"
-        description="Administrative oversight of KUHRSA correspondence, official communication, notices, requests and secretariat records."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Open Correspondence" value="12" />
-        <StatCard label="Incoming Today" value="4" />
-        <StatCard label="Outgoing Today" value="3" />
-        <StatCard label="Open Requests" value="7" />
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <div className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-black text-[#0B2633]">
-                Recent Correspondence
-              </h2>
-
-              <p className="mt-1 text-sm text-black/40">
-                Synthetic secretariat records.
-              </p>
-            </div>
-
-            <Link
-              href="/administration/secretariat/correspondence"
-              className="text-sm font-black text-[#CE26A4]"
-            >
-              View all →
-            </Link>
-          </div>
-
-          <div className="mt-5 space-y-3">
-            {correspondence.slice(0, 3).map((item) => (
-              <div
-                key={item.ref}
-                className="rounded-2xl bg-[#F8FBFC] p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-black text-[#0B2633]">
-                      {item.subject}
-                    </p>
-
-                    <p className="mt-1 text-xs text-black/40">
-                      {item.ref} • {item.direction} • {item.date}
-                    </p>
-                  </div>
-
-                  <Badge value={item.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-          <h2 className="text-lg font-black text-[#0B2633]">
-            Secretariat Requests
-          </h2>
-
-          <div className="mt-5 space-y-3">
-            {requests.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-black/[0.05] p-4"
-              >
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {item.requester}
-                </p>
-
-                <div className="mt-3">
-                  <Badge value={item.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Recent Notices
-        </h2>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {notices.map((item) => (
-            <Link
-              key={item}
-              href="/administration/secretariat/notices"
-              className="rounded-2xl bg-[#F8FBFC] p-4 text-sm font-bold text-[#0B2633] transition hover:bg-[#FFF7FC]"
-            >
-              {item}
-            </Link>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function CorrespondenceView({
-  direction,
-}: {
-  direction?: "Incoming" | "Outgoing";
-}) {
-  const data = direction
-    ? correspondence.filter(
-        (item) => item.direction === direction,
-      )
-    : correspondence;
-
-  return (
-    <div className="space-y-6">
-      <Header
-        title={
-          direction
-            ? `${direction} Correspondence`
-            : "Correspondence"
-        }
-        description={
-          direction
-            ? `Manage ${direction.toLowerCase()} secretariat correspondence.`
-            : "Manage and track official KUHRSA correspondence."
-        }
-      />
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left">
-            <thead>
-              <tr className="border-b border-black/[0.06]">
-                {[
-                  "Reference",
-                  "Subject",
-                  "Direction",
-                  "Date",
-                  "Status",
-                ].map((item) => (
-                  <th
-                    key={item}
-                    className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black/35 first:pl-0"
-                  >
-                    {item}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody>
-              {data.map((item) => (
-                <tr
-                  key={item.ref}
-                  className="border-b border-black/[0.05] last:border-0"
-                >
-                  <td className="px-3 py-4 text-xs font-black text-[#CE26A4] first:pl-0">
-                    {item.ref}
-                  </td>
-
-                  <td className="px-3 py-4 text-sm font-black text-[#0B2633]">
-                    {item.subject}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs font-semibold text-black/55">
-                    {item.direction}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs font-semibold text-black/55">
-                    {item.date}
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={item.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function LettersView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Official Letters"
-        description="Prepare, track and maintain official KUHRSA letters."
-      />
-
-      <section className="grid gap-3 md:grid-cols-2">
-        {[
-          ["Letter to Academic Affairs", "Draft"],
-          ["Partnership invitation", "Pending Approval"],
-          ["Executive appointment notification", "Issued"],
-          ["Event authorization letter", "Draft"],
-        ].map(([title, status]) => (
-          <div
-            key={title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-black text-[#0B2633]">
-                {title}
-              </p>
-
-              <Badge value={status} />
-            </div>
-
-            <p className="mt-2 text-xs text-black/40">
-              Synthetic document record
-            </p>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function NoticesView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Notices"
-        description="Manage official KUHRSA administrative notices."
-      />
-
-      <section className="space-y-3">
-        {notices.map((item) => (
-          <div
-            key={item}
-            className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06]"
-          >
-            <p className="text-sm font-black text-[#0B2633]">
-              {item}
-            </p>
-
-            <p className="mt-1 text-xs text-black/40">
-              Secretariat notice • Synthetic development record
-            </p>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function RequestsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Administrative Requests"
-        description="Track administrative requests received by the KUHRSA Secretariat."
-      />
-
-      <section className="space-y-3">
-        {requests.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  Requested by {item.requester}
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function DocumentsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Secretariat Documents"
-        description="Central workspace for administrative documents maintained by the Secretariat."
-      />
-
-      <section className="grid gap-3 sm:grid-cols-2">
-        {records.slice(0, 6).map((item) => (
-          <div
-            key={item}
-            className="rounded-2xl bg-white p-5 ring-1 ring-black/[0.06]"
-          >
-            <p className="text-sm font-black text-[#0B2633]">
-              {item}
-            </p>
-
-            <p className="mt-2 text-xs text-black/40">
-              Document index • Development placeholder
-            </p>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function ReportsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Secretariat Reports"
-        description="Administrative reporting for correspondence, requests and secretariat operations."
-      />
-
-      <section className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Monthly Correspondence" value="74" />
-        <StatCard label="Requests Processed" value="31" />
-        <StatCard label="Official Letters" value="22" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Available Reports
-        </h2>
-
-        <div className="mt-5 space-y-3">
-          {[
-            "Incoming correspondence report",
-            "Outgoing correspondence report",
-            "Administrative requests report",
-            "Official letters report",
-            "Notice publication report",
-          ].map((item) => (
-            <div
-              key={item}
-              className="rounded-2xl bg-[#F8FBFC] p-4 text-sm font-bold text-[#0B2633]"
-            >
-              {item}
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-export default function AdministrationSecretariatWorkspace({
-  view,
-}: Props) {
-  switch (view) {
-    case "correspondence":
-      return <CorrespondenceView />;
-
-    case "incoming":
-      return <CorrespondenceView direction="Incoming" />;
-
-    case "outgoing":
-      return <CorrespondenceView direction="Outgoing" />;
-
-    case "letters":
-      return <LettersView />;
-
-    case "notices":
-      return <NoticesView />;
-
-    case "requests":
-      return <RequestsView />;
-
-    case "documents":
-      return <DocumentsView />;
-
-    case "reports":
-      return <ReportsView />;
-
-    case "dashboard":
-    default:
-      return <DashboardView />;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    if (subject.trim().length < 3) {
+      setError("Enter a subject of at least 3 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await createCorrespondence({
+        direction: formDirection,
+        subject: subject.trim(),
+        ...(sender.trim() ? { sender: sender.trim() } : {}),
+        ...(recipient.trim() ? { recipient: recipient.trim() } : {}),
+        ...(receivedAt ? { receivedAt: new Date(receivedAt).toISOString() } : {}),
+        ...(summary.trim() ? { summary: summary.trim() } : {}),
+      });
+      setSubject(""); setSender(""); setRecipient(""); setReceivedAt(""); setSummary("");
+      setShowForm(false);
+      setSuccess("Correspondence has been registered.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to register correspondence.");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  async function saveStatus(item: CorrespondenceRecord) {
+    const status = nextStatuses[item.id] ?? item.status;
+    const note = notes[item.id]?.trim();
+    if (status === item.status && !note) {
+      setError("Choose a new status or add an activity note.");
+      return;
+    }
+    setBusyId(item.id); setError(""); setSuccess("");
+    try {
+      await updateCorrespondenceStatus(item.id, { status, ...(note ? { note } : {}) });
+      setNotes((current) => ({ ...current, [item.id]: "" }));
+      setSuccess(`Correspondence ${item.reference} updated.`);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update correspondence.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  const shell = "mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8";
+
+  if (!["dashboard", "correspondence", "incoming", "outgoing"].includes(view)) {
+    return <main className={shell}>
+      <Header title="Secretariat workspace" description="This section is awaiting its approved workflow and backend integration." />
+      <section className="rounded-2xl border border-black/[0.06] bg-white p-6">
+        <p className="text-sm leading-6 text-black/55">This screen no longer displays synthetic sample records. Official letters, notices, document storage, dispatch and reporting will be connected after their approval, signatory, retention and AI-03 storage contracts are confirmed.</p>
+        <Link href="/administration/secretariat/correspondence" className="mt-5 inline-flex text-sm font-black text-[#CE26A4]">Open correspondence register →</Link>
+      </section>
+    </main>;
+  }
+
+  return <main className={shell}>
+    <Header
+      title={view === "dashboard" ? "Secretariat Dashboard" : view === "incoming" ? "Incoming Correspondence" : view === "outgoing" ? "Outgoing Correspondence" : "Correspondence Register"}
+      description="Register and track official KUHRSA correspondence. Statuses describe administrative tracking only; they do not confer approval, signature or dispatch authority."
+    />
+
+    {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+    {success && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{success}</p>}
+
+    {view === "dashboard" && <section className="grid gap-4 sm:grid-cols-3">
+      <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-[10px] font-black uppercase tracking-widest text-black/35">Open correspondence</p><p className="mt-2 text-2xl font-black text-[#0B2633]">{loading ? "—" : openCount}</p></div>
+      <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-[10px] font-black uppercase tracking-widest text-black/35">Incoming records</p><p className="mt-2 text-2xl font-black text-[#0B2633]">{loading ? "—" : incomingCount}</p></div>
+      <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-[10px] font-black uppercase tracking-widest text-black/35">Outgoing register entries</p><p className="mt-2 text-2xl font-black text-[#0B2633]">{loading ? "—" : outgoingCount}</p></div>
+    </section>}
+
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-lg font-black text-[#0B2633]">{view === "dashboard" ? "Recent correspondence" : "Correspondence records"}</h2><p className="mt-1 text-xs text-black/40">Live records retrieved from the Secretariat API.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/administration/secretariat/correspondence" className="rounded-xl border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633]">All</Link>
+          <Link href="/administration/secretariat/incoming" className="rounded-xl border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633]">Incoming</Link>
+          <Link href="/administration/secretariat/outgoing" className="rounded-xl border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633]">Outgoing</Link>
+          <button type="button" onClick={() => setShowForm((value) => !value)} className="rounded-xl bg-[#0B2633] px-4 py-2 text-xs font-black text-white">Register correspondence</button>
+        </div>
+      </div>
+
+      {showForm && <form onSubmit={submit} className="mt-5 grid gap-4 rounded-2xl bg-[#F8FBFC] p-4 sm:grid-cols-2">
+        <label className="text-xs font-bold text-black/55">Direction<select value={formDirection} onChange={(event) => setFormDirection(event.target.value as SecretariatDirection)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm"><option value="INCOMING">Incoming</option><option value="OUTGOING">Outgoing</option></select></label>
+        <label className="text-xs font-bold text-black/55">Subject<input value={subject} onChange={(event) => setSubject(event.target.value)} required minLength={3} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" placeholder="Correspondence subject" /></label>
+        <label className="text-xs font-bold text-black/55">Sender<input value={sender} onChange={(event) => setSender(event.target.value)} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+        <label className="text-xs font-bold text-black/55">Recipient<input value={recipient} onChange={(event) => setRecipient(event.target.value)} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+        <label className="text-xs font-bold text-black/55">Received date/time (optional)<input type="datetime-local" value={receivedAt} onChange={(event) => setReceivedAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+        <label className="text-xs font-bold text-black/55 sm:col-span-2">Summary / notes<textarea value={summary} onChange={(event) => setSummary(event.target.value)} rows={3} maxLength={4000} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+        <div className="sm:col-span-2"><p className="text-xs text-black/40">Creating an outgoing entry records it only. It does not approve, sign or dispatch the correspondence.</p><button type="submit" disabled={busy} className="mt-3 rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-50">{busy ? "Saving…" : "Save register entry"}</button></div>
+      </form>}
+
+      {loading ? <p className="py-8 text-sm text-black/45">Loading correspondence…</p> :
+        items.length === 0 ? <p className="py-8 text-sm text-black/45">No correspondence records found for this view.</p> :
+        <div className="mt-5 space-y-4">{items.map((item) => <article key={item.id} className="rounded-2xl border border-black/[0.06] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div><p className="text-[10px] font-black uppercase tracking-widest text-[#CE26A4]">{item.reference} · {item.direction}</p><h3 className="mt-2 text-sm font-black text-[#0B2633]">{item.subject}</h3><p className="mt-1 text-xs text-black/40">Sender: {item.sender || "—"} · Recipient: {item.recipient || "—"}</p><p className="mt-1 text-xs text-black/40">Recorded {date(item.createdAt)} · Received {date(item.receivedAt)}</p></div>
+            <Status value={item.status} />
+          </div>
+          {item.summary && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-black/55">{item.summary}</p>}
+          <div className="mt-4 rounded-xl bg-[#F8FBFC] p-3">
+            <p className="text-[10px] font-black uppercase tracking-widest text-black/35">Activity history</p>
+            <div className="mt-2 space-y-2">{item.activities.map((activity) => <div key={activity.id} className="text-xs text-black/55"><span className="font-bold">{activity.action.replaceAll("_", " ")}</span> · {date(activity.createdAt)}{activity.note ? <p className="mt-1">{activity.note}</p> : null}</div>)}</div>
+          </div>
+          {item.status !== "ARCHIVED" && <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+            <label className="text-xs font-bold text-black/55">Tracking status<select value={nextStatuses[item.id] ?? item.status} onChange={(event) => setNextStatuses((current) => ({ ...current, [item.id]: event.target.value as SecretariatStatus }))} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm">{[item.status, ...transitions[item.status]].map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
+            <label className="text-xs font-bold text-black/55">Activity note<textarea value={notes[item.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [item.id]: event.target.value }))} rows={2} maxLength={2000} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" placeholder="Optional internal tracking note" /></label>
+            <button type="button" onClick={() => void saveStatus(item)} disabled={busyId === item.id} className="self-end rounded-xl bg-[#0B2633] px-4 py-3 text-xs font-black text-white disabled:opacity-50">{busyId === item.id ? "Saving…" : "Save update"}</button>
+          </div>}
+        </article>)}</div>}
+    </section>
+  </main>;
 }

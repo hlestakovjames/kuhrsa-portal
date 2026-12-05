@@ -7,7 +7,7 @@ type Position = { id: string; code: string; name: string; selectionMethod: strin
 type Term = { id: string; code: string; name: string; startsAt: string; endsAt: string; status: string };
 type Nomination = {
   id: string; status: string; startsAt: string; endsAt: string;
-  executiveBoardResolutionReference: string; gaResolutionReference?: string | null;
+  executiveBoardResolutionReference: string; competenceEvidenceReference?: string | null; diversityConsiderationNote?: string | null; gaResolutionReference?: string | null;
   constitutionalAuthorityReference?: string | null; appointmentLetterReference?: string | null;
   oathEvidenceReference?: string | null; declarationEvidenceReference?: string | null;
   member: { id: string; memberNumber: string; user?: { firstName?: string | null; lastName?: string | null } | null };
@@ -50,6 +50,8 @@ export default function AppointedOfficerAppointments() {
   const [termId, setTermId] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [boardReference, setBoardReference] = useState("");
+  const [competenceEvidence, setCompetenceEvidence] = useState("");
+  const [diversityNote, setDiversityNote] = useState("");
   const [busyId, setBusyId] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -90,8 +92,10 @@ export default function AppointedOfficerAppointments() {
         memberId: resolvedMemberId, positionId, termId,
         startsAt: localIso(startsAt), endsAt: term.endsAt,
         executiveBoardResolutionReference: boardReference,
+        competenceEvidenceReference: competenceEvidence || undefined,
+        diversityConsiderationNote: diversityNote || undefined,
       }) });
-      setMemberId(""); setMemberNumber(""); setBoardReference(""); setStartsAt("");
+      setMemberId(""); setMemberNumber(""); setBoardReference(""); setCompetenceEvidence(""); setDiversityNote(""); setStartsAt("");
       setNotice("Recommendation recorded. It is awaiting a General Assembly decision.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit recommendation."); }
@@ -164,6 +168,8 @@ export default function AppointedOfficerAppointments() {
           <Field label="Current Executive Board term"><select className={inputClass} value={termId} onChange={(e) => setTermId(e.target.value)}><option value="">Select term</option>{terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
           <Field label="Appointment start (Africa/Nairobi)"><input type="datetime-local" className={inputClass} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></Field>
           <Field label="Executive Board recommendation/minutes reference"><input className={inputClass} value={boardReference} onChange={(e) => setBoardReference(e.target.value)} placeholder="Reference number" /></Field>
+          <Field label="ICT competence evidence reference (required for ICT Manager)"><input className={inputClass} value={competenceEvidence} onChange={(e) => setCompetenceEvidence(e.target.value)} placeholder="Assessment / portfolio / certificate reference" /></Field>
+          <Field label="Appointive diversity consideration (where practicable)"><input className={inputClass} value={diversityNote} onChange={(e) => setDiversityNote(e.target.value)} placeholder="Consideration or reason not practicable" /></Field>
           {selectedTerm && <div className="self-end text-xs text-black/45">Appointment end is fixed to the selected term end: {new Date(selectedTerm.endsAt).toLocaleDateString("en-KE")}</div>}
         </div>
         <button type="button" className={buttonClass} disabled={busyId === "recommend" || !memberNumber.trim() || !positionId || !termId || !startsAt || !boardReference.trim()} onClick={() => void recommend()}>{busyId === "recommend" ? "Submitting…" : "Submit Executive Board recommendation"}</button>
@@ -176,7 +182,7 @@ export default function AppointedOfficerAppointments() {
           const nominee = [row.member.user?.firstName, row.member.user?.lastName].filter(Boolean).join(" ") || row.member.memberNumber;
           return <article key={row.id} className="rounded-2xl border border-black/[0.06] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm font-black text-[#0B2633]">{row.position.name}</p><p className="mt-1 text-xs text-black/50">{nominee} · {row.member.memberNumber}</p><p className="mt-1 text-xs text-black/40">{row.term.name} · Ends {new Date(row.endsAt).toLocaleDateString("en-KE")}</p><p className="mt-1 text-xs text-black/40">Executive Board reference: {row.executiveBoardResolutionReference}</p></div>
+              <div><p className="text-sm font-black text-[#0B2633]">{row.position.name}</p><p className="mt-1 text-xs text-black/50">{nominee} · {row.member.memberNumber}</p><p className="mt-1 text-xs text-black/40">{row.term.name} · Ends {new Date(row.endsAt).toLocaleDateString("en-KE")}</p><p className="mt-1 text-xs text-black/40">Executive Board reference: {row.executiveBoardResolutionReference}</p>{row.competenceEvidenceReference && <p className="mt-1 text-xs text-black/40">ICT competence evidence: {row.competenceEvidenceReference}</p>}{row.diversityConsiderationNote && <p className="mt-1 text-xs text-black/40">Diversity consideration: {row.diversityConsiderationNote}</p>}</div>
               <span className="rounded-full bg-black/[0.05] px-3 py-1 text-[10px] font-black uppercase text-black/60">{row.status.replaceAll("_", " ")}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">

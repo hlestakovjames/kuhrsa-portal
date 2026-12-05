@@ -44,6 +44,7 @@ export default function AppointedOfficerAppointments() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [terms, setTerms] = useState<Term[]>([]);
   const [rows, setRows] = useState<Nomination[]>([]);
+  const [permissions, setPermissions] = useState<string[]>([]);
   const [memberNumber, setMemberNumber] = useState("");
   const [memberId, setMemberId] = useState("");
   const [positionId, setPositionId] = useState("");
@@ -59,14 +60,16 @@ export default function AppointedOfficerAppointments() {
   const load = useCallback(async () => {
     setError("");
     try {
-      const [p, t, n] = await Promise.all([
+      const [p, t, n, me] = await Promise.all([
         request<Position[]>("/governance/positions"),
         request<Term[]>("/governance/terms"),
         request<Nomination[]>("/governance/appointments"),
+        request<{ access?: { permissions?: string[] } }>("/governance/me"),
       ]);
       setPositions(p.filter((item) => item.selectionMethod === "APPOINTED" && item.status === "ACTIVE"));
       setTerms(t.filter((item) => item.status === "ACTIVE"));
       setRows(n);
+      setPermissions(me.access?.permissions ?? []);
       if (!positionId && p.some((item) => item.selectionMethod === "APPOINTED" && item.status === "ACTIVE")) {
         setPositionId(p.find((item) => item.selectionMethod === "APPOINTED" && item.status === "ACTIVE")!.id);
       }
@@ -152,6 +155,10 @@ export default function AppointedOfficerAppointments() {
   }
 
   const selectedTerm = terms.find((item) => item.id === termId);
+  const canRecommend = permissions.includes("governance.appointments.recommend");
+  const canApprove = permissions.includes("governance.appointments.ga_approve");
+  const canFormalize = permissions.includes("governance.appointments.formalize");
+  const canRecordOath = permissions.includes("governance.appointments.oath_record");
   return (
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
       <p className="text-xs font-black uppercase tracking-[0.15em] text-[#CE26A4]">Appointed offices</p>
@@ -160,7 +167,7 @@ export default function AppointedOfficerAppointments() {
       {error && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-xl bg-[#F8FBFC] p-3 text-sm text-[#0B2633]">{notice}</p>}
 
-      <div className="mt-5 rounded-2xl bg-[#F8FBFC] p-4">
+      {canRecommend && <div className="mt-5 rounded-2xl bg-[#F8FBFC] p-4">
         <h3 className="text-sm font-black text-[#0B2633]">Recommend a nominee</h3>
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Field label="KUHRSA member number"><input className={inputClass} value={memberNumber} onChange={(e) => { setMemberNumber(e.target.value); setMemberId(""); }} placeholder="e.g. KUHRSA..." /></Field>
@@ -173,7 +180,7 @@ export default function AppointedOfficerAppointments() {
           {selectedTerm && <div className="self-end text-xs text-black/45">Appointment end is fixed to the selected term end: {new Date(selectedTerm.endsAt).toLocaleDateString("en-KE")}</div>}
         </div>
         <button type="button" className={buttonClass} disabled={busyId === "recommend" || !memberNumber.trim() || !positionId || !termId || !startsAt || !boardReference.trim()} onClick={() => void recommend()}>{busyId === "recommend" ? "Submitting…" : "Submit Executive Board recommendation"}</button>
-      </div>
+      </div>}
 
       <div className="mt-5 space-y-3">
         <h3 className="text-sm font-black text-[#0B2633]">Nomination register</h3>
@@ -186,9 +193,9 @@ export default function AppointedOfficerAppointments() {
               <span className="rounded-full bg-black/[0.05] px-3 py-1 text-[10px] font-black uppercase text-black/60">{row.status.replaceAll("_", " ")}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {row.status === "RECOMMENDED" && <><button className={buttonClass} disabled={busyId === row.id} onClick={() => void decision(row.id, true)}>Record GA approval</button><button className="rounded-xl border border-black/10 px-4 py-2.5 text-xs font-bold text-black/60" disabled={busyId === row.id} onClick={() => void decision(row.id, false)}>Record rejection</button></>}
-              {row.status === "GA_APPROVED" && <button className={buttonClass} disabled={busyId === row.id} onClick={() => void formalize(row.id)}>Formalize appointment</button>}
-              {row.status === "APPOINTED" && <button className={buttonClass} disabled={busyId === row.id} onClick={() => void recordOath(row.id)}>Record oath and declaration</button>}
+              {row.status === "RECOMMENDED" && canApprove && <><button className={buttonClass} disabled={busyId === row.id} onClick={() => void decision(row.id, true)}>Record GA approval</button><button className="rounded-xl border border-black/10 px-4 py-2.5 text-xs font-bold text-black/60" disabled={busyId === row.id} onClick={() => void decision(row.id, false)}>Record rejection</button></>}
+              {row.status === "GA_APPROVED" && canFormalize && <button className={buttonClass} disabled={busyId === row.id} onClick={() => void formalize(row.id)}>Formalize appointment</button>}
+              {row.status === "APPOINTED" && canRecordOath && <button className={buttonClass} disabled={busyId === row.id} onClick={() => void recordOath(row.id)}>Record oath and declaration</button>}
               {row.assignment && <span className="self-center text-xs text-black/45">Assignment: {row.assignment.status}</span>}
             </div>
           </article>;

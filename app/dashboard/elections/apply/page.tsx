@@ -34,7 +34,7 @@ function ApplicationForm() {
   const [success, setSuccess] = useState("");
 
   async function refreshApplications() {
-    try { setApplications(await electionsApi.myApplications()); } catch { /* keep current view if history is temporarily unavailable */ }
+    try { setApplications(await electionsApi.myApplications()); } catch { /* retain loaded history if the API is temporarily unavailable */ }
   }
 
   useEffect(() => {
@@ -66,11 +66,7 @@ function ApplicationForm() {
         const runningMate = await electionsApi.lookupRunningMate(runningMateNumber.trim());
         runningMateMemberId = runningMate.id;
       }
-      const application = await electionsApi.submitApplication(cycleId, {
-        positionId,
-        runningMateMemberId,
-        statement: statement.trim(),
-      });
+      const application = await electionsApi.submitApplication(cycleId, { positionId, runningMateMemberId, statement: statement.trim() });
       setSuccess(`Application submitted successfully. Reference: ${application.id}`);
       setStatement(""); setRunningMateNumber(""); setAcknowledged(false);
       await refreshApplications();

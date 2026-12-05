@@ -49,6 +49,7 @@ function formatDate(value: string) {
     : new Intl.DateTimeFormat("en-KE", {
         dateStyle: "medium",
         timeStyle: "short",
+        timeZone: "Africa/Nairobi",
       }).format(date);
 }
 

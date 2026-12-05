@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ProtectedPortal from "@/components/auth/ProtectedPortal";
+import IECSetupPreview from "@/components/administration/IECSetupPreview";
 
 const stages = [
   { name: "SETUP", detail: "A Super Admin or explicitly authorized setup actor creates a non-operational workspace for a defined election cycle.", state: "Current design" },
@@ -40,6 +41,8 @@ function IECWorkspace() {
         <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-xs font-bold uppercase tracking-wider text-black/40">Current workspace state</p><p className="mt-2 text-xl font-black text-[#CE26A4]">SETUP</p><p className="mt-1 text-xs text-black/45">Non-operational mock state</p></div>
         <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-xs font-bold uppercase tracking-wider text-black/40">Approval authority</p><p className="mt-2 text-xl font-black text-[#0B2633]">General Assembly</p><p className="mt-1 text-xs text-black/45">Commissioners assume office only after approval</p></div>
       </div>
+
+      <IECSetupPreview />
 
       <Panel title="Constitutional establishment workflow">
         <div className="space-y-3">{stages.map((stage, index) => <div key={stage.name} className="flex gap-4 rounded-2xl bg-[#F8FBFC] p-4"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CE26A4]/10 text-sm font-black text-[#CE26A4]">{index + 1}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#0B2633]">{stage.name}</h3><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-black/45">{stage.state}</span></div><p className="mt-2 text-sm leading-6 text-black/55">{stage.detail}</p></div></div>)}</div>

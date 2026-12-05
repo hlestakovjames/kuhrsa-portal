@@ -446,8 +446,10 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
     try {
       await apiRequest(`/events/${record.id}/${action}`, "POST");
       refresh();
+      return true;
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to update the event.");
+      return false;
     }
   };
 
@@ -597,7 +599,7 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-black/10 px-6 py-5">
               <button type="button" onClick={() => { editRecord(reviewRecord); setReviewRecord(null); }} className="rounded-xl border border-black/10 px-4 py-3 text-xs font-bold">Edit draft</button>
-              <button type="button" onClick={async () => { await runAction(reviewRecord, "publish"); setReviewRecord(null); }} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white">Confirm and publish</button>
+              <button type="button" onClick={async () => { const published = await runAction(reviewRecord, "publish"); if (published) setReviewRecord(null); }} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white">Confirm and publish</button>
             </div>
           </div>
         </div>

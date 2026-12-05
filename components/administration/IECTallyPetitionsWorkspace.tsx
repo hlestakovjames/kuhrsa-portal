@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { electionsApi, type ElectionCycle } from "@/lib/elections-api";
+import { formatInstitutionalDate } from "@/lib/institutional-time";
 
 type Petition = {
   id: string;
@@ -98,7 +99,7 @@ export default function IECTallyPetitionsWorkspace() {
       {tally && (
         <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
           <h3 className="text-lg font-black text-[#0B2633]">Declared tally</h3>
-          <p className="mt-2 text-sm text-black/55">Declared {new Date(tally.declaredAt).toLocaleString()} · Eligible voter count {tally.eligibleVoterCount}</p>
+          <p className="mt-2 text-sm text-black/55">Declared {formatInstitutionalDate(tally.declaredAt)} · Eligible voter count {tally.eligibleVoterCount}</p>
           <p className="mt-1 text-xs text-black/45">Evidence: {tally.evidenceReference} · IEC resolution: {tally.iecResolutionReference}</p>
           <div className="mt-4 space-y-3">
             {(Array.isArray(tally.results) ? tally.results : []).map((result: any) => (
@@ -121,7 +122,7 @@ export default function IECTallyPetitionsWorkspace() {
               <article key={petition.id} className="rounded-2xl border border-black/[0.06] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-black text-[#0B2633]">Petition {petition.id}</p><span className="rounded-full bg-[#CE26A4]/10 px-3 py-1 text-[10px] font-black uppercase text-[#CE26A4]">{petition.status}</span></div>
                 <p className="mt-2 text-sm text-black/60">{petition.grounds}</p>
-                <p className="mt-1 text-xs text-black/40">Evidence: {petition.evidenceReference} · Filed {new Date(petition.createdAt).toLocaleString()}</p>
+                <p className="mt-1 text-xs text-black/40">Evidence: {petition.evidenceReference} · Filed {formatInstitutionalDate(petition.createdAt)}</p>
                 <p className="mt-2 text-xs text-black/45">Commissioner declarations: {petition.conflicts?.length ?? 0} / 7</p>
                 {petition.status !== "DETERMINED" && (
                   <div className="mt-3 flex flex-wrap gap-2">

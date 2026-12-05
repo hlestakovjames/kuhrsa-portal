@@ -38,6 +38,9 @@ export const electionsApi = {
   lookupStudentEntitlement: (memberNumber: string) => request<{ id: string; memberNumber: string; studentEntitlementStatus: string; studentEntitlementEvidenceReference?: string | null; studentEntitlementVerifiedAt?: string | null }>(`/members/student-entitlement/lookup?memberNumber=${encodeURIComponent(memberNumber)}`),
   updateStudentEntitlement: (memberId: string, input: { status: "UNVERIFIED" | "VERIFIED" | "LIMIT_REACHED"; evidenceReference?: string }) =>
     request<any>(`/members/${memberId}/student-entitlement`, { method: "POST", body: JSON.stringify(input) }),
+  getVoterRollSummary: (cycleId: string) => request<{ id: string; cutoffAt: string; frozenAt: string; approvedAt: string; approvalReference: string; policyVersion: string; eligibleCount: number; ineligibleCount: number; snapshotHash: string } | null>(`/elections/cycles/${cycleId}/voter-roll`),
+  freezeVoterRoll: (cycleId: string, input: { cutoffAt: string; approvalReference: string }) =>
+    request<any>(`/elections/cycles/${cycleId}/voter-roll/freeze`, { method: "POST", body: JSON.stringify(input) }),
   listCycles: () => request<ElectionCycle[]>("/elections/cycles"),
   createCycle: (input: { code: string; title: string }) =>
     request<ElectionCycle>("/elections/cycles", { method: "POST", body: JSON.stringify(input) }),

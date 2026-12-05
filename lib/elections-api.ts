@@ -46,6 +46,8 @@ export const electionsApi = {
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/submit-for-ga-approval`, { method: "POST", body: "{}" }),
   recordGaApproval: (commissionId: string, input: { resolutionReference: string; approvalDate: string }) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/ga-approval`, { method: "POST", body: JSON.stringify(input) }),
+  electInternalOffice: (commissionId: string, input: { commissionerId: string; office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY" }) =>
+    request<ElectoralCommissioner>(`/elections/commissions/${commissionId}/internal-leadership`, { method: "POST", body: JSON.stringify(input) }),
   getCommission: (commissionId: string) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}`),
   openCycles: () => request<Array<{ id: string; code: string; title: string; status: string; nominationsOpenAt: string; nominationsCloseAt: string }>>("/elections/member/open-cycles"),

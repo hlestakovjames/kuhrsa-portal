@@ -11,7 +11,7 @@ type Nomination = {
   constitutionalAuthorityReference?: string | null; appointmentLetterReference?: string | null;
   oathEvidenceReference?: string | null; declarationEvidenceReference?: string | null;
   member: { id: string; memberNumber: string; user?: { firstName?: string | null; lastName?: string | null } | null };
-  position: { id: string; code: string; name: string };
+  position: { id: string; code: string; name: string; establishmentResolutionReference?: string | null; establishmentResolutionDate?: string | null };
   term: { id: string; name: string; endsAt: string };
   assignment?: { id: string; status: string } | null;
 };
@@ -110,23 +110,28 @@ export default function AppointedOfficerAppointments() {
     if (!resolutionReference?.trim()) return;
     const resolutionDate = window.prompt("Enter the General Assembly decision date (YYYY-MM-DD):");
     if (!resolutionDate?.trim()) return;
+    const establishesOffice = approved && window.confirm("Does this same GA resolution explicitly establish this appointed office as well as approve the nominee? Choose OK only if the resolution/minutes expressly record both decisions. Choose Cancel if it approves the nominee only or the office was established separately.");
     const rejectionReason = approved ? undefined : window.prompt("Enter the reason for rejection:") || "";
     setBusyId(id); setError(""); setNotice("");
     try {
       await request(`/governance/appointments/${id}/ga-decision`, { method: "POST", body: JSON.stringify({
-        approved, resolutionReference, resolutionDate: new Date(`${resolutionDate}T00:00:00+03:00`).toISOString(), rejectionReason,
+        approved, resolutionReference, resolutionDate: new Date(`${resolutionDate}T00:00:00+03:00`).toISOString(), establishesOffice, rejectionReason,
       }) });
-      setNotice(approved ? "General Assembly approval recorded." : "Nomination rejection recorded.");
+      setNotice(approved ? (establishesOffice ? "GA approval and office establishment recorded from the same resolution." : "GA nominee approval recorded. Office-establishment evidence remains separately required unless already recorded.") : "Nomination rejection recorded.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not record the General Assembly decision."); }
     finally { setBusyId(""); }
   }
 
   async function formalize(id: string) {
+    const row = rows.find((item) => item.id === id);
+    const authority = row?.position.establishmentResolutionReference?.trim();
+    if (!authority) {
+      setError("The office has no recorded General Assembly establishment resolution. Record the establishment decision before formalising this appointment.");
+      return;
+    }
     const letter = window.prompt("Appointment letter reference:");
     if (!letter?.trim()) return;
-    const authority = window.prompt("General Assembly office-establishment / constitutional authorization reference:");
-    if (!authority?.trim()) return;
     setBusyId(id); setError(""); setNotice("");
     try {
       await request(`/governance/appointments/${id}/formalize`, { method: "POST", body: JSON.stringify({
@@ -173,7 +178,7 @@ export default function AppointedOfficerAppointments() {
           <Field label="KUHRSA member number"><input className={inputClass} value={memberNumber} onChange={(e) => { setMemberNumber(e.target.value); setMemberId(""); }} placeholder="e.g. KUHRSA..." /></Field>
           <Field label="Appointed office"><select className={inputClass} value={positionId} onChange={(e) => setPositionId(e.target.value)}><option value="">Select office</option>{positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <Field label="Current Executive Board term"><select className={inputClass} value={termId} onChange={(e) => setTermId(e.target.value)}><option value="">Select term</option>{terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
-          <Field label="Appointment start (Africa/Nairobi)"><input type="datetime-local" className={inputClass} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></Field>
+          <Field label="Proposed start (effective date is set when oath is recorded, Africa/Nairobi)"><input type="datetime-local" className={inputClass} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></Field>
           <Field label="Executive Board recommendation/minutes reference"><input className={inputClass} value={boardReference} onChange={(e) => setBoardReference(e.target.value)} placeholder="Reference number" /></Field>
           <Field label="ICT competence evidence reference (required for ICT Manager)"><input className={inputClass} value={competenceEvidence} onChange={(e) => setCompetenceEvidence(e.target.value)} placeholder="Assessment / portfolio / certificate reference" /></Field>
           <Field label="Appointive diversity consideration (where practicable)"><input className={inputClass} value={diversityNote} onChange={(e) => setDiversityNote(e.target.value)} placeholder="Consideration or reason not practicable" /></Field>
@@ -189,7 +194,7 @@ export default function AppointedOfficerAppointments() {
           const nominee = [row.member.user?.firstName, row.member.user?.lastName].filter(Boolean).join(" ") || row.member.memberNumber;
           return <article key={row.id} className="rounded-2xl border border-black/[0.06] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm font-black text-[#0B2633]">{row.position.name}</p><p className="mt-1 text-xs text-black/50">{nominee} · {row.member.memberNumber}</p><p className="mt-1 text-xs text-black/40">{row.term.name} · Ends {new Date(row.endsAt).toLocaleDateString("en-KE")}</p><p className="mt-1 text-xs text-black/40">Executive Board reference: {row.executiveBoardResolutionReference}</p>{row.competenceEvidenceReference && <p className="mt-1 text-xs text-black/40">ICT competence evidence: {row.competenceEvidenceReference}</p>}{row.diversityConsiderationNote && <p className="mt-1 text-xs text-black/40">Diversity consideration: {row.diversityConsiderationNote}</p>}</div>
+              <div><p className="text-sm font-black text-[#0B2633]">{row.position.name}</p><p className="mt-1 text-xs text-black/50">{nominee} · {row.member.memberNumber}</p><p className="mt-1 text-xs text-black/40">{row.term.name} · Ends {new Date(row.endsAt).toLocaleDateString("en-KE")}</p><p className="mt-1 text-xs text-black/40">Executive Board reference: {row.executiveBoardResolutionReference}</p>{row.competenceEvidenceReference && <p className="mt-1 text-xs text-black/40">ICT competence evidence: {row.competenceEvidenceReference}</p>}{row.position.establishmentResolutionReference && <p className="mt-1 text-xs text-black/40">Office established by GA resolution: {row.position.establishmentResolutionReference}{row.position.establishmentResolutionDate ? ` · ${new Date(row.position.establishmentResolutionDate).toLocaleDateString("en-KE")}` : ""}</p>}{row.diversityConsiderationNote && <p className="mt-1 text-xs text-black/40">Diversity consideration: {row.diversityConsiderationNote}</p>}</div>
               <span className="rounded-full bg-black/[0.05] px-3 py-1 text-[10px] font-black uppercase text-black/60">{row.status.replaceAll("_", " ")}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">

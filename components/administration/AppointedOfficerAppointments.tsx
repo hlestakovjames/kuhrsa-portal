@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type Position = { id: string; code: string; name: string; selectionMethod: string; status: string };
@@ -34,7 +34,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 function localIso(value: string) { return new Date(`${value}:00+03:00`).toISOString(); }
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block text-xs font-bold text-black/55">{label}<div className="mt-2">{children}</div></label>;
 }
 const inputClass = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-normal text-[#0B2633]";
@@ -81,7 +81,7 @@ export default function AppointedOfficerAppointments() {
     try {
       let resolvedMemberId = memberId;
       if (!resolvedMemberId) {
-        const member = await request<{ id: string }>(`/members/student-entitlement/lookup?memberNumber=${encodeURIComponent(memberNumber.trim())}`);
+        const member = await request<{ id: string }>(`/governance/appointments/member-lookup?memberNumber=${encodeURIComponent(memberNumber.trim())}`);
         resolvedMemberId = member.id;
       }
       const term = terms.find((item) => item.id === termId);

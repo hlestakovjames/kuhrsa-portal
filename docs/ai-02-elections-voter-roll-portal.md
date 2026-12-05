@@ -1,0 +1,22 @@
+# AI-02 Elections voter-roll portal integration
+
+## Portal surface
+- Administration Elections > Voter Register now renders the live `IECVoterRollWorkspace` instead of synthetic member rows.
+- The workspace loads election cycles and selects only cycles with an active IEC.
+- An approved Commissioner enters the institutional cutoff and the Commission resolution/minutes reference, then submits the one-time freeze action.
+- The portal displays the persisted snapshot's cutoff, approval reference, eligible/ineligible aggregate counts, policy version and SHA-256 integrity hash.
+- The portal never receives the eligible-member ID list and does not display individual voter identities.
+
+## Backend contract
+- `GET /elections/cycles` supplies cycles and active IEC status.
+- `GET /elections/cycles/:id/voter-roll` supplies the approved snapshot summary.
+- `POST /elections/cycles/:id/voter-roll/freeze` freezes the voter roll from server-side membership facts.
+- Matching backend implementation: `hlestakovjames/kuhrsa-backend#17`, branch `ai-02/elections-backend-workflow`.
+
+## Safety
+- The backend, not the browser, evaluates every Student against the canonical membership eligibility policy at the supplied cutoff.
+- Freeze requires an active, approved IEC Commissioner, a closed nomination window, completed candidate vetting, a configured voting window, an approved University election period, a Commission resolution reference and a cutoff between nominations close and voting start.
+- A unique election-cycle relation makes the snapshot one-time and immutable.
+- The portal receives aggregate data and a hash only; eligible-member references remain server-side for a future authorized ballot-issuance workflow.
+- No voting, ballot issuance, result tally or publication is enabled by this screen.
+- No migration is applied and no deployment or merge is performed.

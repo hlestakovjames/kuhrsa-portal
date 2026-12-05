@@ -53,7 +53,7 @@ export default function ElectionGovernanceHandoff() {
 
   async function load() {
     const [cycleRows, termRows] = await Promise.all([
-      request<Cycle[]>("/elections/cycles"),
+      request<Cycle[]>("/governance/election-handoffs"),
       request<Term[]>("/governance/terms"),
     ]);
     const eligible = cycleRows.filter((cycle) => cycle.status === "ASSUMED" && cycle.assumptionEvidenceReference && cycle.finalResultsResolutionReference);
@@ -62,7 +62,7 @@ export default function ElectionGovernanceHandoff() {
     if (eligible.length) {
       const nextCycle = eligible[0];
       setCycleId(nextCycle.id);
-      const nextTally = await request<Tally>(`/elections/cycles/${nextCycle.id}/tally`);
+      const nextTally = await request<Tally>(`/governance/election-handoffs/${nextCycle.id}/tally`);
       setTally(nextTally);
     }
   }
@@ -74,7 +74,7 @@ export default function ElectionGovernanceHandoff() {
   async function changeCycle(id: string) {
     setCycleId(id);
     setTally(null);
-    try { setTally(await request<Tally>(`/elections/cycles/${id}/tally`)); }
+    try { setTally(await request<Tally>(`/governance/election-handoffs/${id}/tally`)); }
     catch (error) { setNotice(error instanceof Error ? error.message : "Could not load election tally."); }
   }
 

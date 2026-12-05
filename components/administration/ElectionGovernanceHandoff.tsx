@@ -37,7 +37,6 @@ export default function ElectionGovernanceHandoff() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const selectedTerm = useMemo(() => terms.find((term) => term.id === termId), [terms, termId]);
   const winners = useMemo(() => {
     if (!tally || !Array.isArray(tally.results)) return { ids: [] as string[], ties: [] as string[] };
     const ids: string[] = [];
@@ -87,7 +86,7 @@ export default function ElectionGovernanceHandoff() {
         method: "POST",
         body: JSON.stringify({
           electionCycleId: cycleId, termId,
-          startsAt: new Date(startsAt).toISOString(), endsAt: new Date(endsAt).toISOString(),
+          startsAt: new Date(`${startsAt}:00+03:00`).toISOString(), endsAt: new Date(`${endsAt}:00+03:00`).toISOString(),
           winningApplicationIds: winners.ids,
         }),
       });
@@ -115,10 +114,10 @@ export default function ElectionGovernanceHandoff() {
               {terms.map((term) => <option key={term.id} value={term.id}>{term.name} · {term.status}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold text-black/55">Assignment start date
+          <label className="text-xs font-bold text-black/55">Assignment start date (Africa/Nairobi)
             <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 px-3 py-3 text-sm font-normal text-[#0B2633]" />
           </label>
-          <label className="text-xs font-bold text-black/55">Assignment end date
+          <label className="text-xs font-bold text-black/55">Assignment end date (Africa/Nairobi)
             <input type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 px-3 py-3 text-sm font-normal text-[#0B2633]" />
           </label>
         </div>

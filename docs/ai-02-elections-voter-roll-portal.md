@@ -40,3 +40,5 @@
 - Tally entry uses the approved application and position IDs from the backend candidate register. No member identity is used to infer a vote.
 - Permission catalogue registration for elections.petitions.view is included in the backend branch; AI-01 must assign it only to intended read-only oversight roles. Commissioner decision permissions remain distinct.
 - CI and runtime validation are still required. No merge, deployment or production migration has occurred.
+
+- After assumption of office, the IEC workspace records the final report reference to the General Assembly and exposes the separate CLOSURE_PENDING to CLOSED transition. This remains Commissioner-only.

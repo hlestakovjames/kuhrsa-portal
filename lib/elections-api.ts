@@ -96,4 +96,7 @@ export const electionsApi = {
 
   memberPetitionCycles: () => request<Array<{ id: string; code: string; title: string; declaredAt: string; petitionDeadline: string }>>("/elections/member/petition-cycles"),
 
+  closeCommission: (commissionId: string, reportReference?: string) =>
+    request<any>(`/elections/commissions/${commissionId}/close`, { method: "POST", body: JSON.stringify(reportReference ? { reportReference } : {}) }),
+
 };

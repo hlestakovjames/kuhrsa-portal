@@ -23,7 +23,7 @@ const labels: Record<MemberServiceRequestStatus, string> = {
 function date(value: string) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" :
-    new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+    new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(parsed);
 }
 
 export default function AdministrationMemberServicesWorkspace() {

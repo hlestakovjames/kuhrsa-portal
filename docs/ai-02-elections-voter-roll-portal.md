@@ -50,3 +50,14 @@
 - An authorized governance actor selects an existing leadership term and explicitly enters assignment dates in Africa/Nairobi time.
 - Submission calls POST /governance/assignments/from-election. The backend validates the official tally, handles the Chairperson/Vice Chairperson joint ticket, and creates traceable PENDING assignments only.
 - Tie results disable the portal submission. Governance activation remains a separate permission-controlled action; the portal does not automatically activate office-bearers or grant roles.
+
+
+## AI-01 integration correction — mock data removed from Elections overview
+
+- Member Elections overview, open nominations, eligibility and My Applications now read the Elections APIs; institutional dates are displayed in `Africa/Nairobi`.
+- Member voting, vote-record and results pages no longer display fabricated cycles, ballots, vote records or results. They explain the current physical/electronic voting boundary and the requirement for an approved publication workflow.
+- Administration cycle dashboard and cycle list now read persisted election cycles from the backend.
+- Administration positions, legacy candidate summary, eligibility configuration, reports and audit summary no longer present synthetic records as live data. Candidate review, voter-roll freeze, voting controls and tally/petitions remain in their dedicated integrated workspaces where implemented.
+- Candidate application links preserve the selected cycle; submission is disabled until the backend eligibility result is eligible.
+
+These portal changes do not claim that electronic voting, member ballot history, public result publication, position administration, report exports or audit browsing are complete.

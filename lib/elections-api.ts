@@ -1,0 +1,53 @@
+import { getToken } from "@/lib/auth";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  if (!token) throw new Error("Your session has expired. Please sign in again.");
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof data?.message === "string" ? data.message : "The Elections service could not complete this request.";
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+export type ElectionCycle = {
+  id: string; code: string; title: string; status: string;
+  commission?: ElectoralCommission | null;
+};
+export type ElectoralCommission = {
+  id: string; electionCycleId: string; status: string;
+  invitationReference?: string | null; invitationDate?: string | null;
+  gaApprovalReference?: string | null; gaApprovalDate?: string | null;
+  commissioners: Array<{ id: string; fullName: string; memberId?: string | null; status: string; office?: string | null }>;
+};
+
+export const electionsApi = {
+  listCycles: () => request<ElectionCycle[]>("/elections/cycles"),
+  createCycle: (input: { code: string; title: string }) =>
+    request<ElectionCycle>("/elections/cycles", { method: "POST", body: JSON.stringify(input) }),
+  createCommission: (cycleId: string, input: { invitationReference: string; invitationDate: string }) =>
+    request<ElectoralCommission>(`/elections/cycles/${cycleId}/commission`, { method: "POST", body: JSON.stringify(input) }),
+  replaceCommissioners: (commissionId: string, commissioners: Array<{ fullName: string }>) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}/commissioners`, { method: "POST", body: JSON.stringify({ commissioners }) }),
+  submitForGaApproval: (commissionId: string) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}/submit-for-ga-approval`, { method: "POST", body: "{}" }),
+  recordGaApproval: (commissionId: string, input: { resolutionReference: string; approvalDate: string }) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}/ga-approval`, { method: "POST", body: JSON.stringify(input) }),
+  getCommission: (commissionId: string) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}`),
+  myApplications: () => request<any[]>("/elections/applications/mine"),
+  submitApplication: (cycleId: string, input: { positionId: string; runningMateMemberId?: string; statement?: string }) =>
+    request<any>(`/elections/cycles/${cycleId}/applications`, { method: "POST", body: JSON.stringify(input) }),
+};

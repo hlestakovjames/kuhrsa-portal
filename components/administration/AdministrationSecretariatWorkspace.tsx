@@ -69,7 +69,6 @@ export default function AdministrationSecretariatWorkspace({ view }: Props) {
   const [subject, setSubject] = useState("");
   const [sender, setSender] = useState("");
   const [recipient, setRecipient] = useState("");
-  const [receivedAt, setReceivedAt] = useState("");
   const [summary, setSummary] = useState("");
   const [nextStatuses, setNextStatuses] = useState<Record<string, SecretariatStatus>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -112,10 +111,9 @@ export default function AdministrationSecretariatWorkspace({ view }: Props) {
         subject: subject.trim(),
         ...(sender.trim() ? { sender: sender.trim() } : {}),
         ...(recipient.trim() ? { recipient: recipient.trim() } : {}),
-        ...(receivedAt ? { receivedAt: new Date(receivedAt).toISOString() } : {}),
         ...(summary.trim() ? { summary: summary.trim() } : {}),
       });
-      setSubject(""); setSender(""); setRecipient(""); setReceivedAt(""); setSummary("");
+      setSubject(""); setSender(""); setRecipient(""); setSummary("");
       setShowForm(false);
       setSuccess("Correspondence has been registered.");
       await refresh();
@@ -189,7 +187,6 @@ export default function AdministrationSecretariatWorkspace({ view }: Props) {
         <label className="text-xs font-bold text-black/55">Subject<input value={subject} onChange={(event) => setSubject(event.target.value)} required minLength={3} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" placeholder="Correspondence subject" /></label>
         <label className="text-xs font-bold text-black/55">Sender<input value={sender} onChange={(event) => setSender(event.target.value)} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
         <label className="text-xs font-bold text-black/55">Recipient<input value={recipient} onChange={(event) => setRecipient(event.target.value)} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
-        <label className="text-xs font-bold text-black/55">Received date/time (optional)<input type="datetime-local" value={receivedAt} onChange={(event) => setReceivedAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
         <label className="text-xs font-bold text-black/55 sm:col-span-2">Summary / notes<textarea value={summary} onChange={(event) => setSummary(event.target.value)} rows={3} maxLength={4000} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
         <div className="sm:col-span-2"><p className="text-xs text-black/40">Creating an outgoing entry records it only. It does not approve, sign or dispatch the correspondence.</p><button type="submit" disabled={busy} className="mt-3 rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-50">{busy ? "Saving…" : "Save register entry"}</button></div>
       </form>}
@@ -198,7 +195,7 @@ export default function AdministrationSecretariatWorkspace({ view }: Props) {
         items.length === 0 ? <p className="py-8 text-sm text-black/45">No correspondence records found for this view.</p> :
         <div className="mt-5 space-y-4">{items.map((item) => <article key={item.id} className="rounded-2xl border border-black/[0.06] p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div><p className="text-[10px] font-black uppercase tracking-widest text-[#CE26A4]">{item.reference} · {item.direction}</p><h3 className="mt-2 text-sm font-black text-[#0B2633]">{item.subject}</h3><p className="mt-1 text-xs text-black/40">Sender: {item.sender || "—"} · Recipient: {item.recipient || "—"}</p><p className="mt-1 text-xs text-black/40">Recorded {date(item.createdAt)} · Received {date(item.receivedAt)}</p></div>
+            <div><p className="text-[10px] font-black uppercase tracking-widest text-[#CE26A4]">{item.reference} · {item.direction}</p><h3 className="mt-2 text-sm font-black text-[#0B2633]">{item.subject}</h3><p className="mt-1 text-xs text-black/40">Sender: {item.sender || "—"} · Recipient: {item.recipient || "—"}</p><p className="mt-1 text-xs text-black/40">Recorded {date(item.createdAt)}</p></div>
             <Status value={item.status} />
           </div>
           {item.summary && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-black/55">{item.summary}</p>}

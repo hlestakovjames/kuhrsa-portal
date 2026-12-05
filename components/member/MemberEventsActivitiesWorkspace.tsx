@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getToken, logout } from "@/lib/auth";
+import { QRCodeSVG } from "qrcode.react";
 
 type EventsActivitiesView =
   | "overview"
@@ -119,12 +120,16 @@ function EventCard({
   busy,
   onRegister,
   onCancel,
+  onQr,
+  qrCredential,
 }: {
   event: ApiEvent;
   registration?: ApiRegistration;
   busy: boolean;
   onRegister: (id: string) => void;
   onCancel: (id: string) => void;
+  onQr: (id: string) => void;
+  qrCredential?: { token: string; expiresAt: string };
 }) {
   const now = Date.now();
   const opens = event.registrationOpensAt ? new Date(event.registrationOpensAt).getTime() : null;
@@ -165,6 +170,18 @@ function EventCard({
         )}
         {event.registrationClosesAt ? <p className="text-xs text-black/40">Registration closes {formatDateTime(event.registrationClosesAt)}</p> : null}
       </div>
+      {registered && !registration?.attendance ? (
+        <div className="mt-4">
+          <button type="button" disabled={busy} onClick={() => onQr(event.id)} className="rounded-xl border border-[#168DB8] px-4 py-2.5 text-xs font-black text-[#168DB8] disabled:opacity-40">Get event check-in QR</button>
+          {qrCredential ? (
+            <div className="mt-4 inline-flex flex-col items-center gap-3 rounded-2xl border border-black/10 bg-white p-4">
+              <QRCodeSVG value={qrCredential.token} size={220} level="M" />
+              <p className="text-xs font-bold text-[#0B2633]">Show this code at the event check-in desk</p>
+              <p className="text-[11px] text-black/45">Expires {new Date(qrCredential.expiresAt).toLocaleTimeString()}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -178,6 +195,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [qrCredential, setQrCredential] = useState<{ eventId: string; token: string; expiresAt: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -231,6 +249,18 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     }
   };
 
+
+  const requestQrCredential = async (eventId: string) => {
+    setBusyId(eventId); setError(""); setNotice("");
+    try {
+      const result = await apiRequest<{ token: string; expiresAt: string }>(`/events/${eventId}/qr-token`);
+      setQrCredential({ eventId, token: result.token, expiresAt: result.expiresAt });
+      setNotice('Your secure event check-in QR is ready. It expires shortly, so generate a fresh one if needed.');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to generate event QR credential.");
+    } finally { setBusyId(null); }
+  };
+
   const eventCards = (items: ApiEvent[]) => (
     <section className="mt-6 space-y-4">
       {items.length ? items.map((event) => (
@@ -241,6 +271,8 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
           busy={busyId === event.id}
           onRegister={(id) => void runRegistrationAction(id, "register")}
           onCancel={(id) => void runRegistrationAction(id, "cancel-registration")}
+          onQr={(id) => void requestQrCredential(id)}
+          qrCredential={qrCredential?.eventId === event.id ? qrCredential : undefined}
         />
       )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-black/45">No published items are currently available in this section.</div>}
     </section>
@@ -315,7 +347,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
             <p className="mt-3 text-xs text-black/50">Cancelled {registration.cancelledAt ? formatDateTime(registration.cancelledAt) : "date unavailable"}</p>
           </div>
         ) : (
-          <EventCard key={registration.id} event={registration.event} registration={registration} busy={busyId === registration.eventId} onRegister={(id) => void runRegistrationAction(id, "register")} onCancel={(id) => void runRegistrationAction(id, "cancel-registration")} />
+          <EventCard key={registration.id} event={registration.event} registration={registration} busy={busyId === registration.eventId} onRegister={(id) => void runRegistrationAction(id, "register")} onCancel={(id) => void runRegistrationAction(id, "cancel-registration")} onQr={(id) => void requestQrCredential(id)} qrCredential={qrCredential?.eventId === registration.eventId ? qrCredential : undefined} />
         )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-black/45">You do not have any event or activity registration records yet.</div>}
       </section>
     );

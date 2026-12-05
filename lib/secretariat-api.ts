@@ -137,3 +137,36 @@ export function editLetterDraft(id: string, input: { subject?: string; recipient
 export function editNoticeDraft(id: string, input: { title?: string; body?: string; intendedAudience?: string }) {
   return request<NoticeDraft>(`/secretariat/notice-drafts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
 }
+
+
+export type SecretariatDocument = {
+  id: string;
+  reference: string;
+  title: string;
+  documentType: string;
+  description?: string | null;
+  storageStatus: string;
+  storageObjectId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export function getSecretariatDocuments() {
+  return request<SecretariatDocument[]>("/secretariat/documents");
+}
+
+export function createSecretariatDocument(input: { title: string; documentType: string; description?: string }) {
+  return request<SecretariatDocument>("/secretariat/documents", { method: "POST", body: JSON.stringify(input) });
+}
+
+export type SecretariatReport = {
+  generatedAt: string;
+  correspondence: { direction: SecretariatDirection; status: SecretariatStatus; count: number }[];
+  letterDrafts: { status: SecretariatDraftStatus; count: number }[];
+  noticeDrafts: { status: SecretariatDraftStatus; count: number }[];
+  documents: { total: number; pendingStorageLink: number };
+};
+
+export function getSecretariatReports() {
+  return request<SecretariatReport>("/secretariat/reports");
+}

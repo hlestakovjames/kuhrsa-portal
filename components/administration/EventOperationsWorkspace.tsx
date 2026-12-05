@@ -174,6 +174,20 @@ export default function EventOperationsWorkspace({ view }: { view: "qr-check-in"
     } catch (e) { setError(e instanceof Error ? e.message : "Document download failed."); }
   };
 
+
+  const deleteDocument = async (documentId: string) => {
+    if (!window.confirm("Delete this event document permanently?")) return;
+    setBusy(true); setError("");
+    try {
+      const signed = await request<{ deleteUrl: string }>(`/events/${eventId}/documents/${documentId}/delete-url`);
+      const deleted = await fetch(signed.deleteUrl, { method: "DELETE" });
+      if (!deleted.ok) throw new Error("The document could not be removed from private storage.");
+      await request(`/events/${eventId}/documents/${documentId}/delete-record`, "POST");
+      setNotice("Event document deleted."); await loadSelected();
+    } catch (e) { setError(e instanceof Error ? e.message : "Document deletion failed."); }
+    finally { setBusy(false); }
+  };
+
   const issueCertificate = async (event: FormEvent) => {
     event.preventDefault(); if (!certificateMember) return;
     setBusy(true); setError("");
@@ -254,7 +268,7 @@ export default function EventOperationsWorkspace({ view }: { view: "qr-check-in"
       {view === "documents" && eventId ? (
         <section className="space-y-4">
           <div className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"><h2 className="font-black text-[#0B2633]">Upload event document</h2><p className="mt-1 text-xs text-black/45">Private R2 storage · PDF, office documents and common images · maximum 20 MB</p><input type="file" onChange={(e) => void uploadDocument(e)} disabled={busy} className="mt-4 block w-full text-sm" /></div>
-          <div className="space-y-2">{documents.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5 ring-1 ring-black/[0.06]"><div><p className="font-bold text-[#0B2633]">{doc.name}</p><p className="text-xs text-black/45">{doc.mimeType} · {(doc.sizeBytes / 1024 / 1024).toFixed(2)} MB · {doc.visibility}</p></div><button type="button" onClick={() => void downloadDocument(doc.id)} className="rounded-xl bg-[#0B2633] px-4 py-2 text-xs font-bold text-white">Download</button></div>)}</div>
+          <div className="space-y-2">{documents.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5 ring-1 ring-black/[0.06]"><div><p className="font-bold text-[#0B2633]">{doc.name}</p><p className="text-xs text-black/45">{doc.mimeType} · {(doc.sizeBytes / 1024 / 1024).toFixed(2)} MB · {doc.visibility}</p></div><div className="flex gap-2"><button type="button" onClick={() => void downloadDocument(doc.id)} className="rounded-xl bg-[#0B2633] px-4 py-2 text-xs font-bold text-white">Download</button><button type="button" disabled={busy} onClick={() => void deleteDocument(doc.id)} className="rounded-xl border border-red-200 px-4 py-2 text-xs font-bold text-red-700 disabled:opacity-40">Delete</button></div></div>)}</div>
         </section>
       ) : null}
 

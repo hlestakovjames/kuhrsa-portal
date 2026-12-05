@@ -55,7 +55,7 @@ type ActivityRecord = EventFormRecord & {
   attendance: number;
 };
 
-type VenueRecord = { id: string; name: string; capacity: number; location: string; status: string };
+type VenueRecord = { id: string; name: string; capacity: number; location: string; notes: string; status: string };
 
 const EventsActivitiesDataContext = createContext<{
   events: EventRecord[];
@@ -739,7 +739,7 @@ function VenuesView() {
 
   const edit = (venue: VenueRecord) => {
     setEditingId(venue.id); setName(venue.name); setLocation(venue.location === "Location not specified" ? "" : venue.location);
-    setCapacity(venue.capacity ? String(venue.capacity) : ""); setError("");
+    setCapacity(venue.capacity ? String(venue.capacity) : ""); setNotes(venue.notes); setError("");
   };
 
   const toggleActive = async (venue: VenueRecord) => {
@@ -905,6 +905,7 @@ export default function AdministrationEventsActivitiesWorkspace({
           name: item.name,
           capacity: item.capacity ?? 0,
           location: item.location ?? "Location not specified",
+          notes: item.notes ?? "",
           status: item.isActive ? "Available" : "Inactive",
         })));
         setLoadError(null);

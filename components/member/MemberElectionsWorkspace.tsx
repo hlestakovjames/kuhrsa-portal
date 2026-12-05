@@ -94,10 +94,14 @@ export default function MemberElectionsWorkspace({ view }: Props) {
     let active = true;
     setLoading(true);
     setError("");
+    const needsCycles = view === "overview" || view === "active" || view === "information";
+    const needsEligibility = view === "overview" || view === "eligibility";
+    const needsApplications = view === "overview" || view === "candidates";
+
     Promise.allSettled([
-      electionsApi.openCycles(),
-      electionsApi.memberEligibility(),
-      electionsApi.myApplications(),
+      needsCycles ? electionsApi.openCycles() : Promise.resolve([]),
+      needsEligibility ? electionsApi.memberEligibility() : Promise.resolve(null),
+      needsApplications ? electionsApi.myApplications() : Promise.resolve([]),
     ]).then(([cycleResult, eligibilityResult, applicationResult]) => {
       if (!active) return;
       if (cycleResult.status === "fulfilled") setCycles(cycleResult.value);

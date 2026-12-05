@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import IECVoterRollWorkspace from "@/components/administration/IECVoterRollWorkspace";
 
 type ElectionsView =
   | "dashboard"
@@ -426,66 +427,7 @@ function EligibilityView() {
 }
 
 function VotersView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Voter Register"
-        description="Review the administrative election voter register."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Registered Voters" value="1,146" />
-        <StatCard label="Eligible Voters" value="1,102" />
-        <StatCard label="Requires Review" value="44" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left">
-            <thead>
-              <tr className="border-b border-black/[0.06]">
-                {["Member Number", "Category", "Eligibility", "Status"].map(
-                  (item) => (
-                    <th
-                      key={item}
-                      className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black/35 first:pl-0"
-                    >
-                      {item}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-
-            <tbody>
-              {voters.map((voter) => (
-                <tr
-                  key={voter.member}
-                  className="border-b border-black/[0.05] last:border-0"
-                >
-                  <td className="px-3 py-4 text-sm font-black text-[#0B2633] first:pl-0">
-                    {voter.member}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs text-black/55">
-                    {voter.category}
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={voter.eligibility} />
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={voter.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
+  return <IECVoterRollWorkspace />;
 }
 
 function VotingView() {

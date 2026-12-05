@@ -19,12 +19,14 @@ export default function IECSetupPreview() {
   const [cycleId, setCycleId] = useState<string | null>(null);
   const [commissionId, setCommissionId] = useState<string | null>(null);
   const [commissionStatus, setCommissionStatus] = useState<string | null>(null);
+  const [commissionerRecords, setCommissionerRecords] = useState<Array<{ id: string; fullName: string; office?: string | null }>>([]);
+  const [officeSelections, setOfficeSelections] = useState({ CHAIRPERSON: "", VICE_CHAIRPERSON: "", SECRETARY: "" });
   const [apiMessage, setApiMessage] = useState("");
   const [apiError, setApiError] = useState("");
   const filledCount = commissioners.filter((name) => name.trim().length > 0).length;
   const gaApprovalReady = Boolean(filledCount === 7 && approvalConfirmed && meetingReference.trim() && approvalDate);
   const canPreview = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7);
-  const canSave = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7 && !saving && !apiMessage);
+  const canSave = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7 && !saving && (!commissionStatus || commissionStatus === "SETUP"));
 
   useEffect(() => {
     let active = true;
@@ -35,6 +37,7 @@ export default function IECSetupPreview() {
         setCycleId(existing.id);
         setCommissionId(existing.commission.id);
         setCommissionStatus(existing.commission.status);
+        setCommissionerRecords(existing.commission.commissioners);
         setInvitationReference(existing.commission.invitationReference ?? "");
         setInvitationDate(existing.commission.invitationDate?.slice(0, 10) ?? "");
         setCommissioners(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.fullName ?? ""));
@@ -49,9 +52,23 @@ export default function IECSetupPreview() {
     try {
       const approved = await electionsApi.recordGaApproval(commissionId, { resolutionReference: meetingReference.trim(), approvalDate });
       setCommissionStatus(approved.status);
+      setCommissionerRecords(approved.commissioners);
       setApiMessage("General Assembly approval evidence recorded. The IEC is now constituted and active.");
     } catch (error) {
       setApiError(error instanceof Error ? error.message : "Unable to record General Assembly approval.");
+    } finally { setSaving(false); }
+  }
+
+
+  async function recordInternalOffice(office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY") {
+    if (!commissionId || !officeSelections[office]) return;
+    setSaving(true); setApiError(""); setApiMessage("");
+    try {
+      const updated = await electionsApi.electInternalOffice(commissionId, { commissionerId: officeSelections[office], office });
+      setCommissionerRecords((current) => current.map((item) => item.id === updated.id ? { ...item, office: updated.office } : item));
+      setApiMessage(`${office.replaceAll("_", " ")} election record saved.`);
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Unable to save internal IEC leadership.");
     } finally { setSaving(false); }
   }
 
@@ -70,9 +87,11 @@ export default function IECSetupPreview() {
         const created = await electionsApi.createCommission(activeCycleId, { invitationReference: invitationReference.trim(), invitationDate });
         activeCommissionId = created.id; setCommissionId(created.id);
       }
-      await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName) => ({ fullName: fullName.trim() })));
+      const savedCommission = await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName) => ({ fullName: fullName.trim() })));
+      setCommissionerRecords(savedCommission.commissioners);
       const submitted = await electionsApi.submitForGaApproval(activeCommissionId);
       setCommissionStatus(submitted.status);
+      setCommissionerRecords(submitted.commissioners);
       setApiMessage(`IEC setup saved. Status: ${submitted.status}. It is awaiting separate General Assembly approval.`);
     } catch (error) {
       setApiError(error instanceof Error ? error.message : "Unable to save IEC setup.");
@@ -114,11 +133,21 @@ export default function IECSetupPreview() {
         <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-black/60"><input type="checkbox" checked={approvalConfirmed} onChange={(event) => { setApprovalConfirmed(event.target.checked); setPreview(false); }} className="mt-1 h-4 w-4 accent-[#168DB8]" /><span>I am recording that the General Assembly has approved the seven proposed Commissioners. This is preview-only. The actual GA approval must be recorded by a separately authorized actor.</span></label>
       </div>
 
-      <fieldset disabled={!gaApprovalReady} className="mt-7 disabled:opacity-45">
-        <legend className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership (after constitution)</legend>
-        <p className="mt-1 text-xs leading-5 text-black/45">Preview only. Actual internal leadership is recorded by approved Commissioners after GA constitution. The Commissioners elect their own Chairperson, Vice Chairperson and Secretary; these are not Executive Board offices.</p>
+      <fieldset disabled={commissionStatus !== "ACTIVE" || commissionerRecords.length !== 7} className="mt-7 disabled:opacity-45">
+        <legend className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership</legend>
+        <p className="mt-1 text-xs leading-5 text-black/45">After General Assembly constitution, approved Commissioners elect their own Chairperson, Vice Chairperson and Secretary. Each office must be held by a different Commissioner.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {[[chairperson,setChairperson,"Commission Chairperson"],[viceChairperson,setViceChairperson,"Commission Vice Chairperson"],[secretary,setSecretary,"Commission Secretary"]].map(([value,setter,label]) => <label key={label as string} className="block"><span className="text-xs font-bold text-black/55">{label as string}</span><input value={value as string} onChange={(event) => { (setter as (value:string)=>void)(event.target.value); setPreview(false); }} placeholder="Full name" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label>)}
+          {(["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"] as const).map((office) => (
+            <div key={office} className="rounded-xl border border-black/10 bg-white p-3">
+              <label className="block"><span className="text-xs font-bold text-black/55">Commission {office.replaceAll("_", " ")}</span>
+                <select value={officeSelections[office]} onChange={(event) => setOfficeSelections((current) => ({ ...current, [office]: event.target.value }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-xs">
+                  <option value="">Select approved Commissioner</option>
+                  {commissionerRecords.filter((item) => item.status === "APPROVED" && (!item.office || item.office === office)).map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}
+                </select>
+              </label>
+              <button type="button" disabled={saving || !officeSelections[office]} onClick={() => recordInternalOffice(office)} className="mt-3 w-full rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Record Commissioner election</button>
+            </div>
+          ))}
         </div>
       </fieldset>
 
@@ -128,7 +157,7 @@ export default function IECSetupPreview() {
       {apiMessage && <div className="mt-4 rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-4 text-sm text-[#0B2633]">{apiMessage}<p className="mt-1 text-xs text-black/50">Commission ID: {commissionId}</p></div>}
       {commissionId && <p className="mt-3 text-xs text-black/45">Current IEC status: {commissionStatus ?? "Unknown"}. GA approval must be recorded by a separately authorized General Assembly actor, not by the setup creator or a Super Administrator acting only in that capacity.</p>}
       {commissionId && commissionStatus === "AWAITING_GA_APPROVAL" && <button type="button" disabled={saving || !meetingReference.trim() || !approvalDate || !approvalConfirmed} onClick={recordApproval} className="mt-4 rounded-xl border border-[#168DB8] px-5 py-3 text-sm font-bold text-[#0B2633] disabled:opacity-40">{saving ? "Recording approval…" : "Record General Assembly approval"}</button>}
-      {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview · official status is shown above</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership elected by Commissioners: {chairperson || "—"} / {viceChairperson || "—"} / {secretary || "—"}</p><p className="mt-3 text-xs font-bold text-amber-700">This preview does not save nominations, verify approval, create the Commission, grant IEC permissions or activate any election operation.</p></div>}
+      {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview · official status is shown above</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership elected by Commissioners: {chairperson || "—"} / {viceChairperson || "—"} / {secretary || "—"}</p><p className="mt-3 text-xs font-bold text-amber-700">This local preview is illustrative. Use the saved status and Commissioner actions above for official workflow records.</p></div>}
     </section>
   );
 }

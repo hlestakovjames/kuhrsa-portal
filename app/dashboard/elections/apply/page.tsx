@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import ProtectedDashboard from "@/components/auth/ProtectedDashboard";
+import ProtectedPortal from "@/components/auth/ProtectedPortal";
 
 const individualPositions = [
   "Secretary General",
@@ -63,5 +63,5 @@ function ApplicationWorkspace() {
 }
 
 export default function ElectionApplicationPage() {
-  return <ProtectedDashboard portal="member" title="Candidate Application" description="Apply for a KUHRSA elective position." memberView="elections-overview"><ApplicationWorkspace /></ProtectedDashboard>;
+  return <ProtectedPortal portal="member"><ApplicationWorkspace /></ProtectedPortal>;
 }

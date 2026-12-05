@@ -11,9 +11,6 @@ export default function IECSetupPreview() {
   const [meetingReference, setMeetingReference] = useState("");
   const [approvalDate, setApprovalDate] = useState("");
   const [approvalConfirmed, setApprovalConfirmed] = useState(false);
-  const [chairperson, setChairperson] = useState("");
-  const [viceChairperson, setViceChairperson] = useState("");
-  const [secretary, setSecretary] = useState("");
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [cycleId, setCycleId] = useState<string | null>(null);
@@ -24,7 +21,6 @@ export default function IECSetupPreview() {
   const [apiMessage, setApiMessage] = useState("");
   const [apiError, setApiError] = useState("");
   const filledCount = commissioners.filter((name) => name.trim().length > 0).length;
-  const gaApprovalReady = Boolean(filledCount === 7 && approvalConfirmed && meetingReference.trim() && approvalDate);
   const canPreview = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7);
   const canSave = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7 && !saving && (!commissionStatus || commissionStatus === "SETUP"));
 
@@ -157,7 +153,7 @@ export default function IECSetupPreview() {
       {apiMessage && <div className="mt-4 rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-4 text-sm text-[#0B2633]">{apiMessage}<p className="mt-1 text-xs text-black/50">Commission ID: {commissionId}</p></div>}
       {commissionId && <p className="mt-3 text-xs text-black/45">Current IEC status: {commissionStatus ?? "Unknown"}. GA approval must be recorded by a separately authorized General Assembly actor, not by the setup creator or a Super Administrator acting only in that capacity.</p>}
       {commissionId && commissionStatus === "AWAITING_GA_APPROVAL" && <button type="button" disabled={saving || !meetingReference.trim() || !approvalDate || !approvalConfirmed} onClick={recordApproval} className="mt-4 rounded-xl border border-[#168DB8] px-5 py-3 text-sm font-bold text-[#0B2633] disabled:opacity-40">{saving ? "Recording approval…" : "Record General Assembly approval"}</button>}
-      {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview · official status is shown above</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership elected by Commissioners: {chairperson || "—"} / {viceChairperson || "—"} / {secretary || "—"}</p><p className="mt-3 text-xs font-bold text-amber-700">This local preview is illustrative. Use the saved status and Commissioner actions above for official workflow records.</p></div>}
+      {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview · official status is shown above</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership: {["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"].map((office) => commissionerRecords.find((item) => item.office === office)?.fullName ?? "Not yet elected").join(" · ")}</p><p className="mt-3 text-xs font-bold text-amber-700">This local preview is illustrative. Use the saved status and Commissioner actions above for official workflow records.</p></div>}
     </section>
   );
 }

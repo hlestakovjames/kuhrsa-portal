@@ -40,12 +40,13 @@ function ApplicationForm() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([electionsApi.openCycles(), electionsApi.electivePositions(), electionsApi.myApplications()])
-      .then(([cycleData, positionData, applicationData]) => {
+    Promise.all([electionsApi.openCycles(), electionsApi.electivePositions(), electionsApi.myApplications(), electionsApi.memberEligibility()])
+      .then(([cycleData, positionData, applicationData, eligibilityData]) => {
         if (!active) return;
         setCycles(cycleData);
         setPositions(positionData);
-        setApplications(applicationData);\n        setEligibility(eligibilityData);
+        setApplications(applicationData);
+        setEligibility(eligibilityData);
         if (cycleData[0]) setCycleId(cycleData[0].id);
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load Elections data."); })

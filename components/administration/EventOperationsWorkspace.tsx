@@ -194,7 +194,7 @@ export default function EventOperationsWorkspace({ view }: { view: "qr-check-in"
     try {
       const signed = await request<{ deleteUrl: string }>(`/events/${eventId}/documents/${documentId}/delete-url`);
       const deleted = await fetch(signed.deleteUrl, { method: "DELETE" });
-      if (!deleted.ok) throw new Error("The document could not be removed from private storage.");
+      if (!deleted.ok && deleted.status !== 404) throw new Error("The document could not be removed from private storage.");
       await request(`/events/${eventId}/documents/${documentId}/delete-record`, "POST");
       setNotice("Event document deleted."); await loadSelected();
     } catch (e) { setError(e instanceof Error ? e.message : "Document deletion failed."); }

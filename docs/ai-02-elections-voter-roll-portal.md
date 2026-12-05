@@ -65,3 +65,15 @@ These portal changes do not claim that electronic voting, member ballot history,
 
 - IEC setup and decision routes are blocked for Super Administrator and ordinary Administrator roles. The protected System Owner is not blocked by this election-specific rule and retains existing platform-owner authority. GA approval remains a separate action for a separately authorized actor.
 - The portal no longer offers an internal IEC officer assignment form. The backend currently fails closed because a single actor plus a free-text reference does not verify the Commissioners' collective election. The workflow will return only after its evidence model and applicable voting/quorum rules are approved.
+
+
+## Project Owner position-classification update
+
+The current confirmed KUHRSA Executive Board catalogue contains seven elective offices and four appointed Legal Representative offices.
+
+- Elective: Chairperson, Vice Chairperson, Secretary General, Finance Director, Public Relations Officer, Legal Affairs Secretary, Membership and Welfare Director.
+- Chairperson and Vice Chairperson remain one joint ticket; the member applies once for Chairperson and supplies the Vice Chairperson running mate.
+- Appointed: Legal Representative Year 1, Year 2, Year 3 and Year 4. These must not be returned by the elective-position API or shown as candidate-application options.
+- The previous working elective entries Academic and Research Director, Sports, Culture and Talent Director, and Organizing Secretary are superseded and must not be offered as election vacancies.
+- The portal obtains live elective positions from the backend. The backend seed and migration now define the authoritative catalogue; the member application form continues to filter Vice Chairperson as the joint running-mate office.
+- Appointment authority, procedure, eligibility and term for Legal Representatives remain unspecified. No appointment UI or automated appointment action is introduced by this update.

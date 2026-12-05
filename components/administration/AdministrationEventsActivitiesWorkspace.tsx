@@ -436,7 +436,7 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
     }
   };
 
-  const runAction = async (record: EventFormRecord, action: "publish" | "cancel") => {
+  const runAction = async (record: EventFormRecord, action: "publish" | "cancel" | "complete") => {
     setError(null);
     try {
       await apiRequest(`/events/${record.id}/${action}`, "POST");

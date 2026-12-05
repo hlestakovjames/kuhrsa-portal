@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type EventOption = { id: string; title: string; date: string; status: string };
@@ -115,7 +115,7 @@ export default function ParticipantsAttendancePanel({ events, title, description
   }
 
 
-  async function addParticipant(event: React.FormEvent<HTMLFormElement>) {
+  async function addParticipant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!detail || !memberNumber.trim()) return;
     setSavingMemberId(memberNumber.trim());

@@ -33,6 +33,7 @@ type ApiEvent = {
   venue: { name: string; location: string | null } | null;
   _count?: { registrations?: number };
 };
+type ApiCertificate = { id: string; recipientName: string; certificateCode: string; issuedAt: string; revokedAt: string | null; revokedReason: string | null; event: { title: string; kind: string; startsAt: string; endsAt: string } };
 type ApiRegistration = {
   id: string;
   eventId: string;
@@ -190,6 +191,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [activities, setActivities] = useState<ApiEvent[]>([]);
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([]);
+  const [certificates, setCertificates] = useState<ApiCertificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -208,7 +210,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
       ]);
       setEvents(Array.isArray(eventRows) ? eventRows : []);
       setActivities(Array.isArray(activityRows) ? activityRows : []);
-      setRegistrations(Array.isArray(registrationRows) ? registrationRows : []);
+      setRegistrations(Array.isArray(registrationRows) ? registrationRows : []);\n      setCertificates(Array.isArray(certificateRows) ? certificateRows : []);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load Events & Activities.");
     } finally {
@@ -380,8 +382,31 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     );
   } else {
     title = "Certificates";
-    description = "Certificates are not yet connected to a verified certificate-issuance service.";
-    content = <div className="mt-6 rounded-2xl border border-dashed border-black/10 bg-white p-8 text-sm text-black/50">Certificate records will appear here once the certificate issuance and verification workflow is implemented.</div>;
+    description = "View certificates issued for your verified attendance and verify their authenticity.";
+    content = (
+      <section className="mt-6 grid gap-5 lg:grid-cols-2">
+        {certificates.length ? certificates.map((certificate) => (
+          <article key={certificate.id} className="rounded-3xl border border-black/10 bg-white p-6 shadow-sm">
+            <p className="text-xs font-black uppercase tracking-widest text-[#168DB8]">KUHRSA Certificate</p>
+            <h2 className="mt-3 text-2xl font-black text-[#0B2633]">{certificate.event.title}</h2>
+            <p className="mt-2 text-sm text-black/55">{certificate.recipientName}</p>
+            <p className="mt-4 text-xs text-black/45">Issued {formatDateTime(certificate.issuedAt)} · {certificate.certificateCode}</p>
+            <span className={`mt-4 inline-flex rounded-full px-3 py-1 text-xs font-black ${certificate.revokedAt ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{certificate.revokedAt ? "Revoked" : "Valid"}</span>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button type="button" disabled={Boolean(certificate.revokedAt)} onClick={() => {
+                const verifyUrl = `${API_URL}/public/event-certificates/${encodeURIComponent(certificate.certificateCode)}/verify`;
+                const escape = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
+                const printWindow = window.open("", "_blank", "noopener,noreferrer");
+                if (!printWindow) { setError("Allow pop-ups to print your certificate."); return; }
+                printWindow.document.write(`<!doctype html><html><head><title>KUHRSA Certificate</title><style>body{font-family:Georgia,serif;margin:0;padding:48px;color:#0B2633}.certificate{border:10px double #168DB8;padding:64px;text-align:center;min-height:600px;display:flex;flex-direction:column;justify-content:center}.eyebrow{letter-spacing:5px;text-transform:uppercase;color:#168DB8;font:700 13px Arial}.name{font-size:38px;margin:30px 0}.event{font-size:25px}.code{font:12px Arial;margin-top:50px;color:#555}a{color:#168DB8;font:12px Arial}@media print{body{padding:0}.certificate{min-height:90vh}}</style></head><body><main class="certificate"><p class="eyebrow">Kenya University Health Records Students Association</p><h1>Certificate of Participation</h1><p>This certifies that</p><h2 class="name">${escape(certificate.recipientName)}</h2><p>participated in</p><h2 class="event">${escape(certificate.event.title)}</h2><p>held on ${escape(formatDate(certificate.event.startsAt))}</p><p class="code">Certificate ID: ${escape(certificate.certificateCode)}</p><a href="${verifyUrl}">Verify certificate</a></main><script>window.print()</script></body></html>`);
+                printWindow.document.close();
+              }} className="rounded-xl bg-[#0B2633] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Print / Save PDF</button>
+              <a href={`${API_URL}/public/event-certificates/${encodeURIComponent(certificate.certificateCode)}/verify`} target="_blank" rel="noreferrer" className="rounded-xl border border-black/10 px-4 py-2.5 text-xs font-bold text-[#0B2633]">Verify certificate</a>
+            </div>
+          </article>
+        )) : <div className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-sm text-black/50">No certificates have been issued to your account yet. Certificates become available after an event is completed and your attendance is verified.</div>}
+      </section>
+    );
   }
 
   return (

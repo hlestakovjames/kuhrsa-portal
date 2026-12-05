@@ -94,4 +94,6 @@ export const electionsApi = {
   filePetition: (cycleId: string, input: { grounds: string; evidenceReference: string }) =>
     request<any>(`/elections/cycles/${cycleId}/petitions`, { method: "POST", body: JSON.stringify(input) }),
 
+  memberPetitionCycles: () => request<Array<{ id: string; code: string; title: string; declaredAt: string; petitionDeadline: string }>>("/elections/member/petition-cycles"),
+
 };

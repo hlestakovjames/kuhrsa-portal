@@ -26,7 +26,7 @@ export type ElectionCycle = {
   id: string; code: string; title: string; status: string;
   commission?: ElectoralCommission | null;
 };
-export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; status: string; office?: string | null };
+export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; member?: { memberNumber: string } | null; status: string; office?: string | null };
 export type ElectoralCommission = {
   id: string; electionCycleId: string; status: string;
   invitationReference?: string | null; invitationDate?: string | null;
@@ -40,7 +40,7 @@ export const electionsApi = {
     request<ElectionCycle>("/elections/cycles", { method: "POST", body: JSON.stringify(input) }),
   createCommission: (cycleId: string, input: { invitationReference: string; invitationDate: string }) =>
     request<ElectoralCommission>(`/elections/cycles/${cycleId}/commission`, { method: "POST", body: JSON.stringify(input) }),
-  replaceCommissioners: (commissionId: string, commissioners: Array<{ fullName: string }>) =>
+  replaceCommissioners: (commissionId: string, commissioners: Array<{ fullName: string; memberNumber?: string }>) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/commissioners`, { method: "POST", body: JSON.stringify({ commissioners }) }),
   submitForGaApproval: (commissionId: string) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/submit-for-ga-approval`, { method: "POST", body: "{}" }),

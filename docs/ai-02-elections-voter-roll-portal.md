@@ -61,3 +61,7 @@
 - Candidate application links preserve the selected cycle; submission is disabled until the backend eligibility result is eligible.
 
 These portal changes do not claim that electronic voting, member ballot history, public result publication, position administration, report exports or audit browsing are complete.
+
+
+- IEC setup remains a technical preparation workflow; Super Administrator access to setup does not confer constitutional IEC authority. GA approval remains a separate action for a separately authorized actor.
+- The portal no longer offers an internal IEC officer assignment form. The backend currently fails closed because a single actor plus a free-text reference does not verify the Commissioners' collective election. The workflow will return only after its evidence model and applicable voting/quorum rules are approved.

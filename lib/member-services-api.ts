@@ -130,3 +130,31 @@ export function getMyMemberServiceRequest(id: string) {
     `/member-services/requests/me/${encodeURIComponent(id)}`,
   );
 }
+
+export type StaffMemberServiceRequest = MemberServiceRequest & {
+  member?: {
+    id: string;
+    memberNumber?: string | null;
+    category?: string;
+  };
+};
+
+export function getMemberServiceStaffQueue() {
+  return request<StaffMemberServiceRequest[]>("/member-services/requests");
+}
+
+export function updateMemberServiceRequestStatus(
+  id: string,
+  input: {
+    status: MemberServiceRequestStatus;
+    memberVisibleResponse?: string;
+  },
+) {
+  return request<MemberServiceRequest>(
+    `/member-services/requests/${encodeURIComponent(id)}/status`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}

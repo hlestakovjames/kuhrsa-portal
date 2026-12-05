@@ -63,17 +63,19 @@
 These portal changes do not claim that electronic voting, member ballot history, public result publication, position administration, report exports or audit browsing are complete.
 
 
-- IEC setup and decision routes are blocked for Super Administrator and ordinary Administrator roles. The protected System Owner is not blocked by this election-specific rule and retains existing platform-owner authority. GA approval remains a separate action for a separately authorized actor.
-- The portal no longer offers an internal IEC officer assignment form. The backend currently fails closed because a single actor plus a free-text reference does not verify the Commissioners' collective election. The workflow will return only after its evidence model and applicable voting/quorum rules are approved.
+- Super Administrator and ordinary Administrator may create the election workspace, configure technical IEC setup, enter proposed Commissioner details and submit the proposed composition for General Assembly consideration through the dedicated setup permission. This technical setup does not constitute the IEC, approve Commissioners or confer Commissioner authority.
+- General Assembly approval remains a separate action for a separately authorized GA actor; platform-administrator privileges and System Owner status do not by themselves confer GA approval authority.
+- IEC operational and decision powers remain reserved for duly approved Commissioners under the protected IEC decision permissions.
 
 
 ## Project Owner position-classification update
 
-The current confirmed KUHRSA Executive Board catalogue contains seven elective offices and four appointed Legal Representative offices.
+The current approved operational Executive Board catalogue contains seven elective offices and five appointed offices. The Constitution remains the governing source; the operational catalogue is not a declaration that any constitutional office has been abolished or amended.
 
-- Elective: Chairperson, Vice Chairperson, Secretary General, Finance Director, Public Relations Officer, Legal Affairs Secretary, Membership and Welfare Director.
+- Elective: Chairperson, Vice Chairperson, Secretary General, Finance Director, Public Relations Officer, Legal Affairs Secretary and Membership and Welfare Director.
 - Chairperson and Vice Chairperson remain one joint ticket; the member applies once for Chairperson and supplies the Vice Chairperson running mate.
-- Appointed: Legal Representative Year 1, Year 2, Year 3, Year 4, and ICT Manager. These must not be returned by the elective-position API or shown as candidate-application options. ICT Manager's appointing authority and procedure remain subject to an approved governance decision.
-- Academic and Research Director, Sports, Culture and Talent Director, and Organizing Secretary are removed from the active position catalogue and must not be offered as election vacancies or new assignment choices. Historical records remain preserved.
-- The portal obtains live elective positions from the backend. The backend seed and migration now define the authoritative catalogue; the member application form continues to filter Vice Chairperson as the joint running-mate office.
-- Appointment authority, procedure, eligibility and term for Legal Representatives remain unspecified. No appointment UI or automated appointment action is introduced by this update.
+- Appointed: Legal Representative Year 1, Legal Representative Year 2, Legal Representative Year 3, Legal Representative Year 4 and ICT Manager. These are excluded from the elective-position API and candidate-application options.
+- The Constitution lists nine elective positions; seven are currently operational in this system. Academic and Research Director and Sports, Culture and Talent Director are constitutionally recognised but are not currently operational election choices. Their non-operational system status must not be represented as constitutional abolition.
+- The portal obtains live elective positions from the backend. The member application form filters Vice Chairperson as the joint running-mate office.
+- For the four Legal Representative offices and ICT Manager, the approved initial appointment process is: Executive Board recruits and recommends; General Assembly approves or rejects each nomination by recorded resolution; an authorised Administrator formalises and assigns only the GA-approved candidate; the appointee accepts and completes the required oath before exercising office powers. Administrator formalisation is not independent appointment authority.
+- Appointments are for the remainder of the current Executive Board term, commencing after formal appointment and oath. Reappointment requires a fresh approval. Vacancy replacement remains a distinct process and must not reuse the initial-appointment workflow without the applicable constitutional interpretation.

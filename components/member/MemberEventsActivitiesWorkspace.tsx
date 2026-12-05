@@ -208,9 +208,11 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
         apiRequest<ApiEvent[]>("/events/discover?kind=ACTIVITY"),
         apiRequest<ApiRegistration[]>("/events/member/registrations"),
       ]);
+      const certificateRows = view === "certificates" ? await apiRequest<ApiCertificate[]>("/events/member/certificates") : [];
       setEvents(Array.isArray(eventRows) ? eventRows : []);
       setActivities(Array.isArray(activityRows) ? activityRows : []);
-      setRegistrations(Array.isArray(registrationRows) ? registrationRows : []);\n      setCertificates(Array.isArray(certificateRows) ? certificateRows : []);
+      setRegistrations(Array.isArray(registrationRows) ? registrationRows : []);
+      setCertificates(Array.isArray(certificateRows) ? certificateRows : []);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load Events & Activities.");
     } finally {

@@ -30,3 +30,13 @@
 - The portal receives aggregate data and a hash only; eligible-member references remain server-side for a future authorized ballot-issuance workflow.
 - No voting, ballot issuance, result tally or publication is enabled by this screen.
 - No migration is applied and no deployment or merge is performed.
+
+
+## Tally, petitions and constitutional completion
+- Administration Results now uses the live IEC tally/petition workspace instead of synthetic result counters.
+- Authorized Commissioners record externally sourced per-position tally results with evidence and Commission resolution references. The portal does not cast ballots.
+- The workspace displays declared tally, petition records, Commissioner conflict declarations, determination controls, and final-results/oath/assumption transitions.
+- Members have a dedicated petition page. It lists only open 48-hour filing windows; the backend independently verifies candidate/voter status and requires grounds plus evidence reference.
+- Tally entry uses the approved application and position IDs from the backend candidate register. No member identity is used to infer a vote.
+- Permission catalogue registration for elections.petitions.view is included in the backend branch; AI-01 must assign it only to intended read-only oversight roles. Commissioner decision permissions remain distinct.
+- CI and runtime validation are still required. No merge, deployment or production migration has occurred.

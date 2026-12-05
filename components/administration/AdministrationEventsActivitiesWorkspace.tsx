@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { getToken, logout } from "@/lib/auth";
 import ParticipantsAttendancePanel from "./ParticipantsAttendancePanel";
+import EventOperationsWorkspace from "./EventOperationsWorkspace";
 
 type EventsActivitiesView =
   | "dashboard"
@@ -18,7 +19,8 @@ type EventsActivitiesView =
   | "logistics"
   | "tasks"
   | "documents"
-  | "reports";
+  | "reports"
+  | "certificates";
 
 type Props = {
   view: EventsActivitiesView;
@@ -1081,7 +1083,7 @@ export default function AdministrationEventsActivitiesWorkspace({
         return <AttendanceView />;
 
       case "qr-check-in":
-        return <QRCheckInView />;
+        return <EventOperationsWorkspace view="qr-check-in" />;
 
       case "venues":
         return <VenuesView />;
@@ -1090,16 +1092,19 @@ export default function AdministrationEventsActivitiesWorkspace({
         return <ParticipantsView />;
 
       case "logistics":
-        return <LogisticsView />;
+        return <EventOperationsWorkspace view="logistics" />;
 
       case "tasks":
-        return <TasksView />;
+        return <EventOperationsWorkspace view="tasks" />;
 
       case "documents":
-        return <DocumentsView />;
+        return <EventOperationsWorkspace view="documents" />;
 
       case "reports":
-        return <ReportsView />;
+        return <EventOperationsWorkspace view="reports" />;
+
+      case "certificates":
+        return <EventOperationsWorkspace view="certificates" />;
 
       case "dashboard":
       default:

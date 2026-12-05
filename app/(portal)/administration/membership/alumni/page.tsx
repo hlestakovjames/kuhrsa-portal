@@ -1,10 +1,10 @@
 import ProtectedPortal from "@/components/auth/ProtectedPortal";
-import AdministrationMembershipWorkspace from "@/components/administration/AdministrationMembershipWorkspace";
+import MembersWorkspace from "@/components/members/MembersWorkspace";
 
-export default function AdministrationMembershipAlumniPage() {
+export default function MembershipRecordsPage() {
   return (
     <ProtectedPortal portal="administration">
-      <AdministrationMembershipWorkspace view="alumni" />
+      <MembersWorkspace initialCategory="ALUMNI" />
     </ProtectedPortal>
   );
 }

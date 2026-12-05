@@ -591,7 +591,15 @@ async function downloadFile(
   );
 }
 
-export default function MembersWorkspace() {
+export default function MembersWorkspace({
+  initialView = "registry",
+  initialCategory = "ALL",
+  initialStatus = "ALL",
+}: {
+  initialView?: MembersView;
+  initialCategory?: "ALL" | MemberCategory;
+  initialStatus?: "ALL" | MemberStatus;
+}) {
   const router = useRouter();
 
   const [members, setMembers] =
@@ -611,7 +619,7 @@ export default function MembersWorkspace() {
 
   const [view, setView] =
     useState<MembersView>(
-      "registry",
+      initialView,
     );
 
   const [search, setSearch] =
@@ -622,14 +630,14 @@ export default function MembersWorkspace() {
     setCategoryFilter,
   ] = useState<
     "ALL" | MemberCategory
-  >("ALL");
+  >(initialCategory);
 
   const [
     statusFilter,
     setStatusFilter,
   ] = useState<
     "ALL" | MemberStatus
-  >("ALL");
+  >(initialStatus);
 
   const [
     activationFilter,
@@ -1334,6 +1342,17 @@ export default function MembersWorkspace() {
     event.preventDefault();
 
     if (!editingMember) {
+      return;
+    }
+
+    const normalizedEmail = form.email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("A valid email address is required for every member record.");
+      return;
+    }
+
+    if (!/^\\S+@\\S+\\.\\S+$/.test(normalizedEmail)) {
+      setError("Please provide a valid email address.");
       return;
     }
 

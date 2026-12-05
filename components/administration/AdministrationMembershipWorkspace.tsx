@@ -1083,10 +1083,14 @@ export default function AdministrationMembershipWorkspace({
 
     case "expired":
       return (
-        <StatusView
-          title="Expired Members"
-          description="Review members whose current membership period has expired."
-          status="INACTIVE"
+        <OperationalView
+          title="Membership Expiry Review"
+          description="An inactive account is not sufficient evidence that a member's annual membership period has expired. This view will become operational when the current-period status is exposed by the membership lifecycle API."
+          items={[
+            "Current membership-period status is not available in this portal response",
+            "Inactive and expired are distinct states and must not be treated as interchangeable",
+            "Expiry review requires an authoritative current-period record and institutional-time evaluation",
+          ]}
         />
       );
 

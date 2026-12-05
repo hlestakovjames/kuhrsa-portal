@@ -37,6 +37,10 @@ type EventFormRecord = {
   venueId: string | null;
   capacity: number | null;
   description: string;
+  publicSummary: string;
+  category: string;
+  coverImageUrl: string;
+  isFeatured: boolean;
   status: string;
 };
 
@@ -317,6 +321,10 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [publicSummary, setPublicSummary] = useState("");
+  const [category, setCategory] = useState("");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [isFeatured, setIsFeatured] = useState(false);
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [registrationOpensAt, setRegistrationOpensAt] = useState("");
@@ -330,6 +338,10 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
     setEditingId(null);
     setTitle("");
     setDescription("");
+    setPublicSummary("");
+    setCategory("");
+    setCoverImageUrl("");
+    setIsFeatured(false);
     setStartsAt("");
     setEndsAt("");
     setRegistrationOpensAt("");
@@ -351,6 +363,10 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
     setEditingId(record.id);
     setTitle(record.title);
     setDescription(record.description ?? "");
+    setPublicSummary(record.publicSummary ?? "");
+    setCategory(record.category ?? "");
+    setCoverImageUrl(record.coverImageUrl ?? "");
+    setIsFeatured(record.isFeatured ?? false);
     setStartsAt(toLocalInput(record.startsAt));
     setEndsAt(toLocalInput(record.endsAt));
     setRegistrationOpensAt(toLocalInput(record.registrationOpensAt));
@@ -395,6 +411,10 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
       const payload: Record<string, unknown> = {
         title: title.trim(),
         description: description.trim(),
+        publicSummary: publicSummary.trim() || null,
+        category: category.trim() || null,
+        coverImageUrl: coverImageUrl.trim() || null,
+        isFeatured,
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
       };
@@ -452,6 +472,22 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
         <label className="space-y-1 text-xs font-bold text-black/60 md:col-span-2">
           Description
           <textarea maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" rows={3} />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60 md:col-span-2">
+          Public summary
+          <textarea maxLength={300} value={publicSummary} onChange={(event) => setPublicSummary(event.target.value)} placeholder="Short description shown on the public KUHRSA website" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" rows={2} />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Public category
+          <input maxLength={80} value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Leadership, Academic, Networking…" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="space-y-1 text-xs font-bold text-black/60">
+          Public cover image URL (optional)
+          <input maxLength={1000} type="url" value={coverImageUrl} onChange={(event) => setCoverImageUrl(event.target.value)} placeholder="https://…" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm text-[#0B2633]" />
+        </label>
+        <label className="flex items-center gap-2 text-xs font-bold text-black/60 md:col-span-2">
+          <input type="checkbox" checked={isFeatured} onChange={(event) => setIsFeatured(event.target.checked)} />
+          Feature this item on the public KUHRSA Events page after publication
         </label>
         <label className="space-y-1 text-xs font-bold text-black/60">
           Starts
@@ -787,6 +823,10 @@ export default function AdministrationEventsActivitiesWorkspace({
           id: item.id,
           title: item.title,
           description: item.description ?? "",
+          publicSummary: item.publicSummary ?? "",
+          category: item.category ?? "",
+          coverImageUrl: item.coverImageUrl ?? "",
+          isFeatured: item.isFeatured ?? false,
           startsAt: item.startsAt,
           endsAt: item.endsAt,
           registrationOpensAt: item.registrationOpensAt,
@@ -802,6 +842,10 @@ export default function AdministrationEventsActivitiesWorkspace({
           id: item.id,
           title: item.title,
           description: item.description ?? "",
+          publicSummary: item.publicSummary ?? "",
+          category: item.category ?? "",
+          coverImageUrl: item.coverImageUrl ?? "",
+          isFeatured: item.isFeatured ?? false,
           startsAt: item.startsAt,
           endsAt: item.endsAt,
           registrationOpensAt: item.registrationOpensAt,

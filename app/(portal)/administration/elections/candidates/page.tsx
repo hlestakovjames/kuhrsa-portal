@@ -1,10 +1,10 @@
 import ProtectedPortal from "@/components/auth/ProtectedPortal";
-import AdministrationElectionsWorkspace from "@/components/administration/AdministrationElectionsWorkspace";
+import IECCandidateReviewWorkspace from "@/components/administration/IECCandidateReviewWorkspace";
 
 export default function AdministrationElectionCandidatesPage() {
   return (
     <ProtectedPortal portal="administration">
-      <AdministrationElectionsWorkspace view="candidates" />
+      <IECCandidateReviewWorkspace />
     </ProtectedPortal>
   );
 }

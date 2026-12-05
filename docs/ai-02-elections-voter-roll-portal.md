@@ -1,6 +1,7 @@
 # AI-02 Elections voter-roll portal integration
 
 ## Portal surface
+- The IEC setup workspace captures the complete election timetable: nomination open/close, campaign start/end and voting start/end, alongside University approval evidence. The backend validates the windows are sequential and interprets unzoned values in Africa/Nairobi time.
 - Administration Elections > Voter Register now renders the live `IECVoterRollWorkspace` instead of synthetic member rows.
 - The workspace loads election cycles and selects only cycles with an active IEC.
 - An approved Commissioner enters the institutional cutoff and the Commission resolution/minutes reference, then submits the one-time freeze action.

@@ -35,6 +35,15 @@ type WorkspaceCardProps = {
   icon: React.ReactNode;
 };
 
+function formatInstitutionalDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-KE", {
+    dateStyle: "medium",
+    timeZone: "Africa/Nairobi",
+  }).format(date);
+}
+
 function getRoleLabels(user: AuthUser) {
   if (user.isSystemOwner) {
     return ["System Owner"];
@@ -347,11 +356,11 @@ export default function ExecutiveDashboardWorkspace({
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl bg-[#F7FAFB] p-3">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-black/35">Appointment</p>
-                    <p className="mt-1 text-xs font-bold text-[#0B2633]">{new Date(assignment.startsAt).toLocaleDateString()} – {new Date(assignment.endsAt).toLocaleDateString()}</p>
+                    <p className="mt-1 text-xs font-bold text-[#0B2633]">{formatInstitutionalDate(assignment.startsAt)} – {formatInstitutionalDate(assignment.endsAt)}</p>
                   </div>
                   <div className="rounded-xl bg-[#F7FAFB] p-3">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-black/35">Term</p>
-                    <p className="mt-1 text-xs font-bold text-[#0B2633]">{new Date(assignment.term.startsAt).toLocaleDateString()} – {new Date(assignment.term.endsAt).toLocaleDateString()}</p>
+                    <p className="mt-1 text-xs font-bold text-[#0B2633]">{formatInstitutionalDate(assignment.term.startsAt)} – {formatInstitutionalDate(assignment.term.endsAt)}</p>
                   </div>
                 </div>
                 {assignment.roles.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">{assignment.roles.map((role) => <span key={role.code} className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-[10px] font-bold text-[#0B617F]">{role.name}</span>)}</div> : null}

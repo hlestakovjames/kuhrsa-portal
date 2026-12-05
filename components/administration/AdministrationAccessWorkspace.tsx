@@ -320,6 +320,7 @@ function PositionAssignmentsView() {
       day: "2-digit",
       month: "short",
       year: "numeric",
+      timeZone: "Africa/Nairobi",
     });
 
   const statusClass = (status: string) => {
@@ -601,6 +602,7 @@ function LogsView() {
           year: "numeric",
           hour: "2-digit",
           minute: "2-digit",
+          timeZone: "Africa/Nairobi",
         });
   };
 

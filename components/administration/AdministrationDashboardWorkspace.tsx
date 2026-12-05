@@ -225,6 +225,7 @@ function formatDate(
     {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: "Africa/Nairobi",
     },
   ).format(date);
 }

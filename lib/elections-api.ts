@@ -35,6 +35,9 @@ export type ElectoralCommission = {
 };
 
 export const electionsApi = {
+  lookupStudentEntitlement: (memberNumber: string) => request<{ id: string; memberNumber: string; studentEntitlementStatus: string; studentEntitlementEvidenceReference?: string | null; studentEntitlementVerifiedAt?: string | null }>(`/members/student-entitlement/lookup?memberNumber=${encodeURIComponent(memberNumber)}`),
+  updateStudentEntitlement: (memberId: string, input: { status: "UNVERIFIED" | "VERIFIED" | "LIMIT_REACHED"; evidenceReference?: string }) =>
+    request<any>(`/members/${memberId}/student-entitlement`, { method: "POST", body: JSON.stringify(input) }),
   listCycles: () => request<ElectionCycle[]>("/elections/cycles"),
   createCycle: (input: { code: string; title: string }) =>
     request<ElectionCycle>("/elections/cycles", { method: "POST", body: JSON.stringify(input) }),

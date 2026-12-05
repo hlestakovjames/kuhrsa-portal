@@ -158,3 +158,20 @@ export function updateMemberServiceRequestStatus(
     },
   );
 }
+
+export type CreateMemberServiceDefinition = {
+  code: string;
+  title: string;
+  description: string;
+  category: string;
+  accessClassification: ServiceAccessClassification;
+  enabled?: boolean;
+  sortOrder?: number;
+};
+
+export function createMemberServiceDefinition(input: CreateMemberServiceDefinition) {
+  return request<MemberServiceCatalogueItem>("/member-services/catalogue", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

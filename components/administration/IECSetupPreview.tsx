@@ -8,6 +8,7 @@ export default function IECSetupPreview() {
   const [invitationReference, setInvitationReference] = useState("");
   const [invitationDate, setInvitationDate] = useState("");
   const [commissioners, setCommissioners] = useState(Array.from({ length: 7 }, () => ""));
+  const [commissionerMemberNumbers, setCommissionerMemberNumbers] = useState(Array.from({ length: 7 }, () => ""));
   const [meetingReference, setMeetingReference] = useState("");
   const [approvalDate, setApprovalDate] = useState("");
   const [approvalConfirmed, setApprovalConfirmed] = useState(false);
@@ -37,6 +38,7 @@ export default function IECSetupPreview() {
         setInvitationReference(existing.commission.invitationReference ?? "");
         setInvitationDate(existing.commission.invitationDate?.slice(0, 10) ?? "");
         setCommissioners(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.fullName ?? ""));
+        setCommissionerMemberNumbers(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.member?.memberNumber ?? ""));
       }
     }).catch(() => { /* setup access may be limited for member-only users */ });
     return () => { active = false; };
@@ -83,7 +85,7 @@ export default function IECSetupPreview() {
         const created = await electionsApi.createCommission(activeCycleId, { invitationReference: invitationReference.trim(), invitationDate });
         activeCommissionId = created.id; setCommissionId(created.id);
       }
-      const savedCommission = await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName) => ({ fullName: fullName.trim() })));
+      const savedCommission = await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName, index) => ({ fullName: fullName.trim(), memberNumber: commissionerMemberNumbers[index].trim() || undefined })));
       setCommissionerRecords(savedCommission.commissioners);
       const submitted = await electionsApi.submitForGaApproval(activeCommissionId);
       setCommissionStatus(submitted.status);
@@ -116,7 +118,7 @@ export default function IECSetupPreview() {
       </div>
 
       <div className="mt-6 grid gap-3 md:grid-cols-2">
-        {commissioners.map((name, index) => <label key={index} className="block"><span className="text-xs font-bold text-black/55">Proposed Commissioner {index + 1}</span><input value={name} onChange={(event) => { setCommissioners((current) => current.map((value, i) => i === index ? event.target.value : value)); setPreview(false); }} placeholder="Full name" className="mt-2 w-full rounded-xl border border-black/10 px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label>)}
+        {commissioners.map((name, index) => <div key={index} className="rounded-xl border border-black/10 bg-white p-3"><label className="block"><span className="text-xs font-bold text-black/55">Proposed Commissioner {index + 1} · Full name</span><input value={name} onChange={(event) => { setCommissioners((current) => current.map((value, i) => i === index ? event.target.value : value)); setPreview(false); }} placeholder="Full name" className="mt-2 w-full rounded-xl border border-black/10 px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label><label className="mt-3 block"><span className="text-xs font-bold text-black/55">Optional KUHRSA member number</span><input value={commissionerMemberNumbers[index]} onChange={(event) => setCommissionerMemberNumbers((current) => current.map((value, i) => i === index ? event.target.value : value))} placeholder="Link member account if applicable" className="mt-2 w-full rounded-xl border border-black/10 px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label></div>)}
       </div>
 
       <div className="mt-7 rounded-2xl bg-[#F8FBFC] p-5">

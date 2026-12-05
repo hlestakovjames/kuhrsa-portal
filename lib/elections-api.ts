@@ -26,7 +26,8 @@ export type ElectionCycle = {
   id: string; code: string; title: string; status: string;
   commission?: ElectoralCommission | null;
 };
-export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; status: string; office?: string | null };\nexport type ElectoralCommission = {
+export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; status: string; office?: string | null };
+export type ElectoralCommission = {
   id: string; electionCycleId: string; status: string;
   invitationReference?: string | null; invitationDate?: string | null;
   gaApprovalReference?: string | null; gaApprovalDate?: string | null;
@@ -47,7 +48,10 @@ export const electionsApi = {
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/ga-approval`, { method: "POST", body: JSON.stringify(input) }),
   getCommission: (commissionId: string) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}`),
-  openCycles: () => request<Array<{ id: string; code: string; title: string; status: string; nominationsOpenAt: string; nominationsCloseAt: string }>>("/elections/member/open-cycles"),\n  electivePositions: () => request<Array<{ id: string; code: string; name: string }>>("/elections/member/elective-positions"),\n  lookupRunningMate: (memberNumber: string) => request<{ id: string; memberNumber: string; displayName: string }>(`/elections/member/running-mate?memberNumber=${encodeURIComponent(memberNumber)}`),\n  myApplications: () => request<any[]>("/elections/applications/mine"),
+  openCycles: () => request<Array<{ id: string; code: string; title: string; status: string; nominationsOpenAt: string; nominationsCloseAt: string }>>("/elections/member/open-cycles"),
+  electivePositions: () => request<Array<{ id: string; code: string; name: string }>>("/elections/member/elective-positions"),
+  lookupRunningMate: (memberNumber: string) => request<{ id: string; memberNumber: string; displayName: string }>(`/elections/member/running-mate?memberNumber=${encodeURIComponent(memberNumber)}`),
+  myApplications: () => request<any[]>("/elections/applications/mine"),
   submitApplication: (cycleId: string, input: { positionId: string; runningMateMemberId?: string; statement?: string }) =>
     request<any>(`/elections/cycles/${cycleId}/applications`, { method: "POST", body: JSON.stringify(input) }),
 };

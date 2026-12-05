@@ -26,8 +26,6 @@ export default function IECSetupPreview() {
   const [commissionId, setCommissionId] = useState<string | null>(null);
   const [commissionStatus, setCommissionStatus] = useState<string | null>(null);
   const [commissionerRecords, setCommissionerRecords] = useState<Array<{ id: string; fullName: string; memberId?: string | null; office?: string | null }>>([]);
-  const [leadershipElectionReference, setLeadershipElectionReference] = useState("");
-  const [officeSelections, setOfficeSelections] = useState({ CHAIRPERSON: "", VICE_CHAIRPERSON: "", SECRETARY: "" });
   const [apiMessage, setApiMessage] = useState("");
   const [apiError, setApiError] = useState("");
   const filledCount = commissioners.filter((name) => name.trim().length > 0).length;
@@ -85,17 +83,6 @@ export default function IECSetupPreview() {
     } finally { setSaving(false); }
   }
 
-  async function recordInternalOffice(office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY") {
-    if (!commissionId || !officeSelections[office] || !leadershipElectionReference.trim()) return;
-    setSaving(true); setApiError(""); setApiMessage("");
-    try {
-      const updated = await electionsApi.electInternalOffice(commissionId, { commissionerId: officeSelections[office], office, electionReference: leadershipElectionReference.trim() });
-      setCommissionerRecords((current) => current.map((item) => item.id === updated.id ? { ...item, office: updated.office } : item));
-      setApiMessage(`${office.replace(/_/g, " ")} election record saved.`);
-    } catch (error) {
-      setApiError(error instanceof Error ? error.message : "Unable to save internal IEC leadership.");
-    } finally { setSaving(false); }
-  }
 
   async function saveSetup() {
     if (!canSave) return;
@@ -158,24 +145,12 @@ export default function IECSetupPreview() {
         <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-black/60"><input type="checkbox" checked={approvalConfirmed} onChange={(event) => { setApprovalConfirmed(event.target.checked); setPreview(false); }} className="mt-1 h-4 w-4 accent-[#168DB8]" /><span>I am recording that the General Assembly has approved the seven proposed Commissioners. This is preview-only. The actual GA approval must be recorded by a separately authorized actor.</span></label>
       </div>
 
-      <fieldset disabled={commissionStatus !== "ACTIVE" || commissionerRecords.length !== 7} className="mt-7 disabled:opacity-45">
-        <legend className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership</legend>
-        <p className="mt-1 text-xs leading-5 text-black/45">After General Assembly constitution, approved Commissioners elect their own Chairperson, Vice Chairperson and Secretary. Each office must be held by a different Commissioner. Online office selection is available only after the Commissioner account is linked to a KUHRSA member record; non-member account association requires a separate verified identity workflow.</p>
-        <label className="mt-4 block"><span className="text-xs font-bold text-black/55">Commission meeting / internal election resolution reference</span><input value={leadershipElectionReference} onChange={(event) => setLeadershipElectionReference(event.target.value)} placeholder="Commission minutes / resolution reference" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {(["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"] as const).map((office) => (
-            <div key={office} className="rounded-xl border border-black/10 bg-white p-3">
-              <label className="block"><span className="text-xs font-bold text-black/55">Commission {office.replace(/_/g, " ")}</span>
-                <select value={officeSelections[office]} onChange={(event) => setOfficeSelections((current) => ({ ...current, [office]: event.target.value }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-xs">
-                  <option value="">Select approved Commissioner</option>
-                  {commissionerRecords.filter((item) => item.status === "APPROVED" && item.memberId && (!item.office || item.office === office)).map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}
-                </select>
-              </label>
-              <button type="button" disabled={saving || !officeSelections[office] || !leadershipElectionReference.trim()} onClick={() => recordInternalOffice(office)} className="mt-3 w-full rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Record Commissioner election</button>
-            </div>
-          ))}
-        </div>
-      </fieldset>
+      <section className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <h3 className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership</h3>
+        <p className="mt-2 text-sm leading-6 text-amber-900">
+          The Constitution requires the seven approved Commissioners to elect their own Chairperson, Vice Chairperson and Secretary. The current API records one actor's selected target and a free-text reference; it does not yet capture or verify the collective decision. Office assignment is therefore unavailable until the collective decision and evidence contract is approved and implemented.
+        </p>
+      </section>
 
       <button type="button" disabled={!canPreview} onClick={() => setPreview(true)} className="mt-6 rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-bold text-white hover:bg-[#163C4B] disabled:cursor-not-allowed disabled:opacity-40">Preview setup record</button>
       <button type="button" disabled={!canSave} onClick={saveSetup} className="ml-3 mt-6 rounded-xl bg-[#168DB8] px-5 py-3 text-sm font-bold text-white hover:bg-[#11799D] disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Saving IEC setup..." : commissionId ? "IEC setup saved" : "Save setup and submit to GA"}</button>

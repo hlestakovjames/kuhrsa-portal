@@ -216,7 +216,7 @@ export default function MemberEventsActivitiesWorkspace({ view }: WorkspaceProps
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     void load();

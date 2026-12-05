@@ -1345,6 +1345,17 @@ export default function MembersWorkspace({
       return;
     }
 
+    const normalizedEmail = form.email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("A valid email address is required for every member record.");
+      return;
+    }
+
+    if (!/^\\S+@\\S+\\.\\S+$/.test(normalizedEmail)) {
+      setError("Please provide a valid email address.");
+      return;
+    }
+
     setBusy(true);
     clearMessages();
 

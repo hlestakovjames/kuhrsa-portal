@@ -42,3 +42,11 @@
 - CI and runtime validation are still required. No merge, deployment or production migration has occurred.
 
 - After assumption of office, the IEC workspace records the final report reference to the General Assembly and exposes the separate CLOSURE_PENDING to CLOSED transition. This remains Commissioner-only.
+
+
+## Governance & Leadership handoff
+- Governance Dashboard now includes an Election → Governance handoff workspace.
+- It lists election cycles only when final results, oath and assumption are recorded, retrieves the recorded tally and identifies unique highest-vote application IDs for backend validation.
+- An authorized governance actor selects an existing leadership term and explicitly enters assignment dates in Africa/Nairobi time.
+- Submission calls POST /governance/assignments/from-election. The backend validates the official tally, handles the Chairperson/Vice Chairperson joint ticket, and creates traceable PENDING assignments only.
+- Tie results disable the portal submission. Governance activation remains a separate permission-controlled action; the portal does not automatically activate office-bearers or grant roles.

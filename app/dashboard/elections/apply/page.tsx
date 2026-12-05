@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import ProtectedPortal from "@/components/auth/ProtectedPortal";
 import { electionsApi } from "@/lib/elections-api";
 
@@ -20,6 +21,8 @@ const steps = [
 ];
 
 function ApplicationForm() {
+  const searchParams = useSearchParams();
+  const requestedCycleId = searchParams.get('cycleId');
   const [cycles, setCycles] = useState<Cycle[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -47,17 +50,18 @@ function ApplicationForm() {
         setPositions(positionData);
         setApplications(applicationData);
         setEligibility(eligibilityData);
-        if (cycleData[0]) setCycleId(cycleData[0].id);
+        const requested = cycleData.find((cycle) => cycle.id === requestedCycleId);
+        if (requested || cycleData[0]) setCycleId((requested ?? cycleData[0]).id);
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load Elections data."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [requestedCycleId]);
 
   const selectedPosition = useMemo(() => positions.find((item) => item.id === positionId), [positions, positionId]);
   const isJointTicket = selectedPosition?.code === "CHAIRPERSON";
   const visiblePositions = positions.filter((item) => item.code !== "VICE_CHAIRPERSON");
-  const canSubmit = Boolean(cycleId && positionId && statement.trim() && acknowledged && (!isJointTicket || runningMateNumber.trim()) && !saving);
+  const canSubmit = Boolean(cycleId && positionId && statement.trim() && acknowledged && eligibility?.eligible === true && (!isJointTicket || runningMateNumber.trim()) && !saving);
 
   async function submit() {
     if (!canSubmit) return;

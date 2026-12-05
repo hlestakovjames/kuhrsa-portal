@@ -24,6 +24,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export type ElectionCycle = {
   id: string; code: string; title: string; status: string;
+  campaignStartsAt?: string | null; campaignEndsAt?: string | null;
+  votingStartsAt?: string | null; votingEndsAt?: string | null;
+  ballotMethod?: "NOT_CONFIGURED" | "PHYSICAL" | "ELECTRONIC";
+  ballotMethodIecResolutionReference?: string | null;
+  ballotMethodUniversityApprovalReference?: string | null;
   commission?: ElectoralCommission | null;
 };
 export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; member?: { memberNumber: string } | null; status: string; office?: string | null };
@@ -38,6 +43,11 @@ export const electionsApi = {
   lookupStudentEntitlement: (memberNumber: string) => request<{ id: string; memberNumber: string; studentEntitlementStatus: string; studentEntitlementEvidenceReference?: string | null; studentEntitlementVerifiedAt?: string | null }>(`/members/student-entitlement/lookup?memberNumber=${encodeURIComponent(memberNumber)}`),
   updateStudentEntitlement: (memberId: string, input: { status: "UNVERIFIED" | "VERIFIED" | "LIMIT_REACHED"; evidenceReference?: string }) =>
     request<any>(`/members/${memberId}/student-entitlement`, { method: "POST", body: JSON.stringify(input) }),
+  configureBallotMethod: (cycleId: string, input: { method: "PHYSICAL" | "ELECTRONIC"; iecResolutionReference: string; universityApprovalReference: string; universityApprovedAt: string }) =>
+    request<ElectionCycle>(`/elections/cycles/${cycleId}/ballot-method`, { method: "POST", body: JSON.stringify(input) }),
+  startCampaign: (cycleId: string) => request<ElectionCycle>(`/elections/cycles/${cycleId}/start-campaign`, { method: "POST", body: "{}" }),
+  openVoting: (cycleId: string) => request<ElectionCycle>(`/elections/cycles/${cycleId}/open-voting`, { method: "POST", body: "{}" }),
+  closeVoting: (cycleId: string) => request<ElectionCycle>(`/elections/cycles/${cycleId}/close-voting`, { method: "POST", body: "{}" }),
   getVoterRollSummary: (cycleId: string) => request<{ id: string; cutoffAt: string; frozenAt: string; approvedAt: string; approvalReference: string; policyVersion: string; eligibleCount: number; ineligibleCount: number; snapshotHash: string } | null>(`/elections/cycles/${cycleId}/voter-roll`),
   freezeVoterRoll: (cycleId: string, input: { cutoffAt: string; approvalReference: string }) =>
     request<any>(`/elections/cycles/${cycleId}/voter-roll/freeze`, { method: "POST", body: JSON.stringify(input) }),

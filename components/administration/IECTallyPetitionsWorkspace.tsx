@@ -27,6 +27,7 @@ export default function IECTallyPetitionsWorkspace() {
   const [finalReference, setFinalReference] = useState("");
   const [oathReference, setOathReference] = useState("");
   const [assumptionReference, setAssumptionReference] = useState("");
+  const [iecReportReference, setIecReportReference] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -156,6 +157,23 @@ export default function IECTallyPetitionsWorkspace() {
           <h3 className="text-lg font-black text-[#0B2633]">Oath of office</h3>
           <input value={oathReference} onChange={(event) => setOathReference(event.target.value)} className="mt-3 w-full rounded-xl border border-black/10 px-3 py-3 text-sm" placeholder="Signed oath record reference" />
           <button disabled={busy || !oathReference.trim()} onClick={() => run(() => electionsApi.recordOathCompletion(cycleId, oathReference), "Oath completion recorded.")} className="mt-3 rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Record oath completion</button>
+        </section>
+      )}
+
+      {selected?.status === "ASSUMED" && selected.commission?.status === "ACTIVE" && (
+        <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
+          <h3 className="text-lg font-black text-[#0B2633]">Submit final IEC report</h3>
+          <p className="mt-1 text-sm text-black/45">The Commission submits its final report to the General Assembly before closure.</p>
+          <input value={iecReportReference} onChange={(event) => setIecReportReference(event.target.value)} className="mt-3 w-full rounded-xl border border-black/10 px-3 py-3 text-sm" placeholder="Final report to General Assembly reference" />
+          <button disabled={busy || !iecReportReference.trim() || !selected.commission?.id} onClick={() => run(() => electionsApi.closeCommission(selected.commission!.id, iecReportReference), "Final report recorded; IEC closure is pending.")} className="mt-3 rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Submit final report</button>
+        </section>
+      )}
+
+      {selected?.status === "ASSUMED" && selected.commission?.status === "CLOSURE_PENDING" && (
+        <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
+          <h3 className="text-lg font-black text-[#0B2633]">Complete IEC closure</h3>
+          <p className="mt-1 text-sm text-black/45">The final report reference is recorded. An approved Commissioner can now complete the closure record.</p>
+          <button disabled={busy || !selected.commission?.id} onClick={() => run(() => electionsApi.closeCommission(selected.commission!.id), "IEC closure recorded.")} className="mt-3 rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Close Electoral Commission</button>
         </section>
       )}
 

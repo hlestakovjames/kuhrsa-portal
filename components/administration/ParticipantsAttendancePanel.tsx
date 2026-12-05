@@ -40,6 +40,7 @@ export default function ParticipantsAttendancePanel({ events, title, description
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [memberNumber, setMemberNumber] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
@@ -113,6 +114,34 @@ export default function ParticipantsAttendancePanel({ events, title, description
     }
   }
 
+
+  async function addParticipant(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!detail || !memberNumber.trim()) return;
+    setSavingMemberId(memberNumber.trim());
+    setError(null); setSuccess(null);
+    try {
+      await request(`/events/${detail.id}/participants`, "POST", { memberNumber: memberNumber.trim() });
+      setMemberNumber("");
+      setSuccess("Participant registered successfully.");
+      setRefreshVersion((version) => version + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to register participant.");
+    } finally { setSavingMemberId(null); }
+  }
+
+  async function removeParticipant(memberId: string) {
+    if (!detail || !window.confirm("Cancel this participant's registration?")) return;
+    setSavingMemberId(memberId); setError(null); setSuccess(null);
+    try {
+      await request(`/events/${detail.id}/participants/${memberId}/cancel`, "POST");
+      setSuccess("Participant registration cancelled.");
+      setRefreshVersion((version) => version + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to cancel participant registration.");
+    } finally { setSavingMemberId(null); }
+  }
+
   return (
     <div className="space-y-6">
       <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06] sm:p-8">
@@ -153,6 +182,12 @@ export default function ParticipantsAttendancePanel({ events, title, description
               <div><h2 className="text-lg font-black text-[#0B2633]">{detail.title}</h2><p className="mt-1 text-xs text-black/45">{detail.kind === "ACTIVITY" ? "Activity" : "Event"} · {new Date(detail.startsAt).toLocaleString("en-KE")}</p></div>
               <span className="rounded-full bg-black/[0.05] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-black/55">{detail.status}</span>
             </div>
+          <form onSubmit={addParticipant} className="mb-5 flex flex-col gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:flex-row sm:items-end">
+            <label className="flex-1 text-xs font-bold text-black/60">Add participant by member number
+              <input required value={memberNumber} onChange={(event) => setMemberNumber(event.target.value)} placeholder="e.g. KUHRSA-STD-0001" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-[#0B2633]" />
+            </label>
+            <button type="submit" disabled={Boolean(savingMemberId) || detail.status !== "PUBLISHED"} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40">Add participant</button>
+          </form>
             {registrations.length === 0 ? <p className="rounded-xl bg-[#F8FBFC] p-5 text-sm text-black/50">No active registrations have been recorded for this event.</p> : (
               <div className="overflow-x-auto">
                 <table className="min-w-full text-left">
@@ -164,14 +199,14 @@ export default function ParticipantsAttendancePanel({ events, title, description
                       <td className="px-3 py-4 text-xs text-black/55">{item.member.memberNumber}</td>
                       <td className="px-3 py-4 text-xs text-black/55">{new Date(item.registeredAt).toLocaleDateString("en-KE")}</td>
                       <td className="px-3 py-4 text-xs">{item.attendance ? <span className="font-bold text-emerald-700">Present · {new Date(item.attendance.checkedInAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" })}</span> : <span className="text-black/45">Not checked in</span>}</td>
-                      <td className="px-3 py-4">{item.attendance ? <span className="text-xs font-bold text-black/35">Recorded</span> : <button type="button" disabled={savingMemberId === item.memberId || detail.status === "CANCELLED"} onClick={() => void checkIn(item.memberId)} className="rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">{savingMemberId === item.memberId ? "Saving…" : "Record attendance"}</button>}</td>
+                      <td className="px-3 py-4">{item.attendance ? <span className="text-xs font-bold text-black/35">Recorded</span> : <div className="flex flex-wrap gap-2"><button type="button" disabled={savingMemberId === item.memberId || detail.status === "CANCELLED"} onClick={() => void checkIn(item.memberId)} className="rounded-lg bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">{savingMemberId === item.memberId ? "Saving…" : "Record attendance"}</button><button type="button" disabled={Boolean(savingMemberId)} onClick={() => void removeParticipant(item.memberId)} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-40">Remove</button></div>}</td>
                     </tr>;
                   })}</tbody>
                 </table>
                 {visibleRegistrations.length === 0 ? <p className="py-5 text-sm text-black/45">No participants match that search.</p> : null}
               </div>
             )}
-            <p className="mt-4 text-xs leading-5 text-black/40">Attendance is recorded manually by an authorized administrator. QR scanning is not enabled in this workflow.</p>
+            <p className="mt-4 text-xs leading-5 text-black/40">Administrators can add eligible members by member number, cancel registrations before check-in, and record manual attendance. QR scanning is available in the dedicated QR Check-in workspace.</p>
           </section>
         </>
       ) : null}

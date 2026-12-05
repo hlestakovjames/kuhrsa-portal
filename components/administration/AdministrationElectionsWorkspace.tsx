@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import IECVoterRollWorkspace from "@/components/administration/IECVoterRollWorkspace";
+import IECVotingControlWorkspace from "@/components/administration/IECVotingControlWorkspace";
 
 type ElectionsView =
   | "dashboard"
@@ -426,118 +428,11 @@ function EligibilityView() {
 }
 
 function VotersView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Voter Register"
-        description="Review the administrative election voter register."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Registered Voters" value="1,146" />
-        <StatCard label="Eligible Voters" value="1,102" />
-        <StatCard label="Requires Review" value="44" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left">
-            <thead>
-              <tr className="border-b border-black/[0.06]">
-                {["Member Number", "Category", "Eligibility", "Status"].map(
-                  (item) => (
-                    <th
-                      key={item}
-                      className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black/35 first:pl-0"
-                    >
-                      {item}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-
-            <tbody>
-              {voters.map((voter) => (
-                <tr
-                  key={voter.member}
-                  className="border-b border-black/[0.05] last:border-0"
-                >
-                  <td className="px-3 py-4 text-sm font-black text-[#0B2633] first:pl-0">
-                    {voter.member}
-                  </td>
-
-                  <td className="px-3 py-4 text-xs text-black/55">
-                    {voter.category}
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={voter.eligibility} />
-                  </td>
-
-                  <td className="px-3 py-4">
-                    <Badge value={voter.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
+  return <IECVoterRollWorkspace />;
 }
 
 function VotingView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Voting"
-        description="Administrative controls and monitoring for an active election."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Eligible Voters" value="1,102" />
-        <StatCard label="Votes Cast" value="684" />
-        <StatCard label="Participation" value="62%" />
-        <StatCard label="Election Status" value="Not Started" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Election Control Centre
-        </h2>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {[
-            "Open voting period",
-            "Pause voting",
-            "Close voting",
-            "Review voting status",
-          ].map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="rounded-2xl border border-black/[0.08] bg-[#F8FBFC] p-4 text-left text-sm font-bold text-[#0B2633] transition hover:bg-[#FFF7FC]"
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-xs font-black uppercase tracking-[0.12em] text-amber-700">
-          Frontend Placeholder
-        </p>
-
-        <p className="mt-2 text-sm leading-6 text-amber-800">
-          Voting controls do not perform real election actions in the mock
-          frontend.
-        </p>
-      </div>
-    </div>
-  );
+  return <IECVotingControlWorkspace />;
 }
 
 function ResultsView() {

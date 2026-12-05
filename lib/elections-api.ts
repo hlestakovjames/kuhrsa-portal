@@ -1,0 +1,80 @@
+import { getToken } from "@/lib/auth";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  if (!token) throw new Error("Your session has expired. Please sign in again.");
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof data?.message === "string" ? data.message : "The Elections service could not complete this request.";
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+export type ElectionCycle = {
+  id: string; code: string; title: string; status: string;
+  campaignStartsAt?: string | null; campaignEndsAt?: string | null;
+  votingStartsAt?: string | null; votingEndsAt?: string | null;
+  ballotMethod?: "NOT_CONFIGURED" | "PHYSICAL" | "ELECTRONIC";
+  ballotMethodIecResolutionReference?: string | null;
+  ballotMethodUniversityApprovalReference?: string | null;
+  commission?: ElectoralCommission | null;
+};
+export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; member?: { memberNumber: string } | null; status: string; office?: string | null };
+export type ElectoralCommission = {
+  id: string; electionCycleId: string; status: string;
+  invitationReference?: string | null; invitationDate?: string | null;
+  gaApprovalReference?: string | null; gaApprovalDate?: string | null;
+  commissioners: ElectoralCommissioner[];
+};
+
+export const electionsApi = {
+  lookupStudentEntitlement: (memberNumber: string) => request<{ id: string; memberNumber: string; studentEntitlementStatus: string; studentEntitlementEvidenceReference?: string | null; studentEntitlementVerifiedAt?: string | null }>(`/members/student-entitlement/lookup?memberNumber=${encodeURIComponent(memberNumber)}`),
+  updateStudentEntitlement: (memberId: string, input: { status: "UNVERIFIED" | "VERIFIED" | "LIMIT_REACHED"; evidenceReference?: string }) =>
+    request<any>(`/members/${memberId}/student-entitlement`, { method: "POST", body: JSON.stringify(input) }),
+  configureBallotMethod: (cycleId: string, input: { method: "PHYSICAL" | "ELECTRONIC"; iecResolutionReference: string; universityApprovalReference: string; universityApprovedAt: string }) =>
+    request<ElectionCycle>(`/elections/cycles/${cycleId}/ballot-method`, { method: "POST", body: JSON.stringify(input) }),
+  startCampaign: (cycleId: string) => request<ElectionCycle>(`/elections/cycles/${cycleId}/start-campaign`, { method: "POST", body: "{}" }),
+  openVoting: (cycleId: string) => request<ElectionCycle>(`/elections/cycles/${cycleId}/open-voting`, { method: "POST", body: "{}" }),
+  closeVoting: (cycleId: string) => request<ElectionCycle>(`/elections/cycles/${cycleId}/close-voting`, { method: "POST", body: "{}" }),
+  getVoterRollSummary: (cycleId: string) => request<{ id: string; cutoffAt: string; frozenAt: string; approvedAt: string; approvalReference: string; policyVersion: string; eligibleCount: number; ineligibleCount: number; snapshotHash: string } | null>(`/elections/cycles/${cycleId}/voter-roll`),
+  freezeVoterRoll: (cycleId: string, input: { cutoffAt: string; approvalReference: string }) =>
+    request<any>(`/elections/cycles/${cycleId}/voter-roll/freeze`, { method: "POST", body: JSON.stringify(input) }),
+  listCycles: () => request<ElectionCycle[]>("/elections/cycles"),
+  createCycle: (input: { code: string; title: string }) =>
+    request<ElectionCycle>("/elections/cycles", { method: "POST", body: JSON.stringify(input) }),
+  openNominations: (cycleId: string, input: { nominationsOpenAt: string; nominationsCloseAt: string; campaignStartsAt: string; campaignEndsAt: string; votingStartsAt: string; votingEndsAt: string; universityApprovalReference: string; universityApprovalAt: string }) =>
+    request<any>(`/elections/cycles/${cycleId}/open-nominations`, { method: "POST", body: JSON.stringify(input) }),
+  createCommission: (cycleId: string, input: { invitationReference: string; invitationDate: string }) =>
+    request<ElectoralCommission>(`/elections/cycles/${cycleId}/commission`, { method: "POST", body: JSON.stringify(input) }),
+  replaceCommissioners: (commissionId: string, commissioners: Array<{ fullName: string; memberNumber?: string }>) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}/commissioners`, { method: "POST", body: JSON.stringify({ commissioners }) }),
+  submitForGaApproval: (commissionId: string) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}/submit-for-ga-approval`, { method: "POST", body: "{}" }),
+  recordGaApproval: (commissionId: string, input: { resolutionReference: string; approvalDate: string }) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}/ga-approval`, { method: "POST", body: JSON.stringify(input) }),
+  electInternalOffice: (commissionId: string, input: { commissionerId: string; office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY"; electionReference: string }) =>
+    request<ElectoralCommissioner>(`/elections/commissions/${commissionId}/internal-leadership`, { method: "POST", body: JSON.stringify(input) }),
+  getCommission: (commissionId: string) =>
+    request<ElectoralCommission>(`/elections/commissions/${commissionId}`),
+  memberEligibility: () => request<{ eligible: boolean; reasonCodes: string[]; policyVersion: string; evaluatedAt: string }>("/elections/member/eligibility"),
+  openCycles: () => request<Array<{ id: string; code: string; title: string; status: string; nominationsOpenAt: string; nominationsCloseAt: string }>>("/elections/member/open-cycles"),
+  electivePositions: () => request<Array<{ id: string; code: string; name: string }>>("/elections/member/elective-positions"),
+  lookupRunningMate: (memberNumber: string) => request<{ id: string; memberNumber: string; displayName: string }>(`/elections/member/running-mate?memberNumber=${encodeURIComponent(memberNumber)}`),
+  listApplications: (cycleId: string) => request<any[]>(`/elections/cycles/${cycleId}/applications`),
+  reviewApplication: (applicationId: string, input: { status: "UNDER_REVIEW" | "CLARIFICATION_REQUIRED" | "APPROVED" | "REJECTED"; reason?: string }) => request<any>(`/elections/applications/${applicationId}/review`, { method: "POST", body: JSON.stringify(input) }),
+  myApplications: () => request<any[]>("/elections/applications/mine"),
+  submitApplication: (cycleId: string, input: { positionId: string; runningMateMemberId?: string; statement?: string }) =>
+    request<any>(`/elections/cycles/${cycleId}/applications`, { method: "POST", body: JSON.stringify(input) }),
+};

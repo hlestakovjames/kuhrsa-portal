@@ -87,7 +87,7 @@ export default function IECSetupPreview() {
     try {
       const updated = await electionsApi.electInternalOffice(commissionId, { commissionerId: officeSelections[office], office, electionReference: leadershipElectionReference.trim() });
       setCommissionerRecords((current) => current.map((item) => item.id === updated.id ? { ...item, office: updated.office } : item));
-      setApiMessage(`${office.replaceAll("_", " ")} election record saved.`);
+      setApiMessage(`${office.replace(/_/g, " ")} election record saved.`);
     } catch (error) {
       setApiError(error instanceof Error ? error.message : "Unable to save internal IEC leadership.");
     } finally { setSaving(false); }
@@ -161,7 +161,7 @@ export default function IECSetupPreview() {
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {(["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"] as const).map((office) => (
             <div key={office} className="rounded-xl border border-black/10 bg-white p-3">
-              <label className="block"><span className="text-xs font-bold text-black/55">Commission {office.replaceAll("_", " ")}</span>
+              <label className="block"><span className="text-xs font-bold text-black/55">Commission {office.replace(/_/g, " ")}</span>
                 <select value={officeSelections[office]} onChange={(event) => setOfficeSelections((current) => ({ ...current, [office]: event.target.value }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-xs">
                   <option value="">Select approved Commissioner</option>
                   {commissionerRecords.filter((item) => item.status === "APPROVED" && item.memberId && (!item.office || item.office === office)).map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}

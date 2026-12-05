@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  createLetterDraft, createNoticeDraft, getLetterDrafts, getNoticeDrafts,
+  createLetterDraft, createNoticeDraft, editLetterDraft, editNoticeDraft, getLetterDrafts, getNoticeDrafts,
   updateLetterDraftStatus, updateNoticeDraftStatus,
   type LetterDraft, type NoticeDraft, type SecretariatDraftStatus,
 } from "@/lib/secretariat-api";
@@ -40,6 +40,10 @@ export default function AdministrationSecretariatDraftWorkspace({ kind }: { kind
   const [body, setBody] = useState("");
   const [statusSelection, setStatusSelection] = useState<Record<string, SecretariatDraftStatus>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editMeta, setEditMeta] = useState("");
+  const [editBody, setEditBody] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
@@ -75,6 +79,34 @@ export default function AdministrationSecretariatDraftWorkspace({ kind }: { kind
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save draft.");
     } finally { setSaving(false); }
+  }
+
+
+  function beginEdit(item: Draft) {
+    setEditingId(item.id);
+    setEditTitle(isLetter ? (item as LetterDraft).subject : (item as NoticeDraft).title);
+    setEditMeta(isLetter ? ((item as LetterDraft).recipient ?? "") : ((item as NoticeDraft).intendedAudience ?? ""));
+    setEditBody(item.body);
+  }
+
+  async function saveEdit(item: Draft) {
+    if (editTitle.trim().length < 3 || !editBody.trim()) {
+      setError("A title/subject and draft content are required.");
+      return;
+    }
+    setSavingId(item.id); setError(""); setSuccess("");
+    try {
+      if (isLetter) {
+        await editLetterDraft(item.id, { subject: editTitle.trim(), recipient: editMeta.trim(), body: editBody.trim() });
+      } else {
+        await editNoticeDraft(item.id, { title: editTitle.trim(), intendedAudience: editMeta.trim(), body: editBody.trim() });
+      }
+      setEditingId("");
+      setSuccess("Draft content updated.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to edit draft.");
+    } finally { setSavingId(""); }
   }
 
   async function saveStatus(item: Draft) {
@@ -132,6 +164,13 @@ export default function AdministrationSecretariatDraftWorkspace({ kind }: { kind
           </div>
           <details className="mt-4"><summary className="cursor-pointer text-xs font-bold text-[#168DB8]">View draft content and activity</summary><div className="mt-3 whitespace-pre-wrap rounded-xl bg-[#F8FBFC] p-4 text-sm leading-6 text-black/65">{item.body}</div>
             <div className="mt-3 space-y-2">{item.activities.map((activity) => <p key={activity.id} className="text-xs text-black/45"><strong>{activity.action.replaceAll("_", " ")}</strong> · {formatDate(activity.createdAt)}{activity.note ? ` · ${activity.note}` : ""}</p>)}</div></details>
+          {(item.status === "DRAFT" || item.status === "RETURNED") && <button type="button" onClick={() => beginEdit(item)} className="mt-3 rounded-xl border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633]">Edit draft content</button>}
+          {editingId === item.id && <div className="mt-4 space-y-3 rounded-xl bg-[#F8FBFC] p-4">
+            <label className="block text-xs font-bold text-black/55">{isLetter ? "Subject" : "Notice title"}<input value={editTitle} onChange={(event) => setEditTitle(event.target.value)} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+            <label className="block text-xs font-bold text-black/55">{isLetter ? "Recipient" : "Intended audience"}<input value={editMeta} onChange={(event) => setEditMeta(event.target.value)} maxLength={240} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+            <label className="block text-xs font-bold text-black/55">Draft content<textarea value={editBody} onChange={(event) => setEditBody(event.target.value)} rows={8} maxLength={20000} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>
+            <div className="flex gap-2"><button type="button" onClick={() => void saveEdit(item)} disabled={savingId === item.id} className="rounded-xl bg-[#0B2633] px-4 py-2 text-xs font-black text-white disabled:opacity-50">{savingId === item.id ? "Saving…" : "Save changes"}</button><button type="button" onClick={() => setEditingId("")} className="rounded-xl border border-black/10 px-4 py-2 text-xs font-bold">Cancel</button></div>
+          </div>}
           {item.status !== "ARCHIVED" && <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
             <label className="text-xs font-bold text-black/55">Draft status<select value={statusSelection[item.id] ?? item.status} onChange={(event) => setStatusSelection((current) => ({ ...current, [item.id]: event.target.value as SecretariatDraftStatus }))} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm">{[item.status, ...transitions[item.status]].map((status) => <option key={status} value={status}>{labels[status]}</option>)}</select></label>
             <label className="text-xs font-bold text-black/55">Internal note<textarea rows={2} maxLength={2000} value={notes[item.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm" /></label>

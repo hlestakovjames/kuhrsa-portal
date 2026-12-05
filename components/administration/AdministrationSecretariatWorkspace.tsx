@@ -146,7 +146,7 @@ export default function AdministrationSecretariatWorkspace({ view }: Props) {
 
   const shell = "mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8";
 
-  if (!["dashboard", "correspondence", "incoming", "outgoing"].includes(view)) {
+  if (view === "letters" || view === "notices") {\n    return <AdministrationSecretariatDraftWorkspace kind={view} />;\n  }\n\n  if (!["dashboard", "correspondence", "incoming", "outgoing"].includes(view)) {
     return <main className={shell}>
       <Header title="Secretariat workspace" description="This section is awaiting its approved workflow and backend integration." />
       <section className="rounded-2xl border border-black/[0.06] bg-white p-6">

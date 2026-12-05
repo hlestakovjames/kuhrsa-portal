@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { electionsApi, type ElectionCycle } from "@/lib/elections-api";
+import { formatInstitutionalDate } from "@/lib/institutional-time";
 
 type Snapshot = {
   id: string; cutoffAt: string; frozenAt: string; approvedAt: string;
@@ -88,8 +89,8 @@ export default function IECVoterRollWorkspace() {
             <div className="rounded-2xl bg-[#F8FBFC] p-4"><p className="text-[10px] font-black uppercase tracking-wider text-black/40">Policy version</p><p className="mt-2 text-sm font-black text-[#0B2633]">{snapshot.policyVersion}</p></div>
           </div>
           <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-xs text-black/40">Eligibility cutoff</dt><dd className="mt-1 font-semibold text-[#0B2633]">{new Date(snapshot.cutoffAt).toLocaleString()}</dd></div>
-            <div><dt className="text-xs text-black/40">Approved at</dt><dd className="mt-1 font-semibold text-[#0B2633]">{new Date(snapshot.approvedAt).toLocaleString()}</dd></div>
+            <div><dt className="text-xs text-black/40">Eligibility cutoff</dt><dd className="mt-1 font-semibold text-[#0B2633]">{formatInstitutionalDate(snapshot.cutoffAt)}</dd></div>
+            <div><dt className="text-xs text-black/40">Approved at</dt><dd className="mt-1 font-semibold text-[#0B2633]">{formatInstitutionalDate(snapshot.approvedAt)}</dd></div>
             <div><dt className="text-xs text-black/40">Commission resolution</dt><dd className="mt-1 font-semibold text-[#0B2633]">{snapshot.approvalReference}</dd></div>
             <div><dt className="text-xs text-black/40">Snapshot integrity hash</dt><dd className="mt-1 break-all font-mono text-[11px] text-black/55">{snapshot.snapshotHash}</dd></div>
           </dl>

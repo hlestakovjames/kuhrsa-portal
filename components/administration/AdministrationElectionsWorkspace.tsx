@@ -23,7 +23,7 @@ const elections = [
     name: "KUHRSA Executive Elections 2027",
     cycle: "2026/27",
     status: "Planning",
-    positions: 16,
+    positions: 10,
     candidates: 42,
   },
   {
@@ -37,21 +37,15 @@ const elections = [
 
 const positions = [
   "Chairperson",
-  "Vice Chairperson",
+  "Vice Chairperson (joint ticket)",
   "Secretary General",
-  "Deputy Secretary General",
-  "Treasurer",
-  "Deputy Treasurer",
-  "Publicity Secretary",
-  "Deputy Publicity Secretary",
+  "Treasurer / Finance Director",
+  "Publicity Secretary / Public Relations Officer",
+  "Legal Affairs Secretary",
+  "Academic and Research Director",
+  "Membership and Welfare Director",
+  "Sports, Culture and Talent Director",
   "Organizing Secretary",
-  "Deputy Organizing Secretary",
-  "Legal Affairs Officer",
-  "Legal Representative – Year 1",
-  "Legal Representative – Year 2",
-  "Legal Representative – Year 3",
-  "Legal Representative – Year 4",
-  "ICT Manager",
 ];
 
 const candidates = [
@@ -69,11 +63,6 @@ const candidates = [
     name: "Cynthia Wambui",
     position: "Secretary General",
     status: "Eligible",
-  },
-  {
-    name: "Daniel Kariuki",
-    position: "ICT Manager",
-    status: "Approved",
   },
 ];
 
@@ -93,13 +82,13 @@ const voters = [
   {
     member: "KUHRSA-ALU-0018",
     category: "Alumni",
-    eligibility: "Eligible",
+    eligibility: "Not Eligible",
     status: "Registered",
   },
   {
     member: "KUHRSA-LCT-0009",
     category: "Lecturer",
-    eligibility: "Eligible",
+    eligibility: "Not Eligible",
     status: "Registered",
   },
 ];
@@ -194,7 +183,7 @@ function DashboardView() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Active Election Cycles" value="2" />
-        <StatCard label="Election Positions" value="16" />
+        <StatCard label="Elective Offices" value="10" />
         <StatCard label="Candidates" value="42" />
         <StatCard label="Eligible Voters" value="1,146" />
       </section>
@@ -248,6 +237,7 @@ function DashboardView() {
             ["Results", "/administration/elections/results"],
             ["Reports", "/administration/elections/reports"],
             ["Audit", "/administration/elections/audit"],
+            ["Independent Electoral Commission (IEC)", "/administration/elections/iec"],
           ].map(([label, href]) => (
             <Link
               key={href}
@@ -555,11 +545,11 @@ function ResultsView() {
     <div className="space-y-6">
       <Header
         title="Results"
-        description="Review election results and outcome summaries."
+        description="Review tally, preliminary results, petitions, final results and assumption as separate constitutional stages."
       />
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Positions Contested" value="16" />
+        <StatCard label="Elective Offices" value="10" />
         <StatCard label="Votes Counted" value="684" />
         <StatCard label="Positions Finalized" value="0" />
       </section>

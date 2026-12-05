@@ -422,7 +422,9 @@ function EventManagementPanel({ kind }: { kind: "EVENT" | "ACTIVITY" }) {
       };
       if (!editingId) payload.kind = kind;
       if (registrationOpensAt) payload.registrationOpensAt = new Date(registrationOpensAt).toISOString();
+      else if (editingId) payload.registrationOpensAt = null;
       if (registrationClosesAt) payload.registrationClosesAt = new Date(registrationClosesAt).toISOString();
+      else if (editingId) payload.registrationClosesAt = null;
       if (venueId) payload.venueId = venueId;
       else if (editingId) payload.venueId = null;
       if (capacity.trim()) payload.capacity = Number(capacity);

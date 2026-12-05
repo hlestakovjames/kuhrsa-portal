@@ -69,6 +69,21 @@ export default function IECVotingControlWorkspace() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    if (!cycleId) return;
+    electionsApi.getVoterRollSummary(cycleId).then((snapshot) => {
+      if (active) setRoll(snapshot ? {
+        id: snapshot.id, cutoffAt: snapshot.cutoffAt, eligibleCount: snapshot.eligibleCount,
+        ineligibleCount: snapshot.ineligibleCount, approvalReference: snapshot.approvalReference,
+        snapshotHash: snapshot.snapshotHash,
+      } : null);
+    }).catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Unable to load voter-roll summary.");
+    });
+    return () => { active = false; };
+  }, [cycleId]);
+
   async function act(action: "configure" | "campaign" | "open" | "close") {
     if (!cycleId) return;
     setSaving(true); setError(""); setNotice("");
@@ -103,7 +118,7 @@ export default function IECVotingControlWorkspace() {
         <h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">Campaign and voting control</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">Record the approved ballot method and advance the election only within its University-approved timetable. All actions are revalidated and audited by the backend.</p>
         {loading ? <p className="mt-5 text-sm text-black/50">Loading election cycles…</p> : cycles.filter((item) => item.commission?.status === "ACTIVE").length === 0 ? <p className="mt-5 rounded-xl bg-[#F8FBFC] p-4 text-sm text-black/55">No active IEC cycle is available to this account.</p> : (
-          <label className="mt-5 block max-w-xl"><span className="text-xs font-bold text-black/55">Election cycle</span><select value={cycleId} onChange={(event) => { setCycleId(event.target.value); setRoll(null); }} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm">{cycles.filter((item) => item.commission?.status === "ACTIVE").map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+          <label className="mt-5 block max-w-xl"><span className="text-xs font-bold text-black/55">Election cycle</span><select value={cycleId} onChange={(event) => { const selected = cycles.find((item) => item.id === event.target.value); setCycleId(event.target.value); setRoll(null); setMethod(selected?.ballotMethod === "ELECTRONIC" ? "ELECTRONIC" : "PHYSICAL"); setIecReference(selected?.ballotMethodIecResolutionReference ?? ""); setUniversityReference(selected?.ballotMethodUniversityApprovalReference ?? ""); }} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm">{cycles.filter((item) => item.commission?.status === "ACTIVE").map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
         )}
       </section>
 

@@ -42,7 +42,7 @@ export default function IECCandidateReviewWorkspace() {
   useEffect(() => {
     if (!cycleId) return;
     setError("");
-    loadApplications(cycleId).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load applications."));
+    electionsApi.listApplications(cycleId).then(setApplications).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load applications."));
   }, [cycleId]);
 
   async function review(applicationId: string, status: "UNDER_REVIEW" | "CLARIFICATION_REQUIRED" | "APPROVED" | "REJECTED") {

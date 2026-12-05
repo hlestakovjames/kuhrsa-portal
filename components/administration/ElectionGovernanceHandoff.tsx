@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getToken, logout } from "@/lib/auth";
 
 type Cycle = { id: string; code: string; title: string; status: string; finalResultsResolutionReference?: string | null; assumedAt?: string | null; assumptionEvidenceReference?: string | null };
@@ -51,7 +51,7 @@ export default function ElectionGovernanceHandoff() {
     return { ids, ties };
   }, [tally]);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [cycleRows, termRows] = await Promise.all([
       request<Cycle[]>("/governance/election-handoffs"),
       request<Term[]>("/governance/terms"),
@@ -64,12 +64,15 @@ export default function ElectionGovernanceHandoff() {
       setCycleId(nextCycle.id);
       const nextTally = await request<Tally>(`/governance/election-handoffs/${nextCycle.id}/tally`);
       setTally(nextTally);
+    } else {
+      setCycleId("");
+      setTally(null);
     }
-  }
+  }, []);
 
   useEffect(() => {
     load().catch((error) => setNotice(error instanceof Error ? error.message : "Could not load eligible election handoffs."));
-  }, []);
+  }, [load]);
 
   async function changeCycle(id: string) {
     setCycleId(id);

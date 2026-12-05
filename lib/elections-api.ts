@@ -44,7 +44,7 @@ export const electionsApi = {
   listCycles: () => request<ElectionCycle[]>("/elections/cycles"),
   createCycle: (input: { code: string; title: string }) =>
     request<ElectionCycle>("/elections/cycles", { method: "POST", body: JSON.stringify(input) }),
-  openNominations: (cycleId: string, input: { nominationsOpenAt: string; nominationsCloseAt: string; universityApprovalReference: string; universityApprovalAt: string }) =>
+  openNominations: (cycleId: string, input: { nominationsOpenAt: string; nominationsCloseAt: string; campaignStartsAt: string; campaignEndsAt: string; votingStartsAt: string; votingEndsAt: string; universityApprovalReference: string; universityApprovalAt: string }) =>
     request<any>(`/elections/cycles/${cycleId}/open-nominations`, { method: "POST", body: JSON.stringify(input) }),
   createCommission: (cycleId: string, input: { invitationReference: string; invitationDate: string }) =>
     request<ElectoralCommission>(`/elections/cycles/${cycleId}/commission`, { method: "POST", body: JSON.stringify(input) }),

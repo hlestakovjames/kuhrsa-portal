@@ -3,6 +3,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AdministrationSecretariatDraftWorkspace from "@/components/administration/AdministrationSecretariatDraftWorkspace";
+import AdministrationSecretariatDocumentsWorkspace from "@/components/administration/AdministrationSecretariatDocumentsWorkspace";
+import AdministrationSecretariatReportsWorkspace from "@/components/administration/AdministrationSecretariatReportsWorkspace";
 import {
   createCorrespondence,
   getCorrespondence,
@@ -146,6 +148,9 @@ export default function AdministrationSecretariatWorkspace({ view }: Props) {
   }
 
   const shell = "mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8";
+
+  if (view === "documents") return <AdministrationSecretariatDocumentsWorkspace />;
+  if (view === "reports") return <AdministrationSecretariatReportsWorkspace />;
 
   if (view === "letters" || view === "notices") {\n    return <AdministrationSecretariatDraftWorkspace kind={view} />;\n  }\n\n  if (!["dashboard", "correspondence", "incoming", "outgoing"].includes(view)) {
     return <main className={shell}>

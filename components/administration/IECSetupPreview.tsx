@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { electionsApi } from "@/lib/elections-api";
 
 export default function IECSetupPreview() {
@@ -18,11 +18,66 @@ export default function IECSetupPreview() {
   const [saving, setSaving] = useState(false);
   const [cycleId, setCycleId] = useState<string | null>(null);
   const [commissionId, setCommissionId] = useState<string | null>(null);
+  const [commissionStatus, setCommissionStatus] = useState<string | null>(null);
   const [apiMessage, setApiMessage] = useState("");
   const [apiError, setApiError] = useState("");
   const filledCount = commissioners.filter((name) => name.trim().length > 0).length;
   const gaApprovalReady = Boolean(filledCount === 7 && approvalConfirmed && meetingReference.trim() && approvalDate);
-  const canPreview = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7);\n  const canSave = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7 && !saving && !commissionId);\n\n  async function saveSetup() {\n    if (!canSave) return;\n    setSaving(true); setApiError(""); setApiMessage("");\n    try {\n      let activeCycleId = cycleId;\n      if (!activeCycleId) {\n        const code = `KUHRSA-${cycle.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase()}`;\n        const created = await electionsApi.createCycle({ code, title: `KUHRSA Executive Election ${cycle.trim()}` });\n        activeCycleId = created.id; setCycleId(created.id);\n      }\n      let activeCommissionId = commissionId;\n      if (!activeCommissionId) {\n        const created = await electionsApi.createCommission(activeCycleId, { invitationReference: invitationReference.trim(), invitationDate });\n        activeCommissionId = created.id; setCommissionId(created.id);\n      }\n      await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName) => ({ fullName: fullName.trim() })));\n      const submitted = await electionsApi.submitForGaApproval(activeCommissionId);\n      setApiMessage(`IEC setup saved. Status: ${submitted.status}. It is awaiting separate General Assembly approval.`);\n    } catch (error) {\n      setApiError(error instanceof Error ? error.message : "Unable to save IEC setup.");\n    } finally { setSaving(false); }\n  }
+  const canPreview = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7);
+  const canSave = Boolean(cycle.trim() && invitationReference.trim() && invitationDate && filledCount === 7 && !saving && !apiMessage);
+
+  useEffect(() => {
+    let active = true;
+    electionsApi.listCycles().then((items) => {
+      const code = `KUHRSA-${cycle.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase()}`;
+      const existing = items.find((item) => item.code === code && item.commission);
+      if (active && existing?.commission) {
+        setCycleId(existing.id);
+        setCommissionId(existing.commission.id);
+        setCommissionStatus(existing.commission.status);
+        setInvitationReference(existing.commission.invitationReference ?? "");
+        setInvitationDate(existing.commission.invitationDate?.slice(0, 10) ?? "");
+        setCommissioners(Array.from({ length: 7 }, (_, index) => existing.commission?.commissioners[index]?.fullName ?? ""));
+      }
+    }).catch(() => { /* setup access may be limited for member-only users */ });
+    return () => { active = false; };
+  }, []);
+
+  async function recordApproval() {
+    if (!commissionId || !meetingReference.trim() || !approvalDate || !approvalConfirmed) return;
+    setSaving(true); setApiError(""); setApiMessage("");
+    try {
+      const approved = await electionsApi.recordGaApproval(commissionId, { resolutionReference: meetingReference.trim(), approvalDate });
+      setCommissionStatus(approved.status);
+      setApiMessage("General Assembly approval evidence recorded. The IEC is now constituted and active.");
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Unable to record General Assembly approval.");
+    } finally { setSaving(false); }
+  }
+
+  async function saveSetup() {
+    if (!canSave) return;
+    setSaving(true); setApiError(""); setApiMessage("");
+    try {
+      let activeCycleId = cycleId;
+      if (!activeCycleId) {
+        const code = `KUHRSA-${cycle.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase()}`;
+        const created = await electionsApi.createCycle({ code, title: `KUHRSA Executive Election ${cycle.trim()}` });
+        activeCycleId = created.id; setCycleId(created.id);
+      }
+      let activeCommissionId = commissionId;
+      if (!activeCommissionId) {
+        const created = await electionsApi.createCommission(activeCycleId, { invitationReference: invitationReference.trim(), invitationDate });
+        activeCommissionId = created.id; setCommissionId(created.id);
+      }
+      await electionsApi.replaceCommissioners(activeCommissionId, commissioners.map((fullName) => ({ fullName: fullName.trim() })));
+      const submitted = await electionsApi.submitForGaApproval(activeCommissionId);
+      setCommissionStatus(submitted.status);
+      setApiMessage(`IEC setup saved. Status: ${submitted.status}. It is awaiting separate General Assembly approval.`);
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Unable to save IEC setup.");
+    } finally { setSaving(false); }
+  }
 
   return (
     <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">
@@ -71,8 +126,9 @@ export default function IECSetupPreview() {
       <button type="button" disabled={!canSave} onClick={saveSetup} className="ml-3 mt-6 rounded-xl bg-[#168DB8] px-5 py-3 text-sm font-bold text-white hover:bg-[#11799D] disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Saving IEC setup..." : commissionId ? "IEC setup saved" : "Save setup and submit to GA"}</button>
       {apiError && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{apiError}</p>}
       {apiMessage && <div className="mt-4 rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-4 text-sm text-[#0B2633]">{apiMessage}<p className="mt-1 text-xs text-black/50">Commission ID: {commissionId}</p></div>}
-      {commissionId && <p className="mt-3 text-xs text-black/45">GA approval is a separate constitutional action and cannot be recorded by the setup creator or by a Super Administrator acting only in that capacity.</p>}
-      {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview only · IEC remains non-operational</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership elected by Commissioners: {chairperson || "—"} / {viceChairperson || "—"} / {secretary || "—"}</p><p className="mt-3 text-xs font-bold text-amber-700">This preview does not save nominations, verify approval, create the Commission, grant IEC permissions or activate any election operation.</p></div>}
+      {commissionId && <p className="mt-3 text-xs text-black/45">Current IEC status: {commissionStatus ?? "Unknown"}. GA approval must be recorded by a separately authorized General Assembly actor, not by the setup creator or a Super Administrator acting only in that capacity.</p>}
+      {commissionId && commissionStatus === "AWAITING_GA_APPROVAL" && <button type="button" disabled={saving || !meetingReference.trim() || !approvalDate || !approvalConfirmed} onClick={recordApproval} className="mt-4 rounded-xl border border-[#168DB8] px-5 py-3 text-sm font-bold text-[#0B2633] disabled:opacity-40">{saving ? "Recording approval…" : "Record General Assembly approval"}</button>}
+      {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview · official status is shown above</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership elected by Commissioners: {chairperson || "—"} / {viceChairperson || "—"} / {secretary || "—"}</p><p className="mt-3 text-xs font-bold text-amber-700">This preview does not save nominations, verify approval, create the Commission, grant IEC permissions or activate any election operation.</p></div>}
     </section>
   );
 }

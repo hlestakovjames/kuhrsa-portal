@@ -64,11 +64,6 @@ const candidates = [
     position: "Secretary General",
     status: "Eligible",
   },
-  {
-    name: "Daniel Kariuki",
-    position: "ICT Manager",
-    status: "Approved",
-  },
 ];
 
 const voters = [
@@ -87,13 +82,13 @@ const voters = [
   {
     member: "KUHRSA-ALU-0018",
     category: "Alumni",
-    eligibility: "Eligible",
+    eligibility: "Not Eligible",
     status: "Registered",
   },
   {
     member: "KUHRSA-LCT-0009",
     category: "Lecturer",
-    eligibility: "Eligible",
+    eligibility: "Not Eligible",
     status: "Registered",
   },
 ];

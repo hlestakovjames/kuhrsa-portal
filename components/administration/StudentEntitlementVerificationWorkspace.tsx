@@ -42,7 +42,7 @@ export default function StudentEntitlementVerificationWorkspace() {
     try {
       const updated = await electionsApi.updateStudentEntitlement(record.id, { status, evidenceReference: evidenceReference.trim() || undefined });
       setRecord((current) => current ? { ...current, ...updated } : current);
-      setNotice(`Student entitlement updated to ${status.replaceAll("_", " ")}. Candidate eligibility will use this verified record.`);
+      setNotice(`Student entitlement updated to ${status.replace(/_/g, " ")}. Candidate eligibility will use this verified record.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update Student entitlement.");
     } finally { setSaving(false); }
@@ -63,7 +63,7 @@ export default function StudentEntitlementVerificationWorkspace() {
       </section>
 
       {record && <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06] sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-black/40">Student record</p><h2 className="mt-1 text-xl font-black text-[#0B2633]">{record.memberNumber}</h2></div><span className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-xs font-black uppercase text-[#168DB8]">{record.studentEntitlementStatus.replaceAll("_", " ")}</span></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-black/40">Student record</p><h2 className="mt-1 text-xl font-black text-[#0B2633]">{record.memberNumber}</h2></div><span className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-xs font-black uppercase text-[#168DB8]">{record.studentEntitlementStatus.replace(/_/g, " ")}</span></div>
         <label className="mt-6 block"><span className="text-xs font-bold text-black/55">Evidence reference (academic record / official confirmation)</span><input value={evidenceReference} onChange={(event) => setEvidenceReference(event.target.value)} placeholder="Record reference or verification evidence ID" className="mt-2 w-full rounded-xl border border-black/10 px-4 py-3 text-sm outline-none focus:border-[#168DB8]" /></label>
         {record.studentEntitlementVerifiedAt && <p className="mt-2 text-xs text-black/40">Last verified: {new Date(record.studentEntitlementVerifiedAt).toLocaleString()}</p>}
         <div className="mt-5 flex flex-wrap gap-2">

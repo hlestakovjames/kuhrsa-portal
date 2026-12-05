@@ -47,10 +47,12 @@ type EventFormRecord = {
 type EventRecord = EventFormRecord & {
   venue: string;
   registrations: number;
+  attendance: number;
 };
 
 type ActivityRecord = EventFormRecord & {
   participants: number;
+  attendance: number;
 };
 
 type VenueRecord = { id: string; name: string; capacity: number; location: string; status: string };
@@ -274,7 +276,7 @@ function DashboardView() {
         <StatCard label="Events" value={String(events.length)} />
         <StatCard label="Activities" value={String(activities.length)} />
         <StatCard label="Registrations" value={String(events.reduce((total, item) => total + item.registrations, 0) + activities.reduce((total, item) => total + item.participants, 0))} />
-        <StatCard label="Attendance Rate" value="Not available" />
+        <StatCard label="Attendance Rate" value={(() => { const registered = events.reduce((sum, item) => sum + item.registrations, 0) + activities.reduce((sum, item) => sum + item.participants, 0); const attended = events.reduce((sum, item) => sum + item.attendance, 0) + activities.reduce((sum, item) => sum + item.attendance, 0); return registered ? `${Math.round((attended / registered) * 100)}%` : "Not available"; })()} />
       </section>
 
       <EventsTable />
@@ -874,6 +876,7 @@ export default function AdministrationEventsActivitiesWorkspace({
           date: formatDate(item.startsAt),
           venue: item.venue?.name ?? "Venue not assigned",
           registrations: item._count?.registrations ?? 0,
+          attendance: item._count?.attendances ?? 0,
           status: statusLabel(item.status),
         })));
         setActivities((Array.isArray(activityRows) ? activityRows : []).map((item: any) => ({
@@ -892,6 +895,7 @@ export default function AdministrationEventsActivitiesWorkspace({
           capacity: item.capacity ?? null,
           date: formatDate(item.startsAt),
           participants: item._count?.registrations ?? 0,
+          attendance: item._count?.attendances ?? 0,
           status: statusLabel(item.status),
         })));
         setVenues((Array.isArray(venueRows) ? venueRows : []).map((item: any) => ({

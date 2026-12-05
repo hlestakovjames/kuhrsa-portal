@@ -283,13 +283,15 @@ function HealthView() {
     return () => controller.abort();
   }, []);
 
-  const checkedAt = data?.timestamp
-    ? new Intl.DateTimeFormat("en-KE", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Africa/Nairobi",
-      }).format(new Date(data.timestamp))
-    : null;
+  const checkedDate = data?.timestamp ? new Date(data.timestamp) : null;
+  const checkedAt =
+    checkedDate && Number.isFinite(checkedDate.getTime())
+      ? new Intl.DateTimeFormat("en-KE", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "Africa/Nairobi",
+        }).format(checkedDate)
+      : null;
 
   return (
     <div className="space-y-6">

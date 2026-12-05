@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import AdministrationSecretariatDraftWorkspace from "@/components/administration/AdministrationSecretariatDraftWorkspace";
 import {
   createCorrespondence,
   getCorrespondence,

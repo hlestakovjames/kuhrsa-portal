@@ -26,11 +26,11 @@ export type ElectionCycle = {
   id: string; code: string; title: string; status: string;
   commission?: ElectoralCommission | null;
 };
-export type ElectoralCommission = {
+export type ElectoralCommissioner = { id: string; fullName: string; memberId?: string | null; status: string; office?: string | null };\nexport type ElectoralCommission = {
   id: string; electionCycleId: string; status: string;
   invitationReference?: string | null; invitationDate?: string | null;
   gaApprovalReference?: string | null; gaApprovalDate?: string | null;
-  commissioners: Array<{ id: string; fullName: string; memberId?: string | null; status: string; office?: string | null }>;
+  commissioners: ElectoralCommissioner[];
 };
 
 export const electionsApi = {

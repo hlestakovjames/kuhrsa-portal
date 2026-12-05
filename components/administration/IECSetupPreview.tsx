@@ -11,6 +11,10 @@ export default function IECSetupPreview() {
   const [commissionerMemberNumbers, setCommissionerMemberNumbers] = useState(Array.from({ length: 7 }, () => ""));
   const [meetingReference, setMeetingReference] = useState("");
   const [approvalDate, setApprovalDate] = useState("");
+  const [nominationsOpenAt, setNominationsOpenAt] = useState("");
+  const [nominationsCloseAt, setNominationsCloseAt] = useState("");
+  const [universityApprovalReference, setUniversityApprovalReference] = useState("");
+  const [universityApprovalAt, setUniversityApprovalAt] = useState("");
   const [approvalConfirmed, setApprovalConfirmed] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -57,6 +61,22 @@ export default function IECSetupPreview() {
     } finally { setSaving(false); }
   }
 
+
+
+  async function openNominations() {
+    if (!cycleId || !nominationsOpenAt || !nominationsCloseAt || !universityApprovalReference.trim() || !universityApprovalAt) return;
+    setSaving(true); setApiError(""); setApiMessage("");
+    try {
+      const updated = await electionsApi.openNominations(cycleId, {
+        nominationsOpenAt, nominationsCloseAt,
+        universityApprovalReference: universityApprovalReference.trim(),
+        universityApprovalAt,
+      });
+      setApiMessage(`Nominations opened in the system. Current cycle status: ${updated.status}. Member applications are accepted only within the configured time window.`);
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Unable to open nominations.");
+    } finally { setSaving(false); }
+  }
 
   async function recordInternalOffice(office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY") {
     if (!commissionId || !officeSelections[office]) return;
@@ -154,6 +174,17 @@ export default function IECSetupPreview() {
       {apiError && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{apiError}</p>}
       {apiMessage && <div className="mt-4 rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-4 text-sm text-[#0B2633]">{apiMessage}<p className="mt-1 text-xs text-black/50">Commission ID: {commissionId}</p></div>}
       {commissionId && <p className="mt-3 text-xs text-black/45">Current IEC status: {commissionStatus ?? "Unknown"}. GA approval must be recorded by a separately authorized General Assembly actor, not by the setup creator or a Super Administrator acting only in that capacity.</p>}
+      {commissionId && commissionStatus === "ACTIVE" && <div className="mt-7 rounded-2xl border border-[#168DB8]/20 bg-[#F8FBFC] p-5">
+        <h3 className="text-sm font-black text-[#0B2633]">Open nominations</h3>
+        <p className="mt-1 text-xs leading-5 text-black/45">This action is restricted to an approved Commissioner and requires recorded University approval for the election period.</p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <label className="block"><span className="text-xs font-bold text-black/55">Nominations open</span><input type="datetime-local" value={nominationsOpenAt} onChange={(event) => setNominationsOpenAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
+          <label className="block"><span className="text-xs font-bold text-black/55">Nominations close</span><input type="datetime-local" value={nominationsCloseAt} onChange={(event) => setNominationsCloseAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
+          <label className="block"><span className="text-xs font-bold text-black/55">University approval reference</span><input value={universityApprovalReference} onChange={(event) => setUniversityApprovalReference(event.target.value)} placeholder="University approval / letter reference" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
+          <label className="block"><span className="text-xs font-bold text-black/55">University approval date</span><input type="date" value={universityApprovalAt} onChange={(event) => setUniversityApprovalAt(event.target.value)} className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm" /></label>
+        </div>
+        <button type="button" disabled={saving || !nominationsOpenAt || !nominationsCloseAt || !universityApprovalReference.trim() || !universityApprovalAt} onClick={openNominations} className="mt-4 rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">{saving ? "Opening nominations…" : "Open nominations"}</button>
+      </div>}
       {commissionId && commissionStatus === "AWAITING_GA_APPROVAL" && <button type="button" disabled={saving || !meetingReference.trim() || !approvalDate || !approvalConfirmed} onClick={recordApproval} className="mt-4 rounded-xl border border-[#168DB8] px-5 py-3 text-sm font-bold text-[#0B2633] disabled:opacity-40">{saving ? "Recording approval…" : "Record General Assembly approval"}</button>}
       {preview && <div className="mt-5 rounded-2xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-5"><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Local preview · official status is shown above</p><p className="mt-2 text-sm font-black text-[#0B2633]">Cycle {cycle} · Seven proposed Commissioners</p><p className="mt-1 text-xs text-black/55">Executive Board invitation: {invitationReference} · {invitationDate}</p><p className="mt-1 text-xs text-black/55">GA approval: {meetingReference} · {approvalDate}</p><ol className="mt-3 grid gap-2 sm:grid-cols-2">{commissioners.map((name,index)=><li key={index} className="text-sm text-black/65">{index+1}. {name}</li>)}</ol><p className="mt-3 text-xs text-black/55">Internal leadership: {["CHAIRPERSON", "VICE_CHAIRPERSON", "SECRETARY"].map((office) => commissionerRecords.find((item) => item.office === office)?.fullName ?? "Not yet elected").join(" · ")}</p><p className="mt-3 text-xs font-bold text-amber-700">This local preview is illustrative. Use the saved status and Commissioner actions above for official workflow records.</p></div>}
     </section>

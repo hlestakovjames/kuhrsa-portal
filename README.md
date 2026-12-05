@@ -84,3 +84,8 @@ The publication workflow includes an explicit review checkpoint: an administrato
 The same backend domain supports both `EVENT` and `ACTIVITY` records. The public website keeps them in separate Events and Activities sections. Member QR passes are short-lived; scanning supports camera-based detection where available and manual credential entry as a fallback. Event documents remain private and use authorized, short-lived storage URLs.
 
 Implementation is tracked in the draft [portal PR #16](https://github.com/hlestakovjames/kuhrsa-portal/pull/16), with the companion [backend PR #19](https://github.com/hlestakovjames/kuhrsa-backend/pull/19). Current CI checks pass. Project-owner end-to-end testing remains outstanding; these changes are not merged or deployed.
+
+
+### Event document security status
+
+The Events & Activities backend currently fails closed for document upload and download operations because malware scanning and quarantine are not yet integrated. The portal must not present document upload/download as production-ready; the backend returns HTTP 503 for those operations until an approved scanner and quarantine lifecycle is available. Document visibility is separated into INTERNAL, PARTICIPANTS and PUBLIC scopes, with member access requiring an active event registration and public listing limited to explicitly PUBLIC documents for published/completed events.

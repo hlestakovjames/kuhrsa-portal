@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { electionsApi } from "@/lib/elections-api";
+import { formatInstitutionalDate } from "@/lib/institutional-time";
 
 type Cycle = { id: string; title: string; status: string; commission?: { status: string } | null };
 type Application = {
@@ -79,7 +80,7 @@ export default function IECCandidateReviewWorkspace() {
         {applications.map((application) => (
           <article key={application.id} className="rounded-2xl bg-white p-5 shadow-[0_8px_30px_rgba(11,38,51,0.04)] ring-1 ring-black/[0.06]">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">{application.position.name}</p><h2 className="mt-1 text-lg font-black text-[#0B2633]">{application.member.memberNumber}</h2><p className="mt-1 text-xs text-black/45">Applicant category: {application.member.category} · Status: {application.status.replace(/_/g, " ")}</p>{application.runningMate && <p className="mt-1 text-xs text-black/55">Joint-ticket running mate: {application.runningMate.memberNumber}</p>}{application.eligibilityPolicyVersion && <p className="mt-2 text-[11px] text-emerald-700">Candidate eligibility checked under {application.eligibilityPolicyVersion}{application.eligibilityEvaluatedAt ? ` · ${new Date(application.eligibilityEvaluatedAt).toLocaleString()}` : ""}</p>}{application.runningMateEligibilityPolicyVersion && <p className="mt-1 text-[11px] text-emerald-700">Running-mate eligibility checked under {application.runningMateEligibilityPolicyVersion}{application.runningMateEligibilityEvaluatedAt ? ` · ${new Date(application.runningMateEligibilityEvaluatedAt).toLocaleString()}` : ""}</p>}</div>
+              <div><p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">{application.position.name}</p><h2 className="mt-1 text-lg font-black text-[#0B2633]">{application.member.memberNumber}</h2><p className="mt-1 text-xs text-black/45">Applicant category: {application.member.category} · Status: {application.status.replace(/_/g, " ")}</p>{application.runningMate && <p className="mt-1 text-xs text-black/55">Joint-ticket running mate: {application.runningMate.memberNumber}</p>}{application.eligibilityPolicyVersion && <p className="mt-2 text-[11px] text-emerald-700">Candidate eligibility checked under {application.eligibilityPolicyVersion}{application.eligibilityEvaluatedAt ? ` · ${formatInstitutionalDate(application.eligibilityEvaluatedAt)}` : ""}</p>}{application.runningMateEligibilityPolicyVersion && <p className="mt-1 text-[11px] text-emerald-700">Running-mate eligibility checked under {application.runningMateEligibilityPolicyVersion}{application.runningMateEligibilityEvaluatedAt ? ` · ${formatInstitutionalDate(application.runningMateEligibilityEvaluatedAt)}` : ""}</p>}</div>
               <span className="rounded-full bg-[#168DB8]/10 px-3 py-1.5 text-[10px] font-black uppercase text-[#168DB8]">{application.status.replace(/_/g, " ")}</span>
             </div>
             {application.statement && <p className="mt-4 whitespace-pre-wrap rounded-xl bg-[#F8FBFC] p-4 text-sm leading-6 text-black/60">{application.statement}</p>}

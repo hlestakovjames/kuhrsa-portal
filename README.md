@@ -74,3 +74,13 @@ The API contract and permission requirements are maintained in the central docum
 ## Deployment
 
 Follow the current project-owner deployment process and controlled operations documentation. Do not deploy or change production configuration without explicit approval.
+
+## Events & Activities workspace
+
+The Events & Activities administration workspace connects to the backend Events API for event and activity lifecycle management, participant registration and cancellation, attendance, venue management, operational tasks and logistics, private event documents, certificates and event reporting.
+
+The publication workflow includes an explicit review checkpoint: an administrator saves a draft, reviews its public-facing title, summary, category, dates, venue, cover and featured placement, then either returns to edit or confirms publication. A draft is not publicly visible until the backend confirms publication. This checkpoint is an authenticated administration preview, not a separate live public preview URL.
+
+The same backend domain supports both `EVENT` and `ACTIVITY` records. The public website keeps them in separate Events and Activities sections. Member QR passes are short-lived; scanning supports camera-based detection where available and manual credential entry as a fallback. Event documents remain private and use authorized, short-lived storage URLs.
+
+Implementation is tracked in the draft [portal PR #16](https://github.com/hlestakovjames/kuhrsa-portal/pull/16), with the companion [backend PR #19](https://github.com/hlestakovjames/kuhrsa-backend/pull/19). Current CI checks pass. Project-owner end-to-end testing remains outstanding; these changes are not merged or deployed.

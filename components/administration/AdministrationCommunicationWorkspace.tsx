@@ -338,6 +338,8 @@ function SupportView() {
     </div>
   );
 }
+
+function MembersView() {
   return (
     <div className="space-y-6">
       <Header
@@ -620,6 +622,9 @@ export default function AdministrationCommunicationWorkspace({
 
     case "messages":
       return <MessagesView />;
+
+    case "support":
+      return <SupportView />;
 
     case "members":
       return <MembersView />;

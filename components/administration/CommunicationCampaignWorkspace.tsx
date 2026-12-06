@@ -10,11 +10,18 @@ type Template = {
 };
 type Campaign = {
   id: string; title: string; templateVersion: number; subjectSnapshot: string; bodySnapshot: string;
-  status: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED";
+  status: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "DISPATCHING" | "PAUSED" | "PARTIALLY_FAILED" | "COMPLETED" | "REJECTED" | "CANCELLED";
   audience: { memberStatus?: string; categories?: string[] }; reviewNote?: string | null;
   createdAt: string; updatedAt: string; template?: { id: string; name: string; key: string } | null;
   createdBy?: { id: string; firstName?: string | null; lastName?: string | null; email: string };
   reviewedBy?: { id: string; firstName?: string | null; lastName?: string | null; email: string } | null;
+};
+type DeliverySummary = {
+  campaign: { id: string; title: string; status: Campaign["status"]; dispatchStartedAt?: string | null; dispatchCompletedAt?: string | null; pausedAt?: string | null; cancelledAt?: string | null };
+  totals: Record<"PENDING" | "SENDING" | "SENT" | "FAILED" | "CANCELLED", number>;
+  totalRecipients: number;
+  pagination: { page: number; limit: number; totalPages: number };
+  recipients: { id: string; name: string; memberNumber: string; category: string | null; email: string; status: string; attempts: number; sentAt?: string | null; failedAt?: string | null; errorMessage?: string | null; providerMessageId?: string | null }[];
 };
 type Preview = { eligibleRecipients: number; subjectPreview: string; bodyPreview: string; dispatchEnabled: false; note: string; recipients: { id: string; firstName: string; lastName: string; memberNumber: string; category: string; email: string | null }[]; pagination: { page: number; limit: number; totalPages: number }; renderedFor: { id: string; name: string } | null };
 const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
@@ -132,7 +139,7 @@ function CampaignsWorkspace() {
   const [templateId, setTemplateId] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [newCategories, setNewCategories] = useState<string[]>([]);
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);\n  const [delivery, setDelivery] = useState<DeliverySummary | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -191,6 +198,27 @@ function CampaignsWorkspace() {
     } catch (e) { setError(e instanceof Error ? e.message : "Campaign action failed."); }
     finally { setBusy(false); }
   };
+  const deliveryAction = async (path: string, confirmation?: string) => {
+    if (!selected) return;
+    if (confirmation && !window.confirm(confirmation)) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await api<DeliverySummary>(`/communication/campaigns/${selected.id}/${path}`, "POST");
+      setDelivery(result);
+      setSelected((current) => current ? { ...current, status: result.campaign.status } : current);
+      const messages: Record<string, string> = {
+        dispatch: "Campaign dispatch started. The first batch has been processed.",
+        process: "Next delivery batch processed.",
+        pause: "Campaign paused. Any email request already in progress may finish.",
+        resume: "Campaign resumed and the next batch was processed.",
+        cancel: "Campaign cancelled. Pending recipients were cancelled; already sent messages cannot be recalled.",
+        "retry-failed": "Failed recipients were queued for a controlled retry and the next batch was processed.",
+      };
+      setNotice(messages[path] ?? "Campaign delivery updated.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to update campaign delivery."); }
+    finally { setBusy(false); }
+  };
   const toggleCategory = (category: string) => setSelectedCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category]);
   const toggleNewCategory = (category: string) => setNewCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category]);
 
@@ -219,7 +247,18 @@ function CampaignsWorkspace() {
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-black text-[#0B2633]">{selected.title}</h3><p className="mt-1 text-xs text-black/45">{selected.template?.name ?? "Template"} · template version {selected.templateVersion}</p></div><span className="rounded-full bg-black/[0.05] px-3 py-1.5 text-[10px] font-black">{selected.status.replaceAll("_", " ")}</span></div>
           {(selected.status === "DRAFT" || selected.status === "REJECTED") && <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4"><label className="block space-y-1"><span className="text-xs font-bold text-black/55">Campaign title</span><input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} /></label><div><p className="mb-2 text-xs font-bold text-black/55">Audience categories</p><div className="flex flex-wrap gap-3">{categories.map((category) => <label key={category} className="flex items-center gap-2 text-xs text-black/65"><input type="checkbox" checked={selectedCategories.includes(category)} onChange={() => toggleCategory(category)} />{category}</label>)}</div></div><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void saveDraft()} className={secondaryClass}>Save changes</button><button type="button" disabled={busy} onClick={() => void previewCampaign()} className={secondaryClass}>Preview audience & content</button><button type="button" disabled={busy} onClick={() => void action("submit")} className={primaryClass}>Submit for approval</button></div></div>}
           {selected.status === "PENDING_APPROVAL" && <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4"><p className="text-xs text-black/55">Independent review required. The campaign author cannot approve or reject their own submission.</p><label className="block space-y-1"><span className="text-xs font-bold text-black/55">Review note (required for rejection)</span><textarea rows={2} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} className={inputClass} /></label><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void action("approve")} className={primaryClass}>Approve campaign</button><button type="button" disabled={busy || reviewNote.trim().length < 5} onClick={() => void action("reject", { note: reviewNote })} className={secondaryClass}>Reject for revision</button><button type="button" disabled={busy} onClick={() => void previewCampaign()} className={secondaryClass}>Preview</button></div></div>}
-          {selected.status === "APPROVED" && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Approved by an independent reviewer. No messages have been sent; dispatch is not enabled in this release.</div>}
+          {selected.status === "APPROVED" && <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><p>Approved by an independent reviewer. Approval alone does not send messages.</p><button type="button" disabled={busy} onClick={() => void deliveryAction("dispatch", `Start email dispatch for “${selected.title}”? This will send to the currently eligible recipients shown by the system.`)} className={primaryClass}>Start email dispatch</button><p className="text-xs text-emerald-800">Dispatch is explicit and processes recipients in batches of 25. SMS is not included.</p></div>}
+          {selected.status === "DISPATCHING" && <div className="flex flex-wrap gap-2 rounded-2xl bg-[#F7FAFB] p-4"><button type="button" disabled={busy} onClick={() => void deliveryAction("process")} className={primaryClass}>Process next batch (up to 25)</button><button type="button" disabled={busy} onClick={() => void deliveryAction("pause")} className={secondaryClass}>Pause dispatch</button><button type="button" disabled={busy} onClick={() => void deliveryAction("cancel", "Cancel this campaign? Pending emails will be cancelled. Messages already sent cannot be recalled.")} className={secondaryClass}>Cancel campaign</button></div>}
+          {selected.status === "PAUSED" && <div className="flex flex-wrap gap-2 rounded-2xl bg-amber-50 p-4"><p className="w-full text-xs text-amber-800">Dispatch is paused. In-flight email requests may have completed.</p><button type="button" disabled={busy} onClick={() => void deliveryAction("resume")} className={primaryClass}>Resume dispatch</button><button type="button" disabled={busy} onClick={() => void deliveryAction("cancel", "Cancel this campaign? Pending emails will be cancelled. Messages already sent cannot be recalled.")} className={secondaryClass}>Cancel campaign</button></div>}
+          {selected.status === "PARTIALLY_FAILED" && <div className="flex flex-wrap gap-2 rounded-2xl bg-amber-50 p-4"><p className="w-full text-xs text-amber-800">Some recipients failed. Review the delivery report before retrying.</p><button type="button" disabled={busy} onClick={() => void deliveryAction("retry-failed", "Retry failed recipients? Successful deliveries will not be resent.")} className={primaryClass}>Retry failed recipients</button><button type="button" disabled={busy} onClick={() => void deliveryAction("cancel", "Cancel this campaign? Messages already sent cannot be recalled.")} className={secondaryClass}>Close campaign</button></div>}
+          {selected.status === "COMPLETED" && <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">Dispatch processing is complete. Review the recipient-level results below. “Sent” means accepted by the email provider, not confirmed inbox delivery.</p>}
+          {selected.status === "CANCELLED" && <p className="rounded-2xl bg-black/[0.04] p-4 text-sm text-black/60">Campaign cancelled. Messages already sent cannot be recalled.</p>}
+          {delivery && <div className="space-y-4 rounded-2xl border border-black/[0.06] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-black text-[#0B2633]">Delivery report</h4><span className="text-xs text-black/45">{delivery.totalRecipients.toLocaleString()} recipients</span></div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{([["SENT","Sent"],["PENDING","Pending"],["SENDING","In progress"],["FAILED","Failed"],["CANCELLED","Cancelled"]] as const).map(([key,label]) => <div key={key} className="rounded-xl bg-[#F7FAFB] p-3"><p className="text-[10px] font-bold uppercase text-black/40">{label}</p><p className="mt-1 text-xl font-black text-[#0B2633]">{delivery.totals[key] ?? 0}</p></div>)}</div>
+            <div className="overflow-x-auto rounded-xl border border-black/[0.06]"><table className="w-full min-w-[650px] text-left text-xs"><thead className="bg-[#F7FAFB] text-[10px] uppercase text-black/45"><tr><th className="px-3 py-2">Member</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Attempts</th><th className="px-3 py-2">Details</th></tr></thead><tbody className="divide-y divide-black/[0.05]">{delivery.recipients.map((recipient) => <tr key={recipient.id}><td className="px-3 py-2.5"><p className="font-semibold text-[#0B2633]">{recipient.name}</p><p className="text-[10px] text-black/40">{recipient.memberNumber} · {recipient.category ?? "—"}</p></td><td className="px-3 py-2.5 text-black/60">{recipient.email}</td><td className="px-3 py-2.5 font-bold">{recipient.status.replaceAll("_"," ")}</td><td className="px-3 py-2.5">{recipient.attempts}</td><td className="max-w-[220px] truncate px-3 py-2.5 text-black/50" title={recipient.errorMessage ?? recipient.providerMessageId ?? ""}>{recipient.errorMessage ?? (recipient.sentAt ? `Sent ${new Date(recipient.sentAt).toLocaleString()}` : recipient.providerMessageId ?? "—")}</td></tr>)}</tbody></table></div>
+            <div className="flex items-center justify-between"><button type="button" disabled={busy || delivery.pagination.page <= 1} onClick={() => void loadDelivery(selected.id, delivery.pagination.page - 1)} className={secondaryClass}>Previous</button><span className="text-[10px] text-black/40">Page {delivery.pagination.page} of {Math.max(1, delivery.pagination.totalPages)}</span><button type="button" disabled={busy || delivery.pagination.page >= delivery.pagination.totalPages} onClick={() => void loadDelivery(selected.id, delivery.pagination.page + 1)} className={secondaryClass}>Next</button></div>
+          </div>}
           {selected.status === "REJECTED" && selected.reviewNote && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Reviewer feedback: {selected.reviewNote}</p>}
           {preview && <div className="space-y-4 rounded-2xl border border-[#168DB8]/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-black text-[#0B2633]">Live recipient preview</h4><span className="text-sm font-black text-[#168DB8]">{preview.eligibleRecipients.toLocaleString()} eligible recipients</span></div>
@@ -234,7 +273,7 @@ function CampaignsWorkspace() {
         </>}
       </section>
     </div>
-    <p className="text-xs text-black/40">This workflow prepares and approves campaign content only. Recipient preview is limited to authorized, organization-scoped staff and does not send email or dispatch SMS.</p>
+    <p className="text-xs text-black/40">Campaign delivery uses explicit administrator dispatch, organization-scoped recipient snapshots and batch processing. SMS is not part of campaign dispatch.</p>
   </div>;
 }
 

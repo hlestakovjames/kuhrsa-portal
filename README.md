@@ -89,3 +89,10 @@ Implementation is tracked in the draft [portal PR #16](https://github.com/hlesta
 ### Event document security status
 
 Event documents use the companion backend's private quarantine-and-scan workflow. New uploads are quarantined in private R2 storage and are not registered or exposed until the ClamAV scanning service returns a clean verdict. Download URL issuance also scans the stored object before returning a short-lived URL, including for legacy records. If the scanner is not configured, unavailable or returns an inconclusive verdict, the backend fails closed with an error. Deploy the scanner container from `kuhrsa-backend/scanner/` and configure `EVENT_DOCUMENT_SCANNER_URL` and `EVENT_DOCUMENT_SCANNER_API_KEY` on the backend before enabling document handling in production. Document visibility remains separated into INTERNAL, PARTICIPANTS and PUBLIC scopes, with member access requiring an active event registration and public listing limited to explicitly PUBLIC documents for published/completed events.
+
+
+## Member notifications
+
+The member Communication workspace consumes the authenticated backend notification inbox. It displays each notification's subject, type, plain-text message and timestamp, with unread counts, individual mark-as-read and mark-all-as-read controls. The backend remains authoritative for ownership and organization scoping.
+
+For the implemented member-notification paths, the backend persists the portal notification and separately sends an email counterpart through the central Resend integration when the member has an email address. Email delivery is handled by the backend, not by the browser; a provider failure must not hide or remove the portal notification. This is not a blanket promise that every future portal message is emailed—each domain workflow must use the central notification service and explicitly request the appropriate delivery channels.

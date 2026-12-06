@@ -1,0 +1,230 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { getToken } from "@/lib/auth";
+
+type TemplateVersion = { id: string; version: number; subject: string; bodyText: string; createdAt: string };
+type Template = {
+  id: string; key: string; name: string; description?: string | null; currentVersion: number;
+  status: "ACTIVE" | "ARCHIVED"; versions: TemplateVersion[]; _count?: { campaigns: number; versions: number };
+};
+type Campaign = {
+  id: string; title: string; templateVersion: number; subjectSnapshot: string; bodySnapshot: string;
+  status: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED";
+  audience: { memberStatus?: string; categories?: string[] }; reviewNote?: string | null;
+  createdAt: string; updatedAt: string; template?: { id: string; name: string; key: string } | null;
+  createdBy?: { id: string; firstName?: string | null; lastName?: string | null; email: string };
+  reviewedBy?: { id: string; firstName?: string | null; lastName?: string | null; email: string } | null;
+};
+type Preview = { eligibleRecipients: number; subjectPreview: string; bodyPreview: string; dispatchEnabled: false; note: string };
+const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
+const categories = ["STUDENT", "ALUMNI", "LECTURER"] as const;
+
+async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const token = getToken();
+  if (!token) throw new Error("Your session has expired. Please sign in again.");
+  const response = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    cache: "no-store",
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = Array.isArray(payload?.message) ? payload.message.join(", ") : payload?.message;
+    throw new Error(typeof message === "string" ? message : `Communication request failed (HTTP ${response.status}).`);
+  }
+  return payload as T;
+}
+const inputClass = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]";
+const primaryClass = "rounded-xl bg-[#168DB8] px-4 py-2.5 text-xs font-black text-white disabled:opacity-50";
+const secondaryClass = "rounded-xl border border-black/10 px-4 py-2.5 text-xs font-black text-[#0B2633] disabled:opacity-50";
+function dateLabel(value: string) { return new Date(value).toLocaleDateString("en-KE", { day: "2-digit", month: "short", year: "numeric" }); }
+function SectionHeading({ title, description }: { title: string; description: string }) {
+  return <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"><h2 className="text-xl font-black text-[#0B2633]">{title}</h2><p className="mt-2 text-sm leading-6 text-black/50">{description}</p></section>;
+}
+
+function TemplatesWorkspace() {
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [selected, setSelected] = useState<Template | null>(null);
+  const [name, setName] = useState("");
+  const [key, setKey] = useState("");
+  const [description, setDescription] = useState("");
+  const [subject, setSubject] = useState("");
+  const [bodyText, setBodyText] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const data = await api<Template[]>("/communication/templates");
+      setTemplates(data);
+      if (selected) setSelected(data.find((item) => item.id === selected.id) ?? null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load templates."); }
+    finally { setLoading(false); }
+  }, [selected?.id]);
+  useEffect(() => { void load(); }, [load]);
+
+  const reset = () => { setSelected(null); setEditing(false); setName(""); setKey(""); setDescription(""); setSubject(""); setBodyText(""); };
+  const choose = (item: Template) => {
+    setSelected(item); setEditing(true); setName(item.name); setKey(item.key); setDescription(item.description ?? "");
+    setSubject(item.versions[0]?.subject ?? ""); setBodyText(item.versions[0]?.bodyText ?? ""); setNotice("");
+  };
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      if (selected) {
+        await api(`/communication/templates/${selected.id}`, "PATCH", { name, description, subject, bodyText });
+        setNotice("Template updated. A new content version was saved.");
+      } else {
+        await api("/communication/templates", "POST", { key: key.trim().toLowerCase(), name, description, subject, bodyText });
+        setNotice("Template created.");
+      }
+      reset(); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to save template."); }
+    finally { setBusy(false); }
+  };
+  const archive = async (item: Template) => {
+    if (!window.confirm(`Archive “${item.name}”? Existing campaign drafts keep their saved content snapshot.`)) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await api(`/communication/templates/${item.id}/archive`, "POST"); setNotice("Template archived."); reset(); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Unable to archive template."); }
+    finally { setBusy(false); }
+  };
+
+  return <div className="space-y-5">
+    <SectionHeading title="Communication Templates" description="Create reusable email content with immutable content versions. Existing campaigns retain the exact template version they were created from." />
+    {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{error}</p>}
+    {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
+      <section className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white">
+        <div className="border-b border-black/[0.06] p-5"><h3 className="font-black text-[#0B2633]">Saved templates</h3><p className="mt-1 text-xs text-black/40">Organization-scoped reusable content</p></div>
+        {loading ? <p className="p-5 text-sm text-black/45">Loading templates…</p> : templates.length === 0 ? <p className="p-5 text-sm text-black/45">No templates created yet.</p> :
+          <div className="divide-y divide-black/[0.05]">{templates.map((item) => <button key={item.id} type="button" onClick={() => choose(item)} className={`block w-full p-5 text-left transition hover:bg-[#F7FAFB] ${selected?.id === item.id ? "bg-[#F1F8FA]" : ""}`}>
+            <div className="flex items-start justify-between gap-3"><div><p className="font-bold text-[#0B2633]">{item.name}</p><p className="mt-1 text-[10px] text-black/40">{item.key} · v{item.currentVersion} · {item._count?.campaigns ?? 0} campaigns</p></div><span className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[10px] font-black">{item.status}</span></div>
+          </button>)}</div>}
+      </section>
+      <form onSubmit={save} className="space-y-4 rounded-3xl border border-black/[0.06] bg-white p-5">
+        <div className="flex items-center justify-between gap-2"><h3 className="font-black text-[#0B2633]">{selected ? "Edit template" : "Create template"}</h3>{selected && <button type="button" onClick={reset} className="text-xs font-bold text-[#168DB8]">New template</button>}</div>
+        {!selected && <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Template key</span><input required value={key} onChange={(e) => setKey(e.target.value)} placeholder="member-announcement" className={inputClass} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>}
+        <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Name</span><input required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></label>
+        <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Description</span><input value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} /></label>
+        <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Email subject</span><input required value={subject} onChange={(e) => setSubject(e.target.value)} className={inputClass} /></label>
+        <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Plain-text message</span><textarea required rows={7} value={bodyText} onChange={(e) => setBodyText(e.target.value)} className={inputClass} placeholder={"Hello {{firstName}},\n\nYour message here…"} /></label>
+        <p className="text-[11px] leading-5 text-black/45">Supported placeholders: <code>{"{{firstName}}"}</code>, <code>{"{{lastName}}"}</code>, <code>{"{{memberNumber}}"}</code>, <code>{"{{category}}"}</code>. Content is plain text and safely escaped for email rendering.</p>
+        <div className="flex flex-wrap gap-2"><button disabled={busy} className={primaryClass}>{busy ? "Saving…" : selected ? "Save new version" : "Create template"}</button>{selected && selected.status === "ACTIVE" && <button type="button" disabled={busy} onClick={() => void archive(selected)} className={secondaryClass}>Archive</button>}</div>
+        {selected && <p className="text-[10px] text-black/40">Version history: {selected.versions.map((version) => `v${version.version}`).join(" · ")}</p>}
+      </form>
+    </div>
+  </div>;
+}
+
+function CampaignsWorkspace() {
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [selected, setSelected] = useState<Campaign | null>(null);
+  const [title, setTitle] = useState("");
+  const [templateId, setTemplateId] = useState("");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [reviewNote, setReviewNote] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const [nextTemplates, nextCampaigns] = await Promise.all([
+        api<Template[]>("/communication/templates"), api<Campaign[]>("/communication/campaigns"),
+      ]);
+      setTemplates(nextTemplates.filter((item) => item.status === "ACTIVE"));
+      setCampaigns(nextCampaigns);
+      if (selected) setSelected(nextCampaigns.find((item) => item.id === selected.id) ?? null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load campaigns."); }
+    finally { setLoading(false); }
+  }, [selected?.id]);
+  useEffect(() => { void load(); }, [load]);
+
+  const choose = (item: Campaign) => {
+    setSelected(item); setTitle(item.title); setSelectedCategories(item.audience?.categories ?? []); setPreview(null); setReviewNote("");
+  };
+  const create = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const created = await api<Campaign>("/communication/campaigns", "POST", { title, templateId, categories: selectedCategories });
+      setNotice("Campaign draft saved. Nothing has been sent."); setTitle(""); setTemplateId(""); setSelectedCategories([]);
+      await load(); choose(created);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to create campaign draft."); }
+    finally { setBusy(false); }
+  };
+  const saveDraft = async () => {
+    if (!selected) return;
+    setBusy(true); setError(""); setNotice("");
+    try { const updated = await api<Campaign>(`/communication/campaigns/${selected.id}`, "PATCH", { title, categories: selectedCategories }); setSelected(updated); setNotice("Draft changes saved."); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Unable to save draft."); }
+    finally { setBusy(false); }
+  };
+  const previewCampaign = async () => {
+    if (!selected) return;
+    setBusy(true); setError("");
+    try { setPreview(await api<Preview>(`/communication/campaigns/${selected.id}/preview`)); }
+    catch (e) { setError(e instanceof Error ? e.message : "Unable to preview campaign."); }
+    finally { setBusy(false); }
+  };
+  const action = async (path: string, body?: unknown) => {
+    if (!selected) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const updated = await api<Campaign>(`/communication/campaigns/${selected.id}/${path}`, "POST", body);
+      setSelected(updated); setNotice(path === "submit" ? "Submitted for approval. No messages were sent." : path === "approve" ? "Campaign approved. Approval does not send messages." : "Campaign rejected with review feedback.");
+      setPreview(null); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Campaign action failed."); }
+    finally { setBusy(false); }
+  };
+  const toggleCategory = (category: string) => setSelectedCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category]);
+
+  return <div className="space-y-5">
+    <SectionHeading title="Communication Campaigns" description="Prepare member email announcements, preview the eligible audience, and submit drafts for independent review. Approval does not dispatch messages." />
+    {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{error}</p>}
+    {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+    <div className="grid gap-5 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
+      <div className="space-y-5">
+        <form onSubmit={create} className="space-y-4 rounded-3xl border border-black/[0.06] bg-white p-5">
+          <h3 className="font-black text-[#0B2633]">Create campaign draft</h3>
+          <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Campaign title</span><input required value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} /></label>
+          <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Template</span><select required value={templateId} onChange={(e) => setTemplateId(e.target.value)} className={inputClass}><option value="">Select a template</option>{templates.map((item) => <option key={item.id} value={item.id}>{item.name} · v{item.currentVersion}</option>)}</select></label>
+          <div><p className="mb-2 text-xs font-bold text-black/55">Audience categories</p><div className="flex flex-wrap gap-3">{categories.map((category) => <label key={category} className="flex items-center gap-2 text-xs text-black/65"><input type="checkbox" checked={selectedCategories.includes(category)} onChange={() => toggleCategory(category)} />{category}</label>)}</div><p className="mt-2 text-[10px] text-black/40">Leave all unchecked to include every active member with an email address.</p></div>
+          <button disabled={busy || templates.length === 0} className={primaryClass}>Save campaign draft</button>
+          {templates.length === 0 && <p className="text-xs text-amber-700">Create an active template before starting a campaign.</p>}
+        </form>
+        <section className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white">
+          <div className="border-b border-black/[0.06] p-5"><h3 className="font-black text-[#0B2633]">Campaign register</h3><p className="mt-1 text-xs text-black/40">Drafts and approval history</p></div>
+          {loading ? <p className="p-5 text-sm text-black/45">Loading campaigns…</p> : campaigns.length === 0 ? <p className="p-5 text-sm text-black/45">No campaign drafts yet.</p> :
+            <div className="divide-y divide-black/[0.05]">{campaigns.map((item) => <button key={item.id} onClick={() => choose(item)} className={`block w-full p-4 text-left hover:bg-[#F7FAFB] ${selected?.id === item.id ? "bg-[#F1F8FA]" : ""}`}><div className="flex items-start justify-between gap-2"><span className="text-sm font-bold text-[#0B2633]">{item.title}</span><span className="rounded-full bg-black/[0.05] px-2 py-1 text-[9px] font-black">{item.status.replaceAll("_", " ")}</span></div><p className="mt-1 text-[10px] text-black/40">{item.template?.name ?? "Template unavailable"} · v{item.templateVersion} · {dateLabel(item.updatedAt)}</p></button>)}</div>}
+        </section>
+      </div>
+      <section className="space-y-4 rounded-3xl border border-black/[0.06] bg-white p-5">
+        {!selected ? <div className="py-12 text-center"><p className="font-bold text-[#0B2633]">Select a campaign</p><p className="mt-1 text-sm text-black/45">Choose a draft or approval request to review its details.</p></div> : <>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-black text-[#0B2633]">{selected.title}</h3><p className="mt-1 text-xs text-black/45">{selected.template?.name ?? "Template"} · template version {selected.templateVersion}</p></div><span className="rounded-full bg-black/[0.05] px-3 py-1.5 text-[10px] font-black">{selected.status.replaceAll("_", " ")}</span></div>
+          {(selected.status === "DRAFT" || selected.status === "REJECTED") && <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4"><label className="block space-y-1"><span className="text-xs font-bold text-black/55">Campaign title</span><input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} /></label><div><p className="mb-2 text-xs font-bold text-black/55">Audience categories</p><div className="flex flex-wrap gap-3">{categories.map((category) => <label key={category} className="flex items-center gap-2 text-xs text-black/65"><input type="checkbox" checked={selectedCategories.includes(category)} onChange={() => toggleCategory(category)} />{category}</label>)}</div></div><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void saveDraft()} className={secondaryClass}>Save changes</button><button type="button" disabled={busy} onClick={() => void previewCampaign()} className={secondaryClass}>Preview audience & content</button><button type="button" disabled={busy} onClick={() => void action("submit")} className={primaryClass}>Submit for approval</button></div></div>}
+          {selected.status === "PENDING_APPROVAL" && <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4"><p className="text-xs text-black/55">Independent review required. The campaign author cannot approve or reject their own submission.</p><label className="block space-y-1"><span className="text-xs font-bold text-black/55">Review note (required for rejection)</span><textarea rows={2} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} className={inputClass} /></label><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void action("approve")} className={primaryClass}>Approve campaign</button><button type="button" disabled={busy || reviewNote.trim().length < 5} onClick={() => void action("reject", { note: reviewNote })} className={secondaryClass}>Reject for revision</button><button type="button" disabled={busy} onClick={() => void previewCampaign()} className={secondaryClass}>Preview</button></div></div>}
+          {selected.status === "APPROVED" && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Approved by an independent reviewer. No messages have been sent; dispatch is not enabled in this release.</div>}
+          {selected.status === "REJECTED" && selected.reviewNote && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Reviewer feedback: {selected.reviewNote}</p>}
+          {preview && <div className="space-y-3 rounded-2xl border border-[#168DB8]/20 p-4"><div className="flex items-center justify-between gap-2"><h4 className="font-black text-[#0B2633]">Campaign preview</h4><span className="text-sm font-black text-[#168DB8]">{preview.eligibleRecipients.toLocaleString()} eligible recipients</span></div><p className="text-sm font-bold text-[#0B2633]">{preview.subjectPreview}</p><p className="whitespace-pre-wrap text-sm leading-6 text-black/65">{preview.bodyPreview}</p><p className="text-[10px] text-black/40">{preview.note}</p></div>}
+          <div className="border-t border-black/[0.06] pt-4"><p className="text-[10px] font-black uppercase tracking-wider text-black/40">Saved content snapshot</p><p className="mt-2 text-sm font-bold text-[#0B2633]">{selected.subjectSnapshot}</p><p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-black/55">{selected.bodySnapshot}</p></div>
+        </>}
+      </section>
+    </div>
+    <p className="text-xs text-black/40">This workflow prepares and approves campaign content only. It does not create notification delivery records, expose member email lists, send email, or dispatch SMS.</p>
+  </div>;
+}
+
+export default function CommunicationCampaignWorkspace({ view }: { view: "templates" | "campaigns" }) {
+  return view === "templates" ? <TemplatesWorkspace /> : <CampaignsWorkspace />;
+}

@@ -21,7 +21,7 @@
 - `POST /elections/cycles/:id/voter-roll/freeze` freezes the voter roll from server-side membership facts.
 - `POST /elections/cycles/:id/ballot-method` records IEC and University method approvals.
 - `POST /elections/cycles/:id/start-campaign`, `/open-voting` and `/close-voting` enforce the approved timetable and stage transitions.
-- Matching backend implementation: `hlestakovjames/kuhrsa-backend#17`, branch `ai-02/elections-backend-workflow`.
+- Matching backend implementation: `hlestakovjames/kuhrsa-backend#17`, merged into backend `main` at `7765b572`.
 
 ## Safety
 - The backend, not the browser, evaluates every Student against the canonical membership eligibility policy at the supplied cutoff.
@@ -81,10 +81,10 @@ The current approved operational Executive Board catalogue contains seven electi
 - Appointments are for the remainder of the current Executive Board term, commencing after formal appointment and oath. Reappointment requires a fresh approval. Vacancy replacement remains a distinct process and must not reuse the initial-appointment workflow without the applicable constitutional interpretation.
 
 
-## Appointed-officer GA establishment evidence
+## Appointed-office approval and formalisation — Project Owner clarification
 
-- The GA decision screen explicitly asks whether the same resolution also establishes the appointed office. This must be confirmed only when the resolution/minutes expressly record both office establishment and approval of the nominee.
-- If the resolution approves only the nominee, the office-establishment requirement remains outstanding unless a separate GA establishment resolution is already recorded against the position.
-- The backend records office-establishment reference/date on the Position separately from the nominee approval evidence, even when both use the same GA resolution.
-- Formalisation uses the recorded position-level establishment reference; administrators cannot satisfy this requirement by entering an unrelated free-text reference.
-- The proposed start date captured during recommendation is not the effective appointment date. The backend sets the assignment's effective start to the recorded oath-completion timestamp and rejects an oath after the current Board term ends.
+- The four Legal Representative offices and ICT Manager are confirmed operational KUHRSA positions. Their operational status does not depend on being expressly enumerated in the Constitution.
+- The General Assembly approves or rejects each nominee by recorded resolution. No separate GA office-establishment resolution is required for these five already-confirmed operational offices.
+- The Executive Board recruits and recommends; the General Assembly approves the nominee; an authorised Administrator then formally appoints and assigns only the GA-approved individual.
+- The appointee must accept and complete the required oath/declaration before exercising office powers. Assignment activation remains a separate authorised step.
+- The proposed recommendation start date is provisional. The effective appointment start is determined by the recorded oath-completion event, within the current Board term.

@@ -117,3 +117,8 @@ The Elections area reuses the existing authenticated portal, election-cycle API 
 The lifecycle guide is explanatory frontend content; it does not create backend authorisation records, grant permissions or transition election states. The current portal still requires a consolidated official election-authorisation workflow and a member-facing electronic ballot interface. Remote electronic voting and remotely supervised assistance are intended design directions, not active voting functionality. Electronic voting must remain disabled until ballot secrecy, identity/ballot separation, exactly-once voting, replay/concurrency protection, auditability and independent security verification are complete.
 
 Existing backend API behavior is preserved. Do not replace API-backed election records with fixtures or treat a visible control as proof of an operational backend workflow.
+
+
+### Member voting access preview
+
+The Member Elections > Voting view now presents the two intended remote access experiences: independent remote voting and optional remotely supervised assistance from the member's own location. It loads the member's current eligibility through the existing Elections API client, while clearly stating that no ballot is open and no vote is collected or stored by this interface. Both access methods remain unavailable until the backend ballot service, remote-assistance safeguards and independent security acceptance are complete.

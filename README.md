@@ -81,3 +81,8 @@ Follow the current project-owner deployment process and controlled operations do
 The member portal's Communication workspace displays the authenticated member's in-app notifications, message content, timestamps and unread state. Members can mark an individual notification or all notifications as read. Notification content is loaded from the central backend Notifications API; the portal does not integrate directly with email providers.
 
 The login page recognizes the existing `/login?mode=activate` deep link and opens the established membership activation interface. Normal `/login` navigation remains unchanged.
+
+
+### Member messages
+
+The member Messages view now uses the backend conversation API instead of the former synthetic message list. Members can start a conversation, read its history and reply while it remains open. The Administration Communication > Messages workspace uses the organization-scoped staff inbox to review conversations, reply and close/reopen threads. Staff replies flow through the central notification service for the member's in-app and email notification. These features require the backend messaging migration to be applied before deployment; source changes alone do not make the production feature active.

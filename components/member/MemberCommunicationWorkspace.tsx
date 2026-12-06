@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/auth";
 
 import { memberCommunicationMock } from "@/lib/mock/member-communication";
+import MemberMessagesWorkspace from "@/components/member/MemberMessagesWorkspace";
 
 type CommunicationView =
   | "overview"
@@ -483,54 +484,9 @@ export default function MemberCommunicationWorkspace({
         <>
           <Header
             title="Messages"
-            description="View direct messages and official communication sent through the KUHRSA member portal."
+            description="Start and manage private conversations with the KUHRSA team. Your conversation history stays available in your member portal."
           />
-
-          <section className="mt-6 rounded-2xl border border-black/[0.06] bg-white shadow-[0_8px_30px_rgba(11,38,51,0.04)]">
-            <div className="divide-y divide-black/[0.05]">
-              {mock.messages.map(
-                (message) => (
-                  <article
-                    key={message.id}
-                    className="p-5 transition hover:bg-[#F8FBFC]"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0B2633] text-xs font-black text-white">
-                        {message.sender
-                          .slice(0, 2)
-                          .toUpperCase()}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="text-sm font-black text-[#0B2633]">
-                            {message.sender}
-                          </p>
-
-                          <p className="text-[10px] font-bold text-black/30">
-                            {message.date} ·{" "}
-                            {message.time}
-                          </p>
-                        </div>
-
-                        <p className="mt-2 text-sm font-bold text-[#0B2633]">
-                          {message.subject}
-                        </p>
-
-                        <p className="mt-1 text-xs leading-5 text-black/45">
-                          {message.preview}
-                        </p>
-                      </div>
-
-                      {!message.read && (
-                        <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#168DB8]" />
-                      )}
-                    </div>
-                  </article>
-                ),
-              )}
-            </div>
-          </section>
+          <MemberMessagesWorkspace />
         </>
       )}
 

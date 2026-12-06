@@ -109,6 +109,7 @@ type MemberNotification = {
   channel: "IN_APP";
   status: string;
   subject: string | null;
+  message?: string | null;
   createdAt: string;
   sentAt: string | null;
   readAt: string | null;
@@ -331,6 +332,11 @@ function MemberNotificationFeed({ compact = false }: { compact?: boolean }) {
                     <p className="mt-1 text-[10px] font-black uppercase tracking-[0.1em] text-[#168DB8]">
                       {notification.type.replace(/_/g, " ")}
                     </p>
+                    {notification.message && (
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-black/60">
+                        {notification.message}
+                      </p>
+                    )}
                   </div>
                   <p className="text-[10px] font-bold text-black/30">
                     {formatNotificationDate(notification.createdAt)}

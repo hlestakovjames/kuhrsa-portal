@@ -1,6 +1,7 @@
 "use client";
 
 import OrganizationMessagesWorkspace from "@/components/administration/OrganizationMessagesWorkspace";
+import OrganizationSupportWorkspace from "@/components/administration/OrganizationSupportWorkspace";
 
 import Link from "next/link";
 
@@ -8,6 +9,7 @@ type CommunicationView =
   | "dashboard"
   | "notifications"
   | "messages"
+  | "support"
   | "members"
   | "email"
   | "sms"
@@ -233,6 +235,7 @@ function DashboardView() {
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             {[
               ["Messages", "/administration/communication/messages"],
+              ["Support Cases", "/administration/communication/support"],
               ["Member Communications", "/administration/communication/members"],
               ["Email", "/administration/communication/email"],
               ["SMS", "/administration/communication/sms"],
@@ -327,7 +330,7 @@ function MessagesView() {
   return <OrganizationMessagesWorkspace />;
 }
 
-function MembersView() {
+function SupportView() {\n  return <div className="space-y-6"><Header title="Support Cases" description="Review member requests, respond in context and track resolution across KUHRSA." /><OrganizationSupportWorkspace /></div>;\n}\n\nfunction MembersView() {
   return (
     <div className="space-y-6">
       <Header

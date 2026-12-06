@@ -139,7 +139,8 @@ function CampaignsWorkspace() {
   const [templateId, setTemplateId] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [newCategories, setNewCategories] = useState<string[]>([]);
-  const [preview, setPreview] = useState<Preview | null>(null);\n  const [delivery, setDelivery] = useState<DeliverySummary | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [delivery, setDelivery] = useState<DeliverySummary | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

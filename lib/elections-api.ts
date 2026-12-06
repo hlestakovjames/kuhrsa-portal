@@ -64,8 +64,15 @@ export const electionsApi = {
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/submit-for-ga-approval`, { method: "POST", body: "{}" }),
   recordGaApproval: (commissionId: string, input: { resolutionReference: string; approvalDate: string }) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}/ga-approval`, { method: "POST", body: JSON.stringify(input) }),
-  electInternalOffice: (commissionId: string, input: { commissionerId: string; office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY"; electionReference: string }) =>
-    request<ElectoralCommissioner>(`/elections/commissions/${commissionId}/internal-leadership`, { method: "POST", body: JSON.stringify(input) }),
+  memberIecCommissions: () => request<Array<{
+    id: string; status: string; electionCycle: { id: string; code: string; title: string; status: string };
+    commissioners: Array<{ id: string; fullName: string; memberId: string | null; office: string | null; officeElectedAt: string | null; officeElectionReference: string | null }>;
+  }>>("/elections/member/iec-commissions"),
+  electInternalOffice: (commissionId: string, input: {
+    commissionerId: string; office: "CHAIRPERSON" | "VICE_CHAIRPERSON" | "SECRETARY";
+    electionDate: string; resolutionReference: string; votersPresent: number;
+    votesFor: number; votesAgainst: number; abstentions: number;
+  }) => request<any>(`/elections/commissions/${commissionId}/internal-leadership`, { method: "POST", body: JSON.stringify(input) }),
   getCommission: (commissionId: string) =>
     request<ElectoralCommission>(`/elections/commissions/${commissionId}`),
   memberEligibility: () => request<{ eligible: boolean; reasonCodes: string[]; policyVersion: string; evaluatedAt: string }>("/elections/member/eligibility"),

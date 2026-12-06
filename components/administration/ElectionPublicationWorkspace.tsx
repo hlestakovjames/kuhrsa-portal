@@ -52,6 +52,7 @@ export default function ElectionPublicationWorkspace() {
   const requiredComplete = Boolean(
     draft.headline.trim() && draft.summary.trim() && draft.details.trim()
     && draft.timetable.trim() && draft.visibilityDate
+    && draft.candidateInformation.trim() && draft.helpContact.trim()
   );
   const required = [
     ["Member-facing headline", Boolean(draft.headline.trim())],

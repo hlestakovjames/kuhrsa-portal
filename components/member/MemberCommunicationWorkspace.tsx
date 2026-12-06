@@ -95,6 +95,7 @@ type MemberNotification = {
   status: string;
   subject: string | null;
   message?: string | null;
+  attachments?: { id: string; fileName: string }[];
   createdAt: string;
   sentAt: string | null;
   readAt: string | null;
@@ -278,6 +279,21 @@ function MemberNotificationFeed({ compact = false }: { compact?: boolean }) {
     }
   }
 
+  async function downloadAttachment(id: string) {
+    setUpdating(`attachment:${id}`);
+    setError("");
+    try {
+      const result = await notificationRequest<{ downloadUrl: string }>(
+        `/attachments/member/${encodeURIComponent(id)}/download`,
+      );
+      window.open(result.downloadUrl, "_blank", "noopener,noreferrer");
+    } catch (downloadError) {
+      setError(downloadError instanceof Error ? downloadError.message : "Unable to download attachment.");
+    } finally {
+      setUpdating(null);
+    }
+  }
+
   async function markAllAsRead() {
     setUpdating("all");
     try {
@@ -362,6 +378,24 @@ function MemberNotificationFeed({ compact = false }: { compact?: boolean }) {
                       <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-black/60">
                         {notification.message}
                       </p>
+                    )}
+                    {!!notification.attachments?.length && (
+                      <div className="mt-4 space-y-2">
+                        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-black/40">Attachments</p>
+                        {notification.attachments.map((file) => (
+                          <button
+                            key={file.id}
+                            type="button"
+                            onClick={() => void downloadAttachment(file.id)}
+                            disabled={updating !== null}
+                            className="flex max-w-full items-center gap-2 rounded-xl border border-black/[0.08] px-3 py-2 text-left text-xs font-bold text-[#168DB8] hover:bg-[#168DB8]/5 disabled:opacity-50"
+                          >
+                            <span aria-hidden="true">↧</span>
+                            <span className="truncate">{file.fileName}</span>
+                            <span className="text-[10px] text-black/35">Download</span>
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
                   <p className="text-[10px] font-bold text-black/30">

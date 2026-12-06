@@ -4,7 +4,7 @@ import IECSetupPreview from "@/components/administration/IECSetupPreview";
 
 const stages = [
   { name: "SETUP", detail: "A Super Admin or explicitly authorized setup actor creates a non-operational workspace for a defined election cycle.", state: "Current design" },
-  { name: "AWAITING_GA_APPROVAL", detail: "The Executive Board invitation is recorded, seven proposed Commissioner nominations are entered, and General Assembly approval evidence is captured.", state: "Approval required" },
+  { name: "AWAITING_GA_APPROVAL", detail: "The Executive Board invitation is recorded and seven proposed Commissioner nominations are submitted for separate General Assembly consideration.", state: "Approval required" },
   { name: "ACTIVE", detail: "Only after General Assembly approval may the seven-member Commission assume its constitutional role and receive cycle-scoped IEC permissions.", state: "Awaiting approval" },
   { name: "CLOSURE_PENDING", detail: "The Commission completes final results, election petitions/disputes and its final report to the General Assembly.", state: "Operational only after GA approval" },
   { name: "CLOSED", detail: "The electoral-cycle Commission is closed after all constitutional close-out requirements are satisfied.", state: "Not active in mock" },
@@ -42,7 +42,7 @@ function IECWorkspace() {
         <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-xs font-bold uppercase tracking-wider text-black/40">Approval authority</p><p className="mt-2 text-xl font-black text-[#0B2633]">General Assembly</p><p className="mt-1 text-xs text-black/45">Commissioners assume office only after approval</p></div>
       </div>
 
-      <IECSetupPreview />
+      <div className="flex flex-wrap gap-3"><Link href="/administration/elections/iec-approval" className="rounded-xl border border-[#168DB8]/30 bg-white px-4 py-3 text-sm font-bold text-[#0B2633] hover:bg-[#F8FBFC]">Open separate GA approval workspace</Link></div>\n\n      <IECSetupPreview />
 
       <Panel title="Constitutional establishment workflow">
         <div className="space-y-3">{stages.map((stage, index) => <div key={stage.name} className="flex gap-4 rounded-2xl bg-[#F8FBFC] p-4"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CE26A4]/10 text-sm font-black text-[#CE26A4]">{index + 1}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#0B2633]">{stage.name}</h3><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-black/45">{stage.state}</span></div><p className="mt-2 text-sm leading-6 text-black/55">{stage.detail}</p></div></div>)}</div>

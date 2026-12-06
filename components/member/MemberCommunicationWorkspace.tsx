@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/auth";
 
-import { memberCommunicationMock } from "@/lib/mock/member-communication";
 import MemberMessagesWorkspace from "@/components/member/MemberMessagesWorkspace";
 import MemberSupportWorkspace from "@/components/member/MemberSupportWorkspace";
 import MemberFeedbackWorkspace from "@/components/member/MemberFeedbackWorkspace";
@@ -22,7 +21,6 @@ type MemberCommunicationWorkspaceProps = {
   view: CommunicationView;
 };
 
-const mock = memberCommunicationMock;
 
 function InfoTile({
   label,
@@ -119,6 +117,7 @@ const API_URL =
 async function notificationRequest<T>(
   path: string,
   method: "GET" | "PATCH" = "GET",
+  body?: Record<string, boolean>,
 ): Promise<T> {
   const token = getToken();
   if (!token) {
@@ -127,7 +126,11 @@ async function notificationRequest<T>(
 
   const response = await fetch(`${API_URL}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
     cache: "no-store",
   });
   const payload = await response.json().catch(() => null);
@@ -396,6 +399,132 @@ function MemberNotificationFeed({ compact = false }: { compact?: boolean }) {
   );
 }
 
+
+type NotificationPreferenceKey =
+  | "portalEnabled"
+  | "emailEnabled"
+  | "membershipReminders"
+  | "eventReminders"
+  | "financeNotifications"
+  | "announcements"
+  | "activityNotifications";
+
+type NotificationPreferences = Record<NotificationPreferenceKey, boolean>;
+
+const preferenceGroups: {
+  title: string;
+  description: string;
+  key: NotificationPreferenceKey;
+}[] = [
+  { title: "Portal Notifications", description: "Show eligible updates inside your member portal.", key: "portalEnabled" },
+  { title: "Email", description: "Receive eligible optional updates by email.", key: "emailEnabled" },
+  { title: "Membership Reminders", description: "Receive membership and renewal reminders.", key: "membershipReminders" },
+  { title: "Event Reminders", description: "Receive reminders and updates for registered events.", key: "eventReminders" },
+  { title: "Finance Notifications", description: "Receive optional finance-related notices. Payment confirmations remain mandatory.", key: "financeNotifications" },
+  { title: "Announcements", description: "Receive optional KUHRSA announcements.", key: "announcements" },
+  { title: "Activity Notifications", description: "Receive optional updates about KUHRSA activities.", key: "activityNotifications" },
+];
+
+function NotificationPreferencesWorkspace() {
+  const router = useRouter();
+  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<NotificationPreferenceKey | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await notificationRequest<NotificationPreferences>(
+        "/notifications/me/preferences",
+      );
+      setPreferences(result);
+    } catch (loadError) {
+      const message = loadError instanceof Error ? loadError.message : "Unable to load your notification preferences.";
+      if (/session|sign in/i.test(message)) router.replace("/login");
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function updatePreference(key: NotificationPreferenceKey) {
+    if (!preferences || saving) return;
+    const nextValue = !preferences[key];
+    setSaving(key);
+    setError("");
+    try {
+      const updated = await notificationRequest<NotificationPreferences>(
+        "/notifications/me/preferences",
+        "PATCH",
+        { [key]: nextValue },
+      );
+      setPreferences(updated);
+    } catch (updateError) {
+      const message = updateError instanceof Error ? updateError.message : "Unable to save your notification preference.";
+      if (/session|sign in/i.test(message)) router.replace("/login");
+      setError(message);
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  return (
+    <section className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-black text-[#0B2633]">Delivery and topic preferences</p>
+          <p className="mt-1 text-xs leading-5 text-black/45">Changes are saved to your authenticated member account.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading || saving !== null}
+          className="rounded-xl border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633] hover:bg-black/[0.03] disabled:opacity-50"
+        >
+          Refresh
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</p>
+      )}
+
+      {loading && !preferences ? (
+        <p className="rounded-xl bg-[#F8FBFC] p-4 text-sm text-black/45">Loading your saved preferences…</p>
+      ) : preferences ? (
+        <div className="space-y-1">
+          {preferenceGroups.map((item) => (
+            <PreferenceRow
+              key={item.key}
+              label={item.title}
+              description={item.description}
+              enabled={preferences[item.key]}
+              disabled={saving !== null}
+              onToggle={() => void updatePreference(item.key)}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-xl bg-[#F8FBFC] p-4 text-sm text-black/45">Your preferences could not be loaded. Refresh to try again.</p>
+      )}
+
+      <div className="mt-6 rounded-xl bg-[#F8FBFC] p-4">
+        <p className="text-xs leading-5 text-black/55">
+          Account activation, security alerts and payment confirmations are essential service messages.
+          These are not disabled by optional communication preferences. SMS preferences are not available.
+        </p>
+      </div>
+      {saving && <p className="mt-3 text-xs text-[#168DB8]">Saving preference…</p>}
+    </section>
+  );
+}
+
 export default function MemberCommunicationWorkspace({
   view,
 }: MemberCommunicationWorkspaceProps) {
@@ -500,86 +629,12 @@ export default function MemberCommunicationWorkspace({
         <>
           <Header
             title="Notification Preferences"
-            description="Control the types of KUHRSA communication you receive through available channels."
+            description="Choose how KUHRSA sends optional updates. Essential account, security and payment confirmations remain enabled."
           />
-
-          <section className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">
-            <div className="space-y-1">
-              <PreferenceRow
-                label="Portal Notifications"
-                description="Show notifications inside your member portal."
-                enabled={
-                  mock.preferences.portal
-                }
-              />
-
-              <PreferenceRow
-                label="Email"
-                description="Receive eligible KUHRSA communication by email."
-                enabled={
-                  mock.preferences.email
-                }
-              />
-
-              <PreferenceRow
-                label="SMS"
-                description="Receive eligible KUHRSA communication by SMS."
-                enabled={
-                  mock.preferences.sms
-                }
-              />
-
-              <PreferenceRow
-                label="Event Reminders"
-                description="Receive reminders for registered events."
-                enabled={
-                  mock.preferences.eventReminders
-                }
-              />
-
-              <PreferenceRow
-                label="Membership Reminders"
-                description="Receive membership and renewal reminders."
-                enabled={
-                  mock.preferences.membershipReminders
-                }
-              />
-
-              <PreferenceRow
-                label="Finance Notifications"
-                description="Receive relevant payment and finance notifications."
-                enabled={
-                  mock.preferences.financeNotifications
-                }
-              />
-
-              <PreferenceRow
-                label="Announcements"
-                description="Receive important KUHRSA announcements."
-                enabled={
-                  mock.preferences.announcements
-                }
-              />
-
-              <PreferenceRow
-                label="Activity Notifications"
-                description="Receive updates relating to registered activities."
-                enabled={
-                  mock.preferences.activityNotifications
-                }
-              />
-            </div>
-
-            <div className="mt-6 rounded-xl bg-[#F8FBFC] p-4">
-              <p className="text-xs leading-5 text-black/45">
-                These are frontend development preferences.
-                Production preference changes will be persisted
-                against the authenticated member account.
-              </p>
-            </div>
-          </section>
+          <NotificationPreferencesWorkspace />
         </>
       )}
+
     </div>
   );
 }
@@ -588,38 +643,32 @@ function PreferenceRow({
   label,
   description,
   enabled,
+  disabled = false,
+  onToggle,
 }: {
   label: string;
   description: string;
   enabled: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-5 border-b border-black/[0.05] py-4 last:border-b-0">
       <div>
-        <p className="text-sm font-bold text-[#0B2633]">
-          {label}
-        </p>
-
-        <p className="mt-1 text-xs leading-5 text-black/40">
-          {description}
-        </p>
+        <p className="text-sm font-bold text-[#0B2633]">{label}</p>
+        <p className="mt-1 text-xs leading-5 text-black/40">{description}</p>
       </div>
-
-      <span
-        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full p-1 ${
-          enabled
-            ? "bg-[#168DB8]"
-            : "bg-black/10"
-        }`}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={label}
+        onClick={onToggle}
+        disabled={disabled}
+        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full p-1 transition-colors disabled:cursor-wait disabled:opacity-60 ${enabled ? "bg-[#168DB8]" : "bg-black/10"}`}
       >
-        <span
-          className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-            enabled
-              ? "translate-x-5"
-              : "translate-x-0"
-          }`}
-        />
-      </span>
+        <span className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${enabled ? "translate-x-5" : "translate-x-0"}`} />
+      </button>
     </div>
   );
 }

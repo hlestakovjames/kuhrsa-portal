@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AuthUser } from "@/lib/auth";
+import OrganizationCommunicationSummary from "@/components/communication/OrganizationCommunicationSummary";
 
 type DashboardResponse = {
   portal: "executive" | "administration" | "member";
@@ -605,6 +606,8 @@ export default function ExecutiveDashboardWorkspace({
           />
         </div>
       </section>
+
+      <OrganizationCommunicationSummary audience="executive" />
 
       {/* Access model */}
       <section className="mt-8 rounded-[1.75rem] border border-[#168DB8]/10 bg-[#F4FAFC] p-6 sm:p-7">

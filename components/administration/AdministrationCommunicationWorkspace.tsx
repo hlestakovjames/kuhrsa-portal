@@ -330,7 +330,14 @@ function MessagesView() {
   return <OrganizationMessagesWorkspace />;
 }
 
-function SupportView() {\n  return <div className="space-y-6"><Header title="Support Cases" description="Review member requests, respond in context and track resolution across KUHRSA." /><OrganizationSupportWorkspace /></div>;\n}\n\nfunction MembersView() {
+function SupportView() {
+  return (
+    <div className="space-y-6">
+      <Header title="Support Cases" description="Review member requests, respond in context and track resolution across KUHRSA." />
+      <OrganizationSupportWorkspace />
+    </div>
+  );
+}
   return (
     <div className="space-y-6">
       <Header

@@ -650,6 +650,18 @@ export default function NotificationsWorkspace() {
     skipped: number;
   } | null>(null);
 
+  const [bulkActivationBusy, setBulkActivationBusy] = useState<"revoke" | "resend" | null>(null);
+  const [bulkActivationResult, setBulkActivationResult] = useState<{
+    action: "revoke" | "resend";
+    totalEligible: number;
+    processed: number;
+    revoked?: number;
+    generated?: number;
+    sent?: number;
+    failed: number;
+    skipped: number;
+  } | null>(null);
+
   const limit = 25;
 
   const loadSummary =
@@ -896,6 +908,52 @@ export default function NotificationsWorkspace() {
     }
   }
 
+  async function handleBulkActivation(action: "revoke" | "resend") {
+    if (bulkActivationBusy) return;
+
+    const confirmed = window.confirm(
+      action === "revoke"
+        ? "Revoke every currently valid pending activation link for this organization? This only invalidates activation links. It will not delete member accounts or records, change membership approval, cancel membership, or affect payments."
+        : "Generate fresh activation links and send activation emails to every eligible inactive manual-entry or migrated member with an email address in this organization? Existing links will be replaced. This will send email only; no SMS will be sent. Member accounts and membership records will remain unchanged.",
+    );
+
+    if (!confirmed) return;
+
+    setBulkActivationBusy(action);
+    setBulkActivationResult(null);
+    setError("");
+
+    try {
+      const result = await apiRequest<{
+        totalEligible: number;
+        processed: number;
+        revoked?: number;
+        generated?: number;
+        sent?: number;
+        failed: number;
+        skipped: number;
+      }>(
+        action === "revoke"
+          ? "/membership-activation/bulk-revoke"
+          : "/membership-activation/bulk-resend",
+        { method: "POST" },
+      );
+
+      setBulkActivationResult({ action, ...result });
+      await Promise.all([loadNotifications(), loadSummary()]);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : action === "revoke"
+            ? "Unable to revoke pending activation links."
+            : "Unable to resend activation emails.",
+      );
+    } finally {
+      setBulkActivationBusy(null);
+    }
+  }
+
   function resetFilters() {
     setSearch("");
     setStatusFilter("ALL");
@@ -966,6 +1024,22 @@ export default function NotificationsWorkspace() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleBulkActivation("revoke")}
+            disabled={bulkActivationBusy !== null || summaryLoading || bulkRetrying}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {bulkActivationBusy === "revoke" ? "Revoking links…" : "Revoke All Pending Activation Links"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleBulkActivation("resend")}
+            disabled={bulkActivationBusy !== null || summaryLoading || bulkRetrying}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#168DB8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#11799D] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {bulkActivationBusy === "resend" ? "Sending activation emails…" : "Resend All Activation Emails"}
+          </button>
           {summary.statuses.failed > 0 && (
             <button
               type="button"
@@ -988,7 +1062,8 @@ export default function NotificationsWorkspace() {
             disabled={
               loading ||
               summaryLoading ||
-              bulkRetrying
+              bulkRetrying ||
+              bulkActivationBusy !== null
             }
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -1051,6 +1126,29 @@ export default function NotificationsWorkspace() {
             and {bulkRetryResult.skipped} skipped out of {bulkRetryResult.totalEligible} eligible failed
             notifications ({bulkRetryResult.claimed} claimed).
           </div>
+        </div>
+      )}
+
+      {bulkActivationResult && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700"
+        >
+          <div className="font-semibold">
+            {bulkActivationResult.action === "revoke"
+              ? "Bulk activation-link revocation completed"
+              : "Bulk activation-email resend completed"}
+          </div>
+          <div className="mt-1">
+            {bulkActivationResult.action === "revoke"
+              ? `${bulkActivationResult.revoked ?? 0} links revoked`
+              : `${bulkActivationResult.generated ?? 0} fresh links generated; ${bulkActivationResult.sent ?? 0} emails sent`}
+            , {bulkActivationResult.failed} failed, and {bulkActivationResult.skipped} skipped out of {bulkActivationResult.totalEligible} eligible members ({bulkActivationResult.processed} processed).
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            Only activation credentials were changed. Member accounts, member records, membership approval and payment records were not deleted or cancelled. Bulk resend sends email only, never SMS.
+          </p>
         </div>
       )}
 

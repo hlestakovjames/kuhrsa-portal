@@ -5,8 +5,8 @@ import IECSetupPreview from "@/components/administration/IECSetupPreview";
 const stages = [
   { name: "SETUP", detail: "A Super Admin or explicitly authorized setup actor creates a non-operational workspace for a defined election cycle.", state: "Current design" },
   { name: "AWAITING_GA_APPROVAL", detail: "The Executive Board invitation is recorded, seven proposed Commissioner nominations are entered, and General Assembly approval evidence is captured.", state: "Approval required" },
-  { name: "ACTIVE", detail: "Only after General Assembly approval may the seven-member Commission assume its constitutional role and receive cycle-scoped IEC permissions.", state: "Not active in mock" },
-  { name: "CLOSURE_PENDING", detail: "The Commission completes final results, election petitions/disputes and its final report to the General Assembly.", state: "Not active in mock" },
+  { name: "ACTIVE", detail: "Only after General Assembly approval may the seven-member Commission assume its constitutional role and receive cycle-scoped IEC permissions.", state: "Awaiting approval" },
+  { name: "CLOSURE_PENDING", detail: "The Commission completes final results, election petitions/disputes and its final report to the General Assembly.", state: "Operational only after GA approval" },
   { name: "CLOSED", detail: "The electoral-cycle Commission is closed after all constitutional close-out requirements are satisfied.", state: "Not active in mock" },
 ];
 
@@ -32,7 +32,7 @@ function IECWorkspace() {
         <p className="text-xs font-black uppercase tracking-[0.17em] text-[#F3A5DC]">Elections / Independent Electoral Commission</p>
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div><h1 className="text-3xl font-black tracking-tight">IEC Administration</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-white/65">A cycle-scoped workspace for the constitutionally independent seven-member Independent Electoral Commission.</p></div>
-          <span className="w-fit rounded-full bg-white/10 px-3 py-2 text-xs font-bold text-white/80">Frontend demonstration · No operational authority</span>
+          <span className="w-fit rounded-full bg-white/10 px-3 py-2 text-xs font-bold text-white/80">Connected workflow · backend-authorized actions</span>
         </div>
       </section>
 
@@ -56,7 +56,7 @@ function IECWorkspace() {
             <p><strong className="text-[#0B2633]">3. General Assembly approval:</strong> record the approval decision, date, meeting reference and evidence before the Commission becomes operational.</p>
             <p><strong className="text-[#0B2633]">4. Internal leadership:</strong> after constitution, Commissioners elect their own Chairperson, Vice Chairperson and Secretary.</p>
           </div>
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">Mockup only: nomination capture, approval evidence and permission grants are not connected to a backend and cannot constitute or activate an IEC.</div>
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">The setup and GA decision actions are connected to the Elections backend. The backend enforces the System Owner exception, administrator restrictions, creator separation and Commissioner authority; this screen does not itself grant constitutional office.</div>
         </Panel>
         <Panel title="IEC responsibilities">
           <ul className="space-y-3">{responsibilities.map((item) => <li key={item} className="flex gap-3 text-sm leading-6 text-black/60"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#CE26A4]" />{item}</li>)}</ul>
@@ -71,7 +71,7 @@ function IECWorkspace() {
             ["Student voters", "Ordinary Members means Students. Alumni and Lecturers are not eligible to vote or contest elective Executive Board positions."],
             ["Petitions", "Petitions are filed within 48 hours and determined within seven days, as provided by the Constitution."],
             ["Final assumption", "Assumption follows final results, expiry/resolution of petitions and the required oath."],
-            ["Independence", "Super Admin may have platform access for oversight/support but has no independent IEC decision authority."],
+            ["Independence", "Ordinary Super Administrators and Administrators have no IEC decision authority by virtue of platform roles. The System Owner is a distinct protected authority and retains the owner-level exception; this does not automatically make the System Owner a Commissioner."],
           ].map(([title, detail]) => <div key={title} className="rounded-2xl bg-[#F8FBFC] p-4"><h3 className="text-sm font-black text-[#0B2633]">{title}</h3><p className="mt-2 text-sm leading-6 text-black/55">{detail}</p></div>)}
         </div>
       </Panel>

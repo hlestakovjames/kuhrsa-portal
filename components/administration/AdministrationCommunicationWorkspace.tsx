@@ -5,8 +5,8 @@ import OrganizationSupportWorkspace from "@/components/administration/Organizati
 import OrganizationFeedbackWorkspace from "@/components/administration/OrganizationFeedbackWorkspace";
 import LiveCommunicationDashboard from "@/components/administration/LiveCommunicationDashboard";
 import NotificationsWorkspace from "@/components/notifications/NotificationsWorkspace";
+import CommunicationActivityWorkspace from "@/components/administration/CommunicationActivityWorkspace";
 
-import Link from "next/link";
 
 type CommunicationView =
   | "dashboard"
@@ -24,59 +24,6 @@ type CommunicationView =
 type Props = {
   view: CommunicationView;
 };
-
-const memberCommunications = [
-  {
-    title: "September membership update",
-    audience: "All Members",
-    channel: "Email",
-    recipients: "1,284",
-    status: "Sent",
-  },
-  {
-    title: "AGM & welcome announcement",
-    audience: "Students",
-    channel: "SMS",
-    recipients: "926",
-    status: "Scheduled",
-  },
-  {
-    title: "Executive committee notice",
-    audience: "Executives",
-    channel: "In-app",
-    recipients: "16",
-    status: "Sent",
-  },
-];
-
-const templates = [
-  ["Member Welcome", "Email", "Active"],
-  ["Membership Renewal Reminder", "SMS", "Active"],
-  ["Event Registration Confirmation", "Email", "Active"],
-  ["Password Reset", "Email", "Active"],
-  ["Executive Appointment Notice", "Email", "Draft"],
-];
-
-const campaigns = [
-  {
-    title: "2026/27 Membership Campaign",
-    channel: "Email + SMS",
-    audience: "Prospective Members",
-    status: "Active",
-  },
-  {
-    title: "AGM Attendance Campaign",
-    channel: "SMS + In-app",
-    audience: "All Members",
-    status: "Scheduled",
-  },
-  {
-    title: "Professional Development Promotion",
-    channel: "Email",
-    audience: "Students",
-    status: "Draft",
-  },
-];
 
 function Header({
   title,
@@ -99,54 +46,6 @@ function Header({
         {description}
       </p>
     </section>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_6px_20px_rgba(11,38,51,0.03)]">
-      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/35">
-        {label}
-      </p>
-
-      <p className="mt-2 text-2xl font-black tracking-tight text-[#0B2633]">
-        {value}
-      </p>
-    </div>
-  );
-}
-
-function Badge({ value }: { value: string }) {
-  const positive =
-    value === "Active" ||
-    value === "Sent" ||
-    value === "Resolved" ||
-    value === "Published";
-
-  const attention =
-    value === "Scheduled" ||
-    value === "Draft" ||
-    value === "Open" ||
-    value === "Pending";
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ${
-        positive
-          ? "bg-emerald-50 text-emerald-700"
-          : attention
-            ? "bg-[#CE26A4]/10 text-[#CE26A4]"
-            : "bg-black/[0.05] text-black/50"
-      }`}
-    >
-      {value}
-    </span>
   );
 }
 
@@ -181,192 +80,24 @@ function FeedbackView() {
 }
 
 function MembersView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Member Communications"
-        description="Coordinate official communication campaigns and messages to KUHRSA members."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Campaigns" value="18" />
-        <StatCard label="Recipients Reached" value="2,426" />
-        <StatCard label="Delivery Rate" value="95.7%" />
-      </section>
-
-      <section className="space-y-3">
-        {memberCommunications.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {item.audience} • {item.channel} • {item.recipients} recipients
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+  return <CommunicationActivityWorkspace channel={null} title="Member Communication Activity" description="Review actual member-facing notifications and delivery outcomes recorded by the central communication service. Campaign creation, audience targeting and scheduling are not yet available here." />;
 }
 
 function EmailView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Email"
-        description="Manage KUHRSA email communication and delivery activity."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Sent Today" value="342" />
-        <StatCard label="Delivered" value="331" />
-        <StatCard label="Delivery Rate" value="96.8%" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Recent Email Activity
-        </h2>
-
-        <div className="mt-5 space-y-3">
-          {[
-            ["Membership update", "1,284 recipients", "Sent"],
-            ["AGM reminder", "926 recipients", "Scheduled"],
-            ["Executive notice", "16 recipients", "Sent"],
-          ].map(([title, recipients, status]) => (
-            <div
-              key={title}
-              className="flex flex-col gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {recipients}
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-xs font-black uppercase tracking-[0.12em] text-amber-700">
-          Development Mode
-        </p>
-
-        <p className="mt-2 text-sm leading-6 text-amber-800">
-          No campaign email is sent from this mock workspace. Provider
-          integration and delivery tracking will use the backend later.
-        </p>
-      </div>
-    </div>
-  );
+  return <CommunicationActivityWorkspace channel="EMAIL" title="Email Delivery Activity" description="Review email notifications sent through the central email service, including recorded delivery outcomes and failures. This view does not create or send campaigns." />;
 }
 
 function SmsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="SMS"
-        description="Manage KUHRSA SMS communications and delivery activity."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Sent Today" value="714" />
-        <StatCard label="Delivered" value="673" />
-        <StatCard label="Delivery Rate" value="94.2%" />
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Recent SMS Activity
-        </h2>
-
-        <div className="mt-5 space-y-3">
-          {[
-            ["AGM reminder", "926 recipients", "Scheduled"],
-            ["Renewal reminder", "318 recipients", "Sent"],
-            ["Event registration confirmation", "84 recipients", "Sent"],
-          ].map(([title, recipients, status]) => (
-            <div
-              key={title}
-              className="flex flex-col gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {recipients}
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-xs font-black uppercase tracking-[0.12em] text-amber-700">
-          Development Mode
-        </p>
-
-        <p className="mt-2 text-sm leading-6 text-amber-800">
-          No live SMS is dispatched from this frontend. SMS provider and
-          delivery integration will be connected through the backend later.
-        </p>
-      </div>
-    </div>
-  );
+  return <CommunicationActivityWorkspace channel="SMS" title="Stored SMS Records" description="Review historical SMS notification records only. SMS sending remains deferred and no SMS will be dispatched from this workspace. These records do not mean SMS sending is currently enabled." />;
 }
 
 function TemplatesView() {
   return (
     <div className="space-y-6">
-      <Header
-        title="Templates"
-        description="Manage reusable communication templates."
-      />
-
-      <section className="space-y-3">
-        {templates.map(([name, channel, status]) => (
-          <div
-            key={name}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {name}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {channel} template
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
+      <Header title="Templates" description="Communication templates are currently managed within the central notification service. A persistent, editable template catalogue is not yet implemented." />
+      <section className="rounded-3xl border border-dashed border-black/15 bg-white p-6">
+        <p className="text-sm font-black text-[#0B2633]">Template management is not yet available</p>
+        <p className="mt-2 text-sm leading-6 text-black/50">Existing transactional email templates continue to be used by their respective workflows. This screen will become the controlled template catalogue once template records, versioning, preview and approval workflows are implemented.</p>
       </section>
     </div>
   );
@@ -375,83 +106,17 @@ function TemplatesView() {
 function CampaignsView() {
   return (
     <div className="space-y-6">
-      <Header
-        title="Campaigns"
-        description="Plan and monitor coordinated communication campaigns."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Active Campaigns" value="4" />
-        <StatCard label="Scheduled" value="7" />
-        <StatCard label="Completed" value="18" />
-      </section>
-
-      <section className="space-y-3">
-        {campaigns.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {item.channel} • {item.audience}
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
+      <Header title="Campaigns" description="Plan and coordinate approved member announcements and communications." />
+      <section className="rounded-3xl border border-dashed border-black/15 bg-white p-6">
+        <p className="text-sm font-black text-[#0B2633]">Campaign management is not yet available</p>
+        <p className="mt-2 text-sm leading-6 text-black/50">No campaign records are currently stored. Audience selection, draft creation, approval, scheduling and campaign dispatch will be implemented as a dedicated workflow using the central notification service. No sample campaigns or fabricated performance figures are displayed.</p>
       </section>
     </div>
   );
 }
 
 function HistoryView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Communication History"
-        description="Historical record of KUHRSA administrative communications."
-      />
-
-      <section className="space-y-3">
-        {[
-          ["Membership update", "Email", "1,284 recipients", "08 Sep 2026"],
-          ["AGM reminder", "SMS", "926 recipients", "08 Sep 2026"],
-          ["Executive notice", "In-app", "16 recipients", "07 Sep 2026"],
-          ["Event confirmation", "Email", "84 recipients", "07 Sep 2026"],
-          ["Renewal reminder", "SMS", "318 recipients", "06 Sep 2026"],
-        ].map(([title, channel, recipients, date]) => (
-          <div
-            key={`${title}-${date}`}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {channel} • {recipients} • {date}
-                </p>
-              </div>
-
-              <span className="text-xs font-black text-emerald-700">
-                Delivered
-              </span>
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+  return <CommunicationActivityWorkspace channel={null} title="Communication History" description="Search the persisted notification history across email, in-app and previously stored SMS records." />;
 }
 
 export default function AdministrationCommunicationWorkspace({

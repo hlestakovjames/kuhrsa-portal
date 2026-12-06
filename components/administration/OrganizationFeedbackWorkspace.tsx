@@ -55,6 +55,9 @@ export default function OrganizationFeedbackWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | FeedbackRecord["status"]>("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,6 +73,13 @@ export default function OrganizationFeedbackWorkspace() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const categories = Array.from(new Set(records.map((item) => item.category))).sort();
+  const filteredRecords = records.filter((item) => {
+    const query = search.trim().toLowerCase();
+    const matchesSearch = !query || [item.subject, item.reference, item.message, item.member.memberNumber, item.member.user?.firstName, item.member.user?.lastName, item.member.user?.email].some((value) => value?.toLowerCase().includes(query));
+    return matchesSearch && (statusFilter === "ALL" || item.status === statusFilter) && (categoryFilter === "ALL" || item.category === categoryFilter);
+  });
 
   const selectRecord = async (record: FeedbackRecord) => {
     setActive(record);
@@ -120,8 +130,9 @@ export default function OrganizationFeedbackWorkspace() {
         <p className="rounded-2xl border border-dashed border-black/10 bg-white p-6 text-sm text-black/45">No member feedback has been submitted.</p>
       ) : (
         <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-          <section className="space-y-2">
-            {records.map((item) => {
+          <section className="space-y-3">
+            <div className="grid gap-2 rounded-2xl border border-black/[0.06] bg-white p-3"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subject, member or reference" className="rounded-xl border border-black/10 px-3 py-2 text-xs" /><div className="grid grid-cols-2 gap-2"><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "ALL" | FeedbackRecord["status"])} className="rounded-xl border border-black/10 px-3 py-2 text-xs"><option value="ALL">All statuses</option>{statuses.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select><select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-xl border border-black/10 px-3 py-2 text-xs"><option value="ALL">All categories</option>{categories.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></div><p className="text-[10px] text-black/40">{filteredRecords.length} shown · {records.length} total</p></div>
+            {filteredRecords.length === 0 ? <p className="rounded-2xl border border-dashed border-black/10 p-5 text-sm text-black/45">No feedback records match these filters.</p> : filteredRecords.map((item) => {
               const name = [item.member.user?.firstName, item.member.user?.lastName].filter(Boolean).join(" ") || item.member.memberNumber;
               return <button type="button" key={item.id} onClick={() => void selectRecord(item)} className={`w-full rounded-2xl border p-4 text-left transition ${active?.id === item.id ? "border-[#168DB8] bg-[#168DB8]/5" : "border-black/[0.06] bg-white hover:border-[#168DB8]/40"}`}>
                 <div className="flex items-start justify-between gap-3"><p className="text-sm font-black text-[#0B2633]">{item.subject}</p><span className="text-[10px] font-black uppercase text-[#168DB8]">{item.status.replaceAll("_", " ")}</span></div>

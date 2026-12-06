@@ -641,6 +641,15 @@ export default function NotificationsWorkspace() {
   const [retryingId, setRetryingId] =
     useState<string | null>(null);
 
+  const [bulkRetrying, setBulkRetrying] = useState(false);
+  const [bulkRetryResult, setBulkRetryResult] = useState<{
+    totalEligible: number;
+    claimed: number;
+    sent: number;
+    failed: number;
+    skipped: number;
+  } | null>(null);
+
   const limit = 25;
 
   const loadSummary =
@@ -850,6 +859,43 @@ export default function NotificationsWorkspace() {
     }
   }
 
+  async function handleRetryAllFailed() {
+    const failedCount = summary.statuses.failed;
+
+    if (failedCount < 1 || bulkRetrying) return;
+
+    const confirmed = window.confirm(
+      `Retry all ${failedCount} failed notifications for this organization? Only failed email and SMS deliveries will be retried. Successful, pending and in-app notifications will not be resent.`,
+    );
+
+    if (!confirmed) return;
+
+    setBulkRetrying(true);
+    setBulkRetryResult(null);
+    setError("");
+
+    try {
+      const result = await apiRequest<{
+        totalEligible: number;
+        claimed: number;
+        sent: number;
+        failed: number;
+        skipped: number;
+      }>("/notifications/retry-failed", { method: "POST" });
+
+      setBulkRetryResult(result);
+      await Promise.all([loadNotifications(), loadSummary()]);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to retry failed notifications.",
+      );
+    } finally {
+      setBulkRetrying(false);
+    }
+  }
+
   function resetFilters() {
     setSearch("");
     setStatusFilter("ALL");
@@ -919,40 +965,54 @@ export default function NotificationsWorkspace() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            void Promise.all([
-              loadNotifications(),
-              loadSummary(),
-            ]);
-          }}
-          disabled={
-            loading ||
-            summaryLoading
-          }
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <svg
-            className={`h-4 w-4 ${
-              loading || summaryLoading
-                ? "animate-spin"
-                : ""
-            }`}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
-          >
-            <path d="M20 11a8 8 0 0 0-14.9-4" />
-            <path d="M4 5v4h4" />
-            <path d="M4 13a8 8 0 0 0 14.9 4" />
-            <path d="M20 19v-4h-4" />
-          </svg>
+        <div className="flex flex-wrap items-center gap-2">
+          {summary.statuses.failed > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleRetryAllFailed()}
+              disabled={bulkRetrying || summaryLoading}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {bulkRetrying ? "Retrying all..." : `Retry All Failed (${summary.statuses.failed})`}
+            </button>
+          )}
 
-          Refresh
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              void Promise.all([
+                loadNotifications(),
+                loadSummary(),
+              ]);
+            }}
+            disabled={
+              loading ||
+              summaryLoading ||
+              bulkRetrying
+            }
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <svg
+              className={`h-4 w-4 ${
+                loading || summaryLoading
+                  ? "animate-spin"
+                  : ""
+              }`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M20 11a8 8 0 0 0-14.9-4" />
+              <path d="M4 5v4h4" />
+              <path d="M4 13a8 8 0 0 0 14.9 4" />
+              <path d="M20 19v-4h-4" />
+            </svg>
+
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Global error */}
@@ -976,6 +1036,21 @@ export default function NotificationsWorkspace() {
           </svg>
 
           <span>{error}</span>
+        </div>
+      )}
+
+      {bulkRetryResult && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          <div className="font-semibold">Bulk retry completed</div>
+          <div className="mt-1">
+            {bulkRetryResult.sent} sent successfully, {bulkRetryResult.failed} still failed,
+            and {bulkRetryResult.skipped} skipped out of {bulkRetryResult.totalEligible} eligible failed
+            notifications ({bulkRetryResult.claimed} claimed).
+          </div>
         </div>
       )}
 

@@ -97,6 +97,19 @@ export default function CampaignAttachmentsPanel({ campaignId, editable }: { cam
     }
   };
 
+  const retryScan = async (item: Attachment) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await request<{ status: Attachment["status"]; note?: string }>(`/attachments/${item.id}/complete`, "POST");
+      setNotice(result.note ?? "Attachment scan status updated.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to retry attachment scanning.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const download = async (item: Attachment) => {
     setBusy(true); setError("");
     try {
@@ -133,7 +146,7 @@ export default function CampaignAttachmentsPanel({ campaignId, editable }: { cam
     {loading ? <p className="text-xs text-black/45">Loading attachments…</p> : items.length === 0 ? <p className="rounded-xl bg-[#F7FAFB] p-4 text-xs text-black/45">No files attached to this campaign.</p> :
       <div className="divide-y divide-black/[0.05]">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div className="min-w-0"><p className="truncate text-xs font-bold text-[#0B2633]">{item.originalName}</p><p className="mt-1 text-[10px] text-black/40">{sizeLabel(item.sizeBytes)} · {statusLabel(item.status)}</p></div>
-        <div className="flex gap-2">{item.status === "AVAILABLE" && <button type="button" disabled={busy} onClick={() => void download(item)} className={buttonClass}>Download</button>}{editable && <button type="button" disabled={busy} onClick={() => void remove(item)} className={buttonClass}>Remove</button>}</div>
+        <div className="flex gap-2">{item.status === "AVAILABLE" && <button type="button" disabled={busy} onClick={() => void download(item)} className={buttonClass}>Download</button>}{item.status === "PENDING_SCAN" && <button type="button" disabled={busy} onClick={() => void retryScan(item)} className={buttonClass}>Retry scan</button>}{editable && <button type="button" disabled={busy} onClick={() => void remove(item)} className={buttonClass}>Remove</button>}</div>
       </div>)}</div>}
     <p className="text-[10px] leading-5 text-black/40">Files are not available for download or campaign delivery until the configured malware scanner marks them clean. Email and in-app delivery integration is being completed separately.</p>
   </section>;

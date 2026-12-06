@@ -74,9 +74,7 @@ export default function ElectionPreparationWorkspace() {
     const { nominationsOpenAt, nominationsCloseAt, campaignStartsAt, campaignEndsAt, votingStartsAt, votingEndsAt } = form;
     if (![nominationsOpenAt, nominationsCloseAt, campaignStartsAt, campaignEndsAt, votingStartsAt, votingEndsAt].every(Boolean)) return false;
     return nominationsOpenAt <= nominationsCloseAt
-      && nominationsCloseAt <= campaignStartsAt
       && campaignStartsAt <= campaignEndsAt
-      && campaignEndsAt <= votingStartsAt
       && votingStartsAt < votingEndsAt;
   }, [form]);
 
@@ -123,7 +121,7 @@ export default function ElectionPreparationWorkspace() {
           <Field label="Voting opens" type="date" value={form.votingStartsAt} onChange={(value) => update("votingStartsAt", value)} />
           <Field label="Voting closes" type="date" value={form.votingEndsAt} onChange={(value) => update("votingEndsAt", value)} />
         </div>
-        {attempted && !datesValid && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Complete all six dates and ensure the sequence is valid: nominations, campaign, then voting. Voting must close after it opens.</p>}
+        {attempted && !datesValid && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Complete all six dates and ensure each phase has a valid opening and closing date. The official approved timetable determines whether phases overlap or follow one another.</p>}
       </section>
 
       <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">

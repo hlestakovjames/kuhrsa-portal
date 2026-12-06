@@ -7,7 +7,6 @@ import LiveCommunicationDashboard from "@/components/administration/LiveCommunic
 import NotificationsWorkspace from "@/components/notifications/NotificationsWorkspace";
 import CommunicationActivityWorkspace from "@/components/administration/CommunicationActivityWorkspace";
 
-import Link from "next/link";
 
 type CommunicationView =
   | "dashboard"
@@ -89,12 +88,7 @@ function EmailView() {
 }
 
 function SmsView() {
-  return (
-    <div className="space-y-4">
-      <Header title="SMS" description="Review historical SMS notification records only. SMS sending remains deferred and no SMS will be dispatched from this workspace." />
-      <CommunicationActivityWorkspace channel="SMS" title="Stored SMS Records" description="These are historical records already stored in KUHRSA. Their presence does not mean SMS sending is currently enabled." />
-    </div>
-  );
+  return <CommunicationActivityWorkspace channel="SMS" title="Stored SMS Records" description="Review historical SMS notification records only. SMS sending remains deferred and no SMS will be dispatched from this workspace. These records do not mean SMS sending is currently enabled." />;
 }
 
 function TemplatesView() {

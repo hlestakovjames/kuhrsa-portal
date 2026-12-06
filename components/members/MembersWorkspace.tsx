@@ -1561,6 +1561,77 @@ export default function MembersWorkspace({
     }
   }
 
+  async function handleActivationAction(
+    member: Member,
+    action: "resend" | "revoke",
+  ) {
+    if (
+      action === "revoke" &&
+      !window.confirm(
+        `Revoke the current activation link for ${member.memberNumber}? The existing link will stop working immediately. The account and membership record will remain unchanged.`,
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    clearMessages();
+
+    try {
+      const result = await apiRequest<{
+        message: string;
+        notificationDelivery?: {
+          email?: { status?: string };
+        };
+        member: {
+          id: string;
+          memberNumber: string;
+          activationStatus: MemberActivationStatus;
+        };
+      }>(
+        `/membership-activation/${member.id}/${action}`,
+        { method: "POST" },
+      );
+
+      const updated = {
+        ...member,
+        activationStatus: result.member.activationStatus,
+      };
+
+      setMembers((current) =>
+        current.map((item) =>
+          item.id === updated.id ? updated : item,
+        ),
+      );
+      setSelectedMember(updated);
+
+      if (action === "revoke") {
+        setNotice(
+          `The activation link for ${member.memberNumber} has been revoked. The account remains inactive. You can issue a new link when ready.`,
+        );
+      } else {
+        const deliveryStatus = result.notificationDelivery?.email?.status;
+        setNotice(
+          deliveryStatus === "SENT"
+            ? `A fresh activation email was sent to ${member.user?.email ?? member.email ?? "the member"}.`
+            : deliveryStatus === "FAILED"
+              ? "The activation link was regenerated, but the email could not be delivered. Check the notification delivery record before retrying."
+              : "A fresh activation link was generated. Email delivery status is not confirmed.",
+        );
+      }
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : action === "revoke"
+            ? "Unable to revoke activation link."
+            : "Unable to resend activation email.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function handleMigrationFile(
     event: ChangeEvent<HTMLInputElement>,
   ) {
@@ -2343,6 +2414,18 @@ export default function MembersWorkspace({
                       "suspend",
                     )
                   }
+                  onResendActivation={() =>
+                    void handleActivationAction(
+                      selectedMember,
+                      "resend",
+                    )
+                  }
+                  onRevokeActivation={() =>
+                    void handleActivationAction(
+                      selectedMember,
+                      "revoke",
+                    )
+                  }
                 />
               )}
 
@@ -2666,6 +2749,8 @@ function MemberDetails({
   onApprove,
   onActivate,
   onSuspend,
+  onResendActivation,
+  onRevokeActivation,
 }: {
   member: Member;
   busy: boolean;
@@ -2674,6 +2759,8 @@ function MemberDetails({
   onApprove: () => void;
   onActivate: () => void;
   onSuspend: () => void;
+  onResendActivation: () => void;
+  onRevokeActivation: () => void;
 }) {
   const name =
     getMemberName(
@@ -3129,6 +3216,34 @@ function MemberDetails({
               Suspend
             </button>
           )}
+
+          {member.user &&
+            member.user.status !== "ACTIVE" &&
+            member.activationStatus !== "COMPLETED" &&
+            (member.source === "MANUAL_ENTRY" ||
+              member.source === "MIGRATION_IMPORT" ||
+              member.source === "MIGRATION_MANUAL") && (
+              <>
+                <button
+                  type="button"
+                  onClick={onResendActivation}
+                  disabled={busy}
+                  className="rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 px-4 py-3 text-sm font-black text-[#11799D] hover:bg-[#168DB8]/10 disabled:opacity-50"
+                >
+                  Resend Activation Email
+                </button>
+                {member.activationStatus === "PENDING" && (
+                  <button
+                    type="button"
+                    onClick={onRevokeActivation}
+                    disabled={busy}
+                    className="rounded-xl border border-rose-200 px-4 py-3 text-sm font-black text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    Revoke Activation Link
+                  </button>
+                )}
+              </>
+            )}
         </div>
       </div>
     </div>

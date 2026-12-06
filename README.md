@@ -100,3 +100,20 @@ Staff replies use the central notification service to create the member's in-app
 The member Communication > Feedback view now supports authenticated submissions and a persisted history of the member's own feedback. Members can see the submission reference, category, lifecycle status and any official staff response. Administration Communication > Member Feedback provides the organization-scoped review queue, status updates and official responses. Staff responses are persisted first and then handed to the central notification service; notification failure does not erase the response.
 
 The backend migration `20261206180000_add_member_feedback` must be applied before deploying the new feedback API/UI. This feature branch does not apply database migrations or deploy production.
+
+
+## Elections portal frontend expansion
+
+The Elections area reuses the existing authenticated portal, election-cycle API client, IEC setup workspace, separate General Assembly approval workspace, voter-roll controls, candidate review, and results/petitions workspaces. The IEC administration page includes an interactive lifecycle guide that distinguishes:
+
+1. Draft election preparation by an authorised Administrator or Super Administrator.
+2. Technical IEC setup and submission of seven proposed Commissioners.
+3. Separate General Assembly approval by authorised GA decision-makers.
+4. Official election authorisation, including the applicable organisational authority and university-approved timetable.
+5. Publication of election information independently of ballot opening.
+6. Controlled voting activation, subject to security and approval gates.
+7. Closure, petitions, finalisation, oath/assumption and archival.
+
+The lifecycle guide is explanatory frontend content; it does not create backend authorisation records, grant permissions or transition election states. The current portal still requires a consolidated official election-authorisation workflow and a member-facing electronic ballot interface. Remote electronic voting and remotely supervised assistance are intended design directions, not active voting functionality. Electronic voting must remain disabled until ballot secrecy, identity/ballot separation, exactly-once voting, replay/concurrency protection, auditability and independent security verification are complete.
+
+Existing backend API behavior is preserved. Do not replace API-backed election records with fixtures or treat a visible control as proof of an operational backend workflow.

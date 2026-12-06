@@ -16,7 +16,7 @@ type Campaign = {
   createdBy?: { id: string; firstName?: string | null; lastName?: string | null; email: string };
   reviewedBy?: { id: string; firstName?: string | null; lastName?: string | null; email: string } | null;
 };
-type Preview = { eligibleRecipients: number; subjectPreview: string; bodyPreview: string; dispatchEnabled: false; note: string };
+type Preview = { eligibleRecipients: number; subjectPreview: string; bodyPreview: string; dispatchEnabled: false; note: string; recipients: { id: string; firstName: string; lastName: string; memberNumber: string; category: string; email: string | null }[]; pagination: { page: number; limit: number; totalPages: number }; renderedFor: { id: string; name: string } | null };
 const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:3001";
 const categories = ["STUDENT", "ALUMNI", "LECTURER"] as const;
 
@@ -172,11 +172,13 @@ function CampaignsWorkspace() {
     catch (e) { setError(e instanceof Error ? e.message : "Unable to save draft."); }
     finally { setBusy(false); }
   };
-  const previewCampaign = async () => {
+  const previewCampaign = async (page = 1) => {
     if (!selected) return;
     setBusy(true); setError("");
-    try { setPreview(await api<Preview>(`/communication/campaigns/${selected.id}/preview`)); }
-    catch (e) { setError(e instanceof Error ? e.message : "Unable to preview campaign."); }
+    try {
+      const result = await api<Preview>(`/communication/campaigns/${selected.id}/preview?page=${page}&limit=25`);
+      setPreview(result);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to preview campaign."); }
     finally { setBusy(false); }
   };
   const action = async (path: string, body?: unknown) => {
@@ -219,12 +221,20 @@ function CampaignsWorkspace() {
           {selected.status === "PENDING_APPROVAL" && <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4"><p className="text-xs text-black/55">Independent review required. The campaign author cannot approve or reject their own submission.</p><label className="block space-y-1"><span className="text-xs font-bold text-black/55">Review note (required for rejection)</span><textarea rows={2} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} className={inputClass} /></label><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void action("approve")} className={primaryClass}>Approve campaign</button><button type="button" disabled={busy || reviewNote.trim().length < 5} onClick={() => void action("reject", { note: reviewNote })} className={secondaryClass}>Reject for revision</button><button type="button" disabled={busy} onClick={() => void previewCampaign()} className={secondaryClass}>Preview</button></div></div>}
           {selected.status === "APPROVED" && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Approved by an independent reviewer. No messages have been sent; dispatch is not enabled in this release.</div>}
           {selected.status === "REJECTED" && selected.reviewNote && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Reviewer feedback: {selected.reviewNote}</p>}
-          {preview && <div className="space-y-3 rounded-2xl border border-[#168DB8]/20 p-4"><div className="flex items-center justify-between gap-2"><h4 className="font-black text-[#0B2633]">Campaign preview</h4><span className="text-sm font-black text-[#168DB8]">{preview.eligibleRecipients.toLocaleString()} eligible recipients</span></div><p className="text-sm font-bold text-[#0B2633]">{preview.subjectPreview}</p><p className="whitespace-pre-wrap text-sm leading-6 text-black/65">{preview.bodyPreview}</p><p className="text-[10px] text-black/40">{preview.note}</p></div>}
+          {preview && <div className="space-y-4 rounded-2xl border border-[#168DB8]/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-black text-[#0B2633]">Live recipient preview</h4><span className="text-sm font-black text-[#168DB8]">{preview.eligibleRecipients.toLocaleString()} eligible recipients</span></div>
+            <div className="rounded-xl bg-[#F7FAFB] p-3"><p className="text-[10px] font-black uppercase tracking-wider text-black/40">Rendered content example{preview.renderedFor?.name ? ` · ${preview.renderedFor.name}` : ""}</p><p className="mt-2 text-sm font-bold text-[#0B2633]">{preview.subjectPreview}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-black/65">{preview.bodyPreview}</p></div>
+            <div><div className="mb-2 flex items-center justify-between gap-2"><h5 className="text-sm font-black text-[#0B2633]">Actual recipients</h5><span className="text-[10px] text-black/40">Page {preview.pagination.page} of {Math.max(1, preview.pagination.totalPages)}</span></div>
+              {preview.recipients.length === 0 ? <p className="rounded-xl bg-black/[0.03] p-4 text-xs text-black/50">No members currently meet this audience's eligibility rules.</p> : <div className="overflow-x-auto rounded-xl border border-black/[0.06]"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-[#F7FAFB] text-[10px] uppercase tracking-wide text-black/45"><tr><th className="px-3 py-2">Member</th><th className="px-3 py-2">Member number</th><th className="px-3 py-2">Category</th><th className="px-3 py-2">Email recipient</th></tr></thead><tbody className="divide-y divide-black/[0.05]">{preview.recipients.map((recipient) => <tr key={recipient.id}><td className="px-3 py-2.5 font-semibold text-[#0B2633]">{[recipient.firstName, recipient.lastName].filter(Boolean).join(" ") || "Name not linked"}</td><td className="px-3 py-2.5 text-black/60">{recipient.memberNumber}</td><td className="px-3 py-2.5 text-black/60">{recipient.category}</td><td className="px-3 py-2.5 text-black/60">{recipient.email ?? "No email"}</td></tr>)}</tbody></table></div>}
+              <div className="mt-3 flex items-center justify-between"><button type="button" disabled={busy || preview.pagination.page <= 1} onClick={() => void previewCampaign(preview.pagination.page - 1)} className={secondaryClass}>Previous</button><span className="text-[10px] text-black/40">Showing {preview.recipients.length} of {preview.eligibleRecipients.toLocaleString()}</span><button type="button" disabled={busy || preview.pagination.page >= preview.pagination.totalPages} onClick={() => void previewCampaign(preview.pagination.page + 1)} className={secondaryClass}>Next</button></div>
+            </div>
+            <p className="text-[10px] text-black/40">{preview.note}</p>
+          </div>}
           <div className="border-t border-black/[0.06] pt-4"><p className="text-[10px] font-black uppercase tracking-wider text-black/40">Saved content snapshot</p><p className="mt-2 text-sm font-bold text-[#0B2633]">{selected.subjectSnapshot}</p><p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-black/55">{selected.bodySnapshot}</p></div>
         </>}
       </section>
     </div>
-    <p className="text-xs text-black/40">This workflow prepares and approves campaign content only. It does not create notification delivery records, expose member email lists, send email, or dispatch SMS.</p>
+    <p className="text-xs text-black/40">This workflow prepares and approves campaign content only. Recipient preview is limited to authorized, organization-scoped staff and does not send email or dispatch SMS.</p>
   </div>;
 }
 

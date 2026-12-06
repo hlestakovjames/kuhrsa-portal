@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StudentEntitlementVerificationWorkspace from "@/components/administration/StudentEntitlementVerificationWorkspace";
 import {
   useCallback,
   useEffect,
@@ -1160,18 +1161,7 @@ export default function AdministrationMembershipWorkspace({
       );
 
     case "verification":
-      return (
-        <OperationalView
-          title="Member Verification"
-          description="Verify membership identity and current membership status."
-          items={[
-            "Member number lookup",
-            "Membership status verification",
-            "QR verification",
-            "Verification history",
-          ]}
-        />
-      );
+      return <StudentEntitlementVerificationWorkspace />;
 
     case "requests":
       return <RequestsView />;

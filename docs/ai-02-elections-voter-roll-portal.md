@@ -64,7 +64,7 @@ These portal changes do not claim that electronic voting, member ballot history,
 
 
 - Super Administrator and ordinary Administrator may create the election workspace, configure technical IEC setup, enter proposed Commissioner details and submit the proposed composition for General Assembly consideration through the dedicated setup permission. This technical setup does not constitute the IEC, approve Commissioners or confer Commissioner authority.
-- General Assembly approval remains a separate action for a separately authorized GA actor; platform-administrator privileges and System Owner status do not by themselves confer GA approval authority.
+- General Assembly approval is a separate, evidence-backed decision. Ordinary Administrator and Super Administrator roles do not gain GA authority from platform access. System Owner is a distinct protected platform authority and retains the owner-level exception; this does not make the System Owner an appointed Commissioner. The backend enforces creator separation and all workflow checks.
 - IEC operational and decision powers remain reserved for duly approved Commissioners under the protected IEC decision permissions.
 
 

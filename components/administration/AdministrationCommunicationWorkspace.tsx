@@ -1,5 +1,7 @@
 "use client";
 
+import OrganizationMessagesWorkspace from "@/components/administration/OrganizationMessagesWorkspace";
+
 import Link from "next/link";
 
 type CommunicationView =
@@ -35,27 +37,6 @@ const notifications = [
     audience: "Executives",
     channel: "In-app",
     status: "Draft",
-  },
-];
-
-const messages = [
-  {
-    subject: "Membership enquiry",
-    sender: "Member Support",
-    received: "08 Sep 2026",
-    status: "Open",
-  },
-  {
-    subject: "Event registration question",
-    sender: "Member Services",
-    received: "08 Sep 2026",
-    status: "Resolved",
-  },
-  {
-    subject: "Certificate verification enquiry",
-    sender: "External Contact",
-    received: "07 Sep 2026",
-    status: "Pending",
   },
 ];
 
@@ -343,43 +324,7 @@ function NotificationsView() {
 }
 
 function MessagesView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Messages"
-        description="Review and manage communication messages received by the association."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Open" value="12" />
-        <StatCard label="Pending" value="7" />
-        <StatCard label="Resolved" value="86" />
-      </section>
-
-      <section className="space-y-3">
-        {messages.map((item) => (
-          <div
-            key={item.subject}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.subject}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  From {item.sender} • {item.received}
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+  return <OrganizationMessagesWorkspace />;
 }
 
 function MembersView() {

@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - "ai-02/**"
   push:
     branches:
       - main

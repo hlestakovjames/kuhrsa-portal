@@ -55,6 +55,9 @@ export default function OrganizationFeedbackWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | FeedbackRecord["status"]>("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,6 +73,13 @@ export default function OrganizationFeedbackWorkspace() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const categories = Array.from(new Set(records.map((item) => item.category))).sort();
+  const filteredRecords = records.filter((item) => {
+    const query = search.trim().toLowerCase();
+    const matchesSearch = !query || [item.subject, item.reference, item.message, item.member.memberNumber, item.member.user?.firstName, item.member.user?.lastName, item.member.user?.email].some((value) => value?.toLowerCase().includes(query));
+    return matchesSearch && (statusFilter === "ALL" || item.status === statusFilter) && (categoryFilter === "ALL" || item.category === categoryFilter);
+  });
 
   const selectRecord = async (record: FeedbackRecord) => {
     setActive(record);

@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { getToken } from "@/lib/auth";
+import { getToken, PortalType } from "@/lib/auth";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ??
   "http://localhost:3001";
 
-export default function MemberNotificationBell() {
+export default function MemberNotificationBell({ portal }: { portal: PortalType }) {
   const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
 
@@ -65,7 +65,7 @@ export default function MemberNotificationBell() {
   }, [pathname, refreshCount]);
 
   const hasUnread = (unreadCount ?? 0) > 0;
-  const accessibleLabel =
+  const href = portal === "administration"\n    ? "/administration/notifications"\n    : portal === "executive"\n      ? "/executive/communication/notifications"\n      : "/dashboard/communication/notifications";\n  const accessibleLabel =
     unreadCount === null
       ? "Notifications"
       : unreadCount > 0
@@ -74,7 +74,7 @@ export default function MemberNotificationBell() {
 
   return (
     <Link
-      href="/dashboard/communication/notifications"
+      href={href}
       aria-label={accessibleLabel}
       title={accessibleLabel}
       className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 text-[#0B2633] transition hover:border-[#168DB8]/30 hover:bg-[#168DB8]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168DB8] focus-visible:ring-offset-2"

@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth";
 
 import DashboardSidebar from "./DashboardSidebar";
+import MemberNotificationBell from "./MemberNotificationBell";
 
 type DashboardShellProps = {
   portal: PortalType;
@@ -88,6 +89,8 @@ export default function DashboardShell({
             </div>
 
             <div className="flex items-center gap-3">
+              {portal === "member" && <MemberNotificationBell />}
+
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-bold text-[#0B2633]">
                   {user.email}

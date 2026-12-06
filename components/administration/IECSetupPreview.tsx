@@ -120,7 +120,7 @@ export default function IECSetupPreview() {
       <section className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
         <h3 className="text-sm font-black text-[#0B2633]">Commissioners' internal leadership</h3>
         <p className="mt-2 text-sm leading-6 text-amber-900">
-          The Constitution requires the seven approved Commissioners to elect their own Chairperson, Vice Chairperson and Secretary. The current API records one actor's selected target and a free-text reference; it does not yet capture or verify the collective decision. Office assignment is therefore unavailable until the collective decision and evidence contract is approved and implemented.
+          The Constitution requires the seven approved Commissioners to elect their own Chairperson, Vice Chairperson and Secretary. The member Commissioner workspace now records each collective election result with the meeting date, resolution reference, attendance and vote breakdown. The platform preserves this as submitted evidence; it does not independently verify the underlying meeting or invent a quorum, voting method or winning threshold. Only approved Commissioners can submit these records.
         </p>
       </section>
 

@@ -3217,7 +3217,8 @@ function MemberDetails({
             </button>
           )}
 
-          {member.user?.status !== "ACTIVE" &&
+          {member.user &&
+            member.user.status !== "ACTIVE" &&
             member.activationStatus !== "COMPLETED" &&
             (member.source === "MANUAL_ENTRY" ||
               member.source === "MIGRATION_IMPORT" ||

@@ -21,7 +21,7 @@ type ConversationRecord = {
     id: string;
     memberNumber: string;
     category: string;
-    user?: { firstName: string | null; lastName: string | null; email: string } | null;
+    user?: { id: string; firstName: string | null; lastName: string | null; email: string } | null;
   };
   latestMessage?: Pick<MessageRecord, "id" | "body" | "senderUserId" | "createdAt" | "readAt"> | null;
   messages?: MessageRecord[];

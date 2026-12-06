@@ -33,6 +33,7 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").rep
 const protectedPermission = (code: string) =>
   code.startsWith("users.") ||
   code.startsWith("system.") ||
+  code.startsWith("elections.iec.") ||
   [
     "governance.assignments.create",
     "governance.assignments.update",
@@ -41,6 +42,13 @@ const protectedPermission = (code: string) =>
     "governance.assignments.revoke",
     "governance.positions.manage",
     "governance.terms.manage",
+    "elections.candidates.review",
+    "elections.candidates.approve",
+    "elections.eligibility.manage",
+    "elections.voters.manage",
+    "elections.voters.roll.freeze",
+    "elections.voting.manage",
+    "elections.results.finalize",
   ].includes(code);
 
 async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
@@ -276,6 +284,8 @@ export default function RoleManagementWorkspace({ view }: { view: View }) {
               <Panel>
                 <h3 className="text-sm font-black text-[#0B2633]">Assign this role</h3>
                 <p className="mt-1 text-xs leading-5 text-black/45">System Owner identities cannot be assigned. MEMBER is the automatic baseline and cannot be reassigned here. Super Administrator and Administrator appointments require dedicated protected permissions and enforce organization limits.</p>
+                {detail.code === "GENERAL_ASSEMBLY_DECISION_AUTHORITY" ? <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Protected authority: only the System Owner can assign or revoke this role, and the recipient must have an active verified KUHRSA membership. Platform Administrators and Super Administrators cannot hold GA decision authority.</p> : null}
+                {detail.code === "IEC_COMMISSIONER" ? <p className="mt-3 rounded-xl border border-[#168DB8]/20 bg-[#168DB8]/5 p-3 text-xs leading-5 text-[#0B2633]">System-managed authority: this role is assigned automatically only after all seven proposed Commissioners receive individual GA approval. It cannot be manually assigned or revoked here.</p> : null}
                 <form onSubmit={assignUser} className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-bold text-black/55 sm:col-span-2">User
                     <select required value={userId} onChange={(e) => setUserId(e.target.value)} className="mt-1.5 w-full rounded-xl border bg-white px-3 py-2.5 text-sm">
@@ -285,7 +295,7 @@ export default function RoleManagementWorkspace({ view }: { view: View }) {
                   </label>
                   <label className="text-xs font-bold text-black/55">Starts at{detail.code === "ADMINISTRATOR" || detail.code === "EXECUTIVE" ? " (required)" : " (optional)"}<input type="datetime-local" required={detail.code === "ADMINISTRATOR" || detail.code === "EXECUTIVE"} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm" /></label>
                   <label className="text-xs font-bold text-black/55">Ends at{detail.code === "SUPER_ADMINISTRATOR" ? " (not applicable)" : detail.code === "ADMINISTRATOR" || detail.code === "EXECUTIVE" ? " (required)" : " (optional)"}<input type="datetime-local" disabled={detail.code === "SUPER_ADMINISTRATOR"} required={detail.code === "ADMINISTRATOR" || detail.code === "EXECUTIVE"} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm" /></label>
-                  <div className="sm:col-span-2"><ActionButton type="submit" disabled={busy || !userId || detail.code === "MEMBER"}>Assign role</ActionButton></div>
+                  <div className="sm:col-span-2"><ActionButton type="submit" disabled={busy || !userId || detail.code === "MEMBER" || detail.code === "IEC_COMMISSIONER"}>Assign role</ActionButton></div>
                 </form>
               </Panel>
               <Panel>
@@ -293,7 +303,7 @@ export default function RoleManagementWorkspace({ view }: { view: View }) {
                 <div className="mt-3 divide-y divide-black/[0.05]">
                   {detail.users.map((u) => <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div><p className="text-sm font-bold text-[#0B2633]">{u.email}</p><p className="mt-1 text-[10px] text-black/45">{u.startsAt ? new Date(u.startsAt).toLocaleString() : "Start not set"} · {u.endsAt ? new Date(u.endsAt).toLocaleString() : "No end date"} · {u.revokedAt ? "Revoked" : u.isActive ? "Active" : "Scheduled / expired"}</p></div>
-                    {!detail.isSystemRole || detail.code !== "MEMBER" ? <ActionButton tone="danger" disabled={busy || u.isSystemOwner || Boolean(u.revokedAt) || detail.code === "MEMBER"} onClick={() => void revokeUser(u.id)}>Revoke</ActionButton> : null}
+                    {!detail.isSystemRole || detail.code !== "MEMBER" ? <ActionButton tone="danger" disabled={busy || u.isSystemOwner || Boolean(u.revokedAt) || detail.code === "MEMBER" || detail.code === "IEC_COMMISSIONER"} onClick={() => void revokeUser(u.id)}>Revoke</ActionButton> : null}
                   </div>)}
                   {detail.users.length === 0 ? <p className="py-4 text-xs text-black/40">No assignments are recorded for this role.</p> : null}
                 </div>

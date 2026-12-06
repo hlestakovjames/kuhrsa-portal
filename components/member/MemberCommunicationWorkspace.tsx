@@ -174,33 +174,69 @@ function formatNotificationDate(value: string) {
       });
 }
 
-function MemberNotificationCountTile() {
+function MemberCommunicationSummary() {
   const router = useRouter();
-  const [count, setCount] = useState<number | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  const [unread, setUnread] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    notificationRequest<{ unreadCount: number }>("/notifications/me/unread-count")
-      .then((result) => {
-        if (active) setCount(result.unreadCount);
-      })
-      .catch((loadError) => {
-        if (!active) return;
-        const message = loadError instanceof Error ? loadError.message : "Unavailable";
-        if (/session|sign in/i.test(message)) router.replace("/login");
-        setError(message);
-      });
-    return () => {
-      active = false;
-    };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [feed, unreadResult] = await Promise.all([
+        notificationRequest<MemberNotificationList>("/notifications/me?limit=1"),
+        notificationRequest<{ unreadCount: number }>("/notifications/me/unread-count"),
+      ]);
+      setTotal(feed.pagination.total);
+      setUnread(unreadResult.unreadCount);
+    } catch (loadError) {
+      const message = loadError instanceof Error ? loadError.message : "Unable to load communication activity.";
+      if (/session|sign in/i.test(message)) router.replace("/login");
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
   }, [router]);
 
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const read = total !== null && unread !== null
+    ? Math.max(0, total - unread)
+    : null;
+
   return (
-    <InfoTile
-      label="Unread Notifications"
-      value={count === null ? (error ? "Unavailable" : "Loading…") : String(count)}
-    />
+    <section className="mt-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-black uppercase tracking-[0.14em] text-[#168DB8]">
+          Your notification activity
+        </p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="rounded-xl border border-black/10 px-3 py-2 text-xs font-bold text-[#0B2633] hover:bg-black/[0.03] disabled:opacity-50"
+        >
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {error}
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <InfoTile label="Total Notifications" value={loading && total === null ? "Loading…" : total === null ? "Unavailable" : String(total)} />
+        <InfoTile label="Unread Notifications" value={loading && unread === null ? "Loading…" : unread === null ? "Unavailable" : String(unread)} />
+        <InfoTile label="Read Notifications" value={loading && read === null ? "Loading…" : read === null ? "Unavailable" : String(read)} />
+      </div>
+      <p className="mt-3 text-xs leading-5 text-black/40">
+        Counts are drawn from notifications belonging to your authenticated KUHRSA account.
+      </p>
+    </section>
   );
 }
 
@@ -385,30 +421,7 @@ export default function MemberCommunicationWorkspace({
             description="Manage KUHRSA notifications, messages, support requests, feedback and communication preferences."
           />
 
-          <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MemberNotificationCountTile />
-
-            <InfoTile
-              label="Unread Messages"
-              value={String(
-                mock.overview.unreadMessages,
-              )}
-            />
-
-            <InfoTile
-              label="Open Requests"
-              value={String(
-                mock.overview.openRequests,
-              )}
-            />
-
-            <InfoTile
-              label="Preferred Channel"
-              value={
-                mock.overview.preferredChannel
-              }
-            />
-          </section>
+          <MemberCommunicationSummary />
 
           <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
             <div className="rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">

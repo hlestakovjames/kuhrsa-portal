@@ -243,10 +243,10 @@ function getMemberSections(): NavSection[] {
     },
     {
       id: "elections",
-      label: "Elections",
+      label: "Election Portal",
       items: [
         {
-          label: "Elections Overview",
+          label: "Open Election Portal",
           href: "/dashboard/elections",
           icon: "elections",
         },
@@ -1006,6 +1006,11 @@ function getAdministrationSections(): NavSection[] {
       id: "elections",
       label: "Elections",
       items: [
+        {
+          label: "Election Preparation",
+          href: "/administration/elections/preparation",
+          icon: "elections",
+        },
         {
           label: "Elections Dashboard",
           href: "/administration/elections",

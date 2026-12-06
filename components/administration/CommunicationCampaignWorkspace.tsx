@@ -128,8 +128,10 @@ function CampaignsWorkspace() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selected, setSelected] = useState<Campaign | null>(null);
   const [title, setTitle] = useState("");
+  const [newTitle, setNewTitle] = useState("");
   const [templateId, setTemplateId] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [newCategories, setNewCategories] = useState<string[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [loading, setLoading] = useState(true);
@@ -157,8 +159,8 @@ function CampaignsWorkspace() {
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
-      const created = await api<Campaign>("/communication/campaigns", "POST", { title, templateId, categories: selectedCategories });
-      setNotice("Campaign draft saved. Nothing has been sent."); setTitle(""); setTemplateId(""); setSelectedCategories([]);
+      const created = await api<Campaign>("/communication/campaigns", "POST", { title: newTitle, templateId, categories: newCategories });
+      setNotice("Campaign draft saved. Nothing has been sent."); setNewTitle(""); setTemplateId(""); setNewCategories([]);
       await load(); choose(created);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to create campaign draft."); }
     finally { setBusy(false); }
@@ -188,6 +190,7 @@ function CampaignsWorkspace() {
     finally { setBusy(false); }
   };
   const toggleCategory = (category: string) => setSelectedCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category]);
+  const toggleNewCategory = (category: string) => setNewCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category]);
 
   return <div className="space-y-5">
     <SectionHeading title="Communication Campaigns" description="Prepare member email announcements, preview the eligible audience, and submit drafts for independent review. Approval does not dispatch messages." />
@@ -197,9 +200,9 @@ function CampaignsWorkspace() {
       <div className="space-y-5">
         <form onSubmit={create} className="space-y-4 rounded-3xl border border-black/[0.06] bg-white p-5">
           <h3 className="font-black text-[#0B2633]">Create campaign draft</h3>
-          <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Campaign title</span><input required value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} /></label>
+          <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Campaign title</span><input required value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={inputClass} /></label>
           <label className="block space-y-1.5"><span className="text-xs font-bold text-black/55">Template</span><select required value={templateId} onChange={(e) => setTemplateId(e.target.value)} className={inputClass}><option value="">Select a template</option>{templates.map((item) => <option key={item.id} value={item.id}>{item.name} · v{item.currentVersion}</option>)}</select></label>
-          <div><p className="mb-2 text-xs font-bold text-black/55">Audience categories</p><div className="flex flex-wrap gap-3">{categories.map((category) => <label key={category} className="flex items-center gap-2 text-xs text-black/65"><input type="checkbox" checked={selectedCategories.includes(category)} onChange={() => toggleCategory(category)} />{category}</label>)}</div><p className="mt-2 text-[10px] text-black/40">Leave all unchecked to include every active member with an email address.</p></div>
+          <div><p className="mb-2 text-xs font-bold text-black/55">Audience categories</p><div className="flex flex-wrap gap-3">{categories.map((category) => <label key={category} className="flex items-center gap-2 text-xs text-black/65"><input type="checkbox" checked={newCategories.includes(category)} onChange={() => toggleNewCategory(category)} />{category}</label>)}</div><p className="mt-2 text-[10px] text-black/40">Leave all unchecked to include every active member with an email address.</p></div>
           <button disabled={busy || templates.length === 0} className={primaryClass}>Save campaign draft</button>
           {templates.length === 0 && <p className="text-xs text-amber-700">Create an active template before starting a campaign.</p>}
         </form>

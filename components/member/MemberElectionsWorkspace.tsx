@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { electionsApi } from "@/lib/elections-api";
+import MemberVotingAccessPanel from "@/components/member/MemberVotingAccessPanel";
 
 type ElectionsView =
   | "overview" | "active" | "information" | "candidates"
@@ -95,7 +96,7 @@ export default function MemberElectionsWorkspace({ view }: Props) {
     setLoading(true);
     setError("");
     const needsCycles = view === "overview" || view === "active" || view === "information";
-    const needsEligibility = view === "overview" || view === "eligibility";
+    const needsEligibility = view === "overview" || view === "eligibility" || view === "voting";
     const needsApplications = view === "overview" || view === "candidates";
 
     Promise.allSettled([
@@ -124,7 +125,7 @@ export default function MemberElectionsWorkspace({ view }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <Header title={titleByView[view]} description="Member election information is loaded from KUHRSA's election services. Only published or authorized workflow data is presented as live information." />
+      <Header title={titleByView[view]} description="Member election information is presented from KUHRSA election services where the backend integration is available. No sample election records or ballot actions are presented as live." />
       <Link href="/dashboard/elections/iec-leadership" className="inline-flex rounded-xl border border-[#168DB8]/20 bg-white px-4 py-3 text-sm font-bold text-[#0B2633] hover:bg-[#F8FBFC]">IEC Commissioner leadership workspace</Link>
       {error && <Notice tone="warning">{error}</Notice>}
 
@@ -194,9 +195,7 @@ export default function MemberElectionsWorkspace({ view }: Props) {
       )}
 
       {view === "voting" && (
-        <Notice tone="warning">
-          This portal does not collect or store votes. Physical voting, when approved, is administered under the Electoral Commission's documented process. Electronic voting remains unavailable until anonymous ballot storage, identity-choice separation and exactly-once vote handling have been implemented and independently reviewed.
-        </Notice>
+        <MemberVotingAccessPanel eligibility={eligibility} loading={loading} />
       )}
       {view === "record" && (
         <Notice>No electronic ballot record is available in this portal because electronic voting is not implemented. This does not imply that a member has or has not voted in a physical election.</Notice>

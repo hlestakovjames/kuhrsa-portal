@@ -77,7 +77,7 @@ function DashboardView() {
 
   return (
     <div className="space-y-6">
-      <Header title="Elections Dashboard" description="Backend-backed oversight of configured election cycles and their Electoral Commission status. Other workflows are shown only where their integrations are available." />
+      <Header title="Elections Dashboard" description="Election administration overview. The portal includes Elections API workflows, but the Elections implementation is not yet registered in the current backend main baseline. No sample records are shown." />
       <section className="grid gap-4 sm:grid-cols-2">
         <StatCard label="Election Cycles" value={loading ? "—" : String(cycles.length)} />
         <StatCard label="Active Electoral Commissions" value={loading ? "—" : String(activeCommissions)} />
@@ -85,7 +85,7 @@ function DashboardView() {
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-black text-[#0B2633]">Election Cycles</h2>
-          <p className="mt-1 text-sm text-black/40">Live records returned by the Elections API.</p>
+          <p className="mt-1 text-sm text-black/40">Records will appear when the Elections backend integration is available.</p>
         </div>
         <CycleList cycles={cycles} loading={loading} error={error} />
       </section>
@@ -115,7 +115,7 @@ function ElectionsView() {
   const { cycles, loading, error } = useElectionCycles();
   return (
     <div className="space-y-6">
-      <Header title="Elections" description="View the election cycles persisted by the backend." />
+      <Header title="Elections" description="View election cycles when the Elections backend integration is available." />
       <CycleList cycles={cycles} loading={loading} error={error} />
     </div>
   );

@@ -95,8 +95,8 @@ export default function IECSetupPreview() {
   return (
     <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] sm:p-8">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div><p className="text-xs font-black uppercase tracking-[0.15em] text-[#CE26A4]">Connected IEC setup</p><h2 className="mt-2 text-xl font-black text-[#0B2633]">IEC technical setup</h2><p className="mt-2 text-sm leading-6 text-black/50">Super Administrators and authorised Administrators may prepare the technical IEC workspace and submit seven proposed Commissioners for General Assembly consideration. The System Owner is a distinct protected platform authority, not an ordinary Administrator or Super Administrator, and retains the owner-level exception enforced by the backend. Setup does not constitute the IEC or appoint Commissioners; operational IEC decisions remain reserved for duly approved Commissioners.</p></div>
-        <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-black uppercase text-amber-700">Setup only · Not operational</span>
+        <div><p className="text-xs font-black uppercase tracking-[0.15em] text-[#CE26A4]">IEC technical setup interface</p><h2 className="mt-2 text-xl font-black text-[#0B2633]">IEC technical setup</h2><p className="mt-2 text-sm leading-6 text-black/50">The intended setup workflow allows Super Administrators and authorised Administrators to prepare the technical IEC workspace and submit seven proposed Commissioners for General Assembly consideration. The System Owner is a distinct protected platform authority, not an ordinary Administrator or Super Administrator, and retains the owner-level exception enforced by the backend. Setup does not constitute the IEC or appoint Commissioners; operational IEC decisions remain reserved for duly approved Commissioners.</p></div>
+        <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-black uppercase text-amber-700">Backend integration pending</span>
       </div>
 
       <div className="mt-6 grid gap-5 md:grid-cols-2">

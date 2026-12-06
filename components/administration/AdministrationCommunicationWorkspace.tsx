@@ -4,6 +4,7 @@ import OrganizationMessagesWorkspace from "@/components/administration/Organizat
 import OrganizationSupportWorkspace from "@/components/administration/OrganizationSupportWorkspace";
 import OrganizationFeedbackWorkspace from "@/components/administration/OrganizationFeedbackWorkspace";
 import LiveCommunicationDashboard from "@/components/administration/LiveCommunicationDashboard";
+import NotificationsWorkspace from "@/components/notifications/NotificationsWorkspace";
 
 import Link from "next/link";
 
@@ -23,27 +24,6 @@ type CommunicationView =
 type Props = {
   view: CommunicationView;
 };
-
-const notifications = [
-  {
-    title: "AGM reminder",
-    audience: "All Members",
-    channel: "In-app",
-    status: "Published",
-  },
-  {
-    title: "Membership renewal reminder",
-    audience: "Active Members",
-    channel: "Email",
-    status: "Scheduled",
-  },
-  {
-    title: "Executive meeting notice",
-    audience: "Executives",
-    channel: "In-app",
-    status: "Draft",
-  },
-];
 
 const memberCommunications = [
   {
@@ -175,43 +155,7 @@ function DashboardView() {
 }
 
 function NotificationsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Notifications"
-        description="Manage administrative notifications and in-portal communication."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Sent" value="1,684" />
-        <StatCard label="Scheduled" value="18" />
-        <StatCard label="Drafts" value="7" />
-      </section>
-
-      <section className="space-y-3">
-        {notifications.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  Audience: {item.audience} • Channel: {item.channel}
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+  return <NotificationsWorkspace />;
 }
 
 function MessagesView() {

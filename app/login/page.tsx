@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   FormEvent,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -205,6 +206,15 @@ export default function LoginPage() {
 
   const [mode, setMode] =
     useState<AccessMode>("login");
+
+  // Activation is a mode within the login page. Email links use
+  // /login?mode=activate so recipients land directly in that flow.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "activate") {
+      setMode("activate");
+    }
+  }, []);
 
   const [
     loginIdentifier,

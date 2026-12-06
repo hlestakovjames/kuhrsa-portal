@@ -21,6 +21,7 @@ import MemberEventsActivitiesWorkspace from "@/components/member/MemberEventsAct
 import MemberFinanceWorkspace from "@/components/member/MemberFinanceWorkspace";
 import MemberMembershipWorkspace from "@/components/member/MemberMembershipWorkspace";
 import MemberServicesWorkspace from "@/components/member/MemberServicesWorkspace";
+import OrganizationCommunicationSummary from "@/components/communication/OrganizationCommunicationSummary";
 
 type MemberView =
   | "overview"
@@ -920,6 +921,10 @@ function ExistingPortalWorkspace({
           }
         />
       </section>
+
+      {/\b(communication|notification)s?\b/i.test(title) && (
+        <OrganizationCommunicationSummary audience="administration" />
+      )}
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <QuickLinks

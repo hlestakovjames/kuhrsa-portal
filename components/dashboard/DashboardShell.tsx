@@ -89,7 +89,7 @@ export default function DashboardShell({
             </div>
 
             <div className="flex items-center gap-3">
-              {portal === "member" && <MemberNotificationBell />}
+              <MemberNotificationBell portal={portal} />
 
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-bold text-[#0B2633]">

@@ -41,6 +41,7 @@ type NavItem = {
   label: string;
   href: string;
   icon: IconType;
+  external?: boolean;
 };
 
 type NavSection = {
@@ -247,43 +248,9 @@ function getMemberSections(): NavSection[] {
       items: [
         {
           label: "Open Election Portal",
-          href: "/dashboard/elections",
+          href: "https://kuhrsa-election-portal.vercel.app/",
           icon: "elections",
-        },
-        {
-          label: "Active Elections",
-          href: "/dashboard/elections/active",
-          icon: "elections",
-        },
-        {
-          label: "Election Information",
-          href: "/dashboard/elections/information",
-          icon: "elections",
-        },
-        {
-          label: "Candidates",
-          href: "/dashboard/elections/candidates",
-          icon: "users",
-        },
-        {
-          label: "Eligibility",
-          href: "/dashboard/elections/eligibility",
-          icon: "elections",
-        },
-        {
-          label: "Voting",
-          href: "/dashboard/elections/voting",
-          icon: "elections",
-        },
-        {
-          label: "My Voting Record",
-          href: "/dashboard/elections/record",
-          icon: "elections",
-        },
-        {
-          label: "Results",
-          href: "/dashboard/elections/results",
-          icon: "reports",
+          external: true,
         },
       ],
     },
@@ -577,6 +544,18 @@ function getExecutiveSections(): NavSection[] {
           label: "Participation Reports",
           href: "/executive/reports/participation",
           icon: "reports",
+        },
+      ],
+    },
+    {
+      id: "elections",
+      label: "Election Portal",
+      items: [
+        {
+          label: "Open Election Portal",
+          href: "https://kuhrsa-election-portal.vercel.app/",
+          icon: "elections",
+          external: true,
         },
       ],
     },
@@ -1004,62 +983,13 @@ function getAdministrationSections(): NavSection[] {
     },
     {
       id: "elections",
-      label: "Elections",
+      label: "Election Portal",
       items: [
         {
-          label: "Election Preparation",
-          href: "/administration/elections/preparation",
+          label: "Open Election Portal",
+          href: "https://kuhrsa-election-portal.vercel.app/",
           icon: "elections",
-        },
-        {
-          label: "Elections Dashboard",
-          href: "/administration/elections",
-          icon: "elections",
-        },
-        {
-          label: "Elections",
-          href: "/administration/elections/all",
-          icon: "elections",
-        },
-        {
-          label: "Election Positions",
-          href: "/administration/elections/positions",
-          icon: "elections",
-        },
-        {
-          label: "Candidates",
-          href: "/administration/elections/candidates",
-          icon: "users",
-        },
-        {
-          label: "Eligibility",
-          href: "/administration/elections/eligibility",
-          icon: "elections",
-        },
-        {
-          label: "Voter Register",
-          href: "/administration/elections/voters",
-          icon: "users",
-        },
-        {
-          label: "Voting",
-          href: "/administration/elections/voting",
-          icon: "elections",
-        },
-        {
-          label: "Results",
-          href: "/administration/elections/results",
-          icon: "reports",
-        },
-        {
-          label: "Election Reports",
-          href: "/administration/elections/reports",
-          icon: "reports",
-        },
-        {
-          label: "Election Audit",
-          href: "/administration/elections/audit",
-          icon: "reports",
+          external: true,
         },
       ],
     },
@@ -1258,11 +1188,6 @@ function getAdministrationSections(): NavSection[] {
         {
           label: "Activity Reports",
           href: "/administration/reports/activities",
-          icon: "reports",
-        },
-        {
-          label: "Election Reports",
-          href: "/administration/reports/elections",
           icon: "reports",
         },
         {
@@ -2005,6 +1930,8 @@ export default function DashboardSidebar({
                             <Link
                               key={`${section.id}-${item.href}`}
                               href={item.href}
+                              target={item.external ? "_blank" : undefined}
+                              rel={item.external ? "noopener noreferrer" : undefined}
                               onClick={() =>
                                 handleNavigation(
                                   section.id,

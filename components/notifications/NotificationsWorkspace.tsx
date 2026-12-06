@@ -662,6 +662,12 @@ export default function NotificationsWorkspace() {
     skipped: number;
   } | null>(null);
 
+  const [bulkActivationSummary, setBulkActivationSummary] = useState<{
+    pendingRevocation: number;
+    eligibleForResend: number;
+  } | null>(null);
+  const [bulkActivationSummaryLoading, setBulkActivationSummaryLoading] = useState(true);
+
   const limit = 25;
 
   const loadSummary =
@@ -695,6 +701,25 @@ export default function NotificationsWorkspace() {
         setSummaryLoading(false);
       }
     }, [router]);
+
+  const loadBulkActivationSummary = useCallback(async () => {
+    setBulkActivationSummaryLoading(true);
+    try {
+      const result = await apiRequest<{
+        pendingRevocation: number;
+        eligibleForResend: number;
+      }>("/membership-activation/bulk-summary");
+      setBulkActivationSummary(result);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to load activation-link eligibility.",
+      );
+    } finally {
+      setBulkActivationSummaryLoading(false);
+    }
+  }, []);
 
   const loadNotifications =
     useCallback(async () => {
@@ -792,6 +817,10 @@ export default function NotificationsWorkspace() {
       window.clearTimeout(timer);
     };
   }, [loadSummary]);
+
+  useEffect(() => {
+    void loadBulkActivationSummary();
+  }, [loadBulkActivationSummary]);
 
   useEffect(() => {
     const timer =
@@ -911,10 +940,15 @@ export default function NotificationsWorkspace() {
   async function handleBulkActivation(action: "revoke" | "resend") {
     if (bulkActivationBusy) return;
 
+    const eligibleCount = action === "revoke"
+      ? bulkActivationSummary?.pendingRevocation ?? 0
+      : bulkActivationSummary?.eligibleForResend ?? 0;
+    if (eligibleCount < 1) return;
+
     const confirmed = window.confirm(
       action === "revoke"
-        ? "Revoke every currently valid pending activation link for this organization? This only invalidates activation links. It will not delete member accounts or records, change membership approval, cancel membership, or affect payments."
-        : "Generate fresh activation links and send activation emails to every eligible inactive manual-entry or migrated member with an email address in this organization? Existing links will be replaced. This will send email only; no SMS will be sent. Member accounts and membership records will remain unchanged.",
+        ? `Revoke all ${eligibleCount} currently valid pending activation links for this organization? This only invalidates activation links. It will not delete member accounts or records, change membership approval, cancel membership, or affect payments.`
+        : `Generate fresh activation links and send activation emails to all ${eligibleCount} eligible inactive manual-entry or migrated members with an email address in this organization? Existing links will be replaced. This will send email only; no SMS will be sent. Member accounts and membership records will remain unchanged.`,
     );
 
     if (!confirmed) return;
@@ -940,7 +974,11 @@ export default function NotificationsWorkspace() {
       );
 
       setBulkActivationResult({ action, ...result });
-      await Promise.all([loadNotifications(), loadSummary()]);
+      await Promise.all([
+        loadNotifications(),
+        loadSummary(),
+        loadBulkActivationSummary(),
+      ]);
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -1027,18 +1065,22 @@ export default function NotificationsWorkspace() {
           <button
             type="button"
             onClick={() => void handleBulkActivation("revoke")}
-            disabled={bulkActivationBusy !== null || summaryLoading || bulkRetrying}
+            disabled={bulkActivationBusy !== null || summaryLoading || bulkRetrying || bulkActivationSummaryLoading || !bulkActivationSummary || bulkActivationSummary.pendingRevocation < 1}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {bulkActivationBusy === "revoke" ? "Revoking links…" : "Revoke All Pending Activation Links"}
+            {bulkActivationBusy === "revoke"
+              ? "Revoking links…"
+              : `Revoke All Pending Activation Links (${bulkActivationSummaryLoading ? "…" : bulkActivationSummary?.pendingRevocation ?? 0})`}
           </button>
           <button
             type="button"
             onClick={() => void handleBulkActivation("resend")}
-            disabled={bulkActivationBusy !== null || summaryLoading || bulkRetrying}
+            disabled={bulkActivationBusy !== null || summaryLoading || bulkRetrying || bulkActivationSummaryLoading || !bulkActivationSummary || bulkActivationSummary.eligibleForResend < 1}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#168DB8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#11799D] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {bulkActivationBusy === "resend" ? "Sending activation emails…" : "Resend All Activation Emails"}
+            {bulkActivationBusy === "resend"
+              ? "Sending activation emails…"
+              : `Resend All Activation Emails (${bulkActivationSummaryLoading ? "…" : bulkActivationSummary?.eligibleForResend ?? 0})`}
           </button>
           {summary.statuses.failed > 0 && (
             <button

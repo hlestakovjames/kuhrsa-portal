@@ -161,8 +161,16 @@ function CampaignsWorkspace() {
   }, [selected?.id]);
   useEffect(() => { void load(); }, [load]);
 
+  const loadDelivery = async (campaignId: string, page = 1) => {
+    const result = await api<DeliverySummary>(`/communication/campaigns/${campaignId}/delivery?page=${page}&limit=25`);
+    setDelivery(result);
+    setSelected((current) => current?.id === campaignId ? { ...current, status: result.campaign.status } : current);
+  };
   const choose = (item: Campaign) => {
-    setSelected(item); setTitle(item.title); setSelectedCategories(item.audience?.categories ?? []); setPreview(null); setReviewNote("");
+    setSelected(item); setTitle(item.title); setSelectedCategories(item.audience?.categories ?? []); setPreview(null); setDelivery(null); setReviewNote("");
+    if (["DISPATCHING", "PAUSED", "PARTIALLY_FAILED", "COMPLETED", "CANCELLED"].includes(item.status)) {
+      void loadDelivery(item.id).catch((e) => setError(e instanceof Error ? e.message : "Unable to load campaign delivery."));
+    }
   };
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");

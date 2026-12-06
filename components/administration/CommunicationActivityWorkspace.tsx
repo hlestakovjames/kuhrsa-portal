@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { getToken } from "@/lib/auth";
 
 type Channel = "EMAIL" | "SMS" | "IN_APP" | null;
@@ -95,9 +95,9 @@ export default function CommunicationActivityWorkspace({ channel, title, descrip
       {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{error}</p>}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label={channel ? `${channel.replace("_", "-")} Records` : "All Records"} value={channelTotal ?? (loading ? "Loading…" : "Unavailable")} />
-        <Metric label="Sent" value={summary ? summary.statuses.sent : loading ? "Loading…" : "Unavailable"} />
-        <Metric label="Failed" value={summary ? summary.statuses.failed : loading ? "Loading…" : "Unavailable"} />
-        <Metric label="Pending" value={summary ? summary.statuses.pending : loading ? "Loading…" : "Unavailable"} />
+        <Metric label="Org. Sent" value={summary ? summary.statuses.sent : loading ? "Loading…" : "Unavailable"} />
+        <Metric label="Org. Failed" value={summary ? summary.statuses.failed : loading ? "Loading…" : "Unavailable"} />
+        <Metric label="Org. Pending" value={summary ? summary.statuses.pending : loading ? "Loading…" : "Unavailable"} />
       </section>
       <section className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white">
         <div className="border-b border-black/[0.06] p-5">

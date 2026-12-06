@@ -122,3 +122,19 @@ Existing backend API behavior is preserved. Do not replace API-backed election r
 ### Member voting access preview
 
 The Member Elections > Voting view now presents the two intended remote access experiences: independent remote voting and optional remotely supervised assistance from the member's own location. It loads the member's current eligibility through the existing Elections API client, while clearly stating that no ballot is open and no vote is collected or stored by this interface. Both access methods remain unavailable until the backend ballot service, remote-assistance safeguards and independent security acceptance are complete.
+
+
+### Dedicated member Election Portal navigation
+
+The member sidebar now labels the Elections navigation group **Election Portal** and places **Open Election Portal** first. It opens the existing authenticated `/dashboard/elections` entry route, from which members can access election information, eligibility, candidate information, voting status and results. This is an in-app entry point today; no separate public domain or second sign-in has been configured.
+
+The intended future architecture is a dedicated election subdomain under the KUHRSA domain, reached through this same member navigation. The subdomain should use KUHRSA's central identity provider/shared authentication (single sign-on), preserve the member's authorised session, and keep election services and ballot data within a separate security boundary. The eventual hostname and cookie/SSO configuration must be approved and configured before the navigation is changed to an external origin. Do not invent a live hostname or place tokens in query strings.
+
+### Administrator election preparation workspace
+
+- New route: `/administration/elections/preparation`.
+- New navigation item: **Election Preparation** in the Administration Elections section.
+- The workspace captures a proposed cycle title/code, provisional nominations/campaign/voting timetable, organisational decision reference/date and University timetable approval reference/date.
+- It performs local readiness/sequence checks and displays a local preview only.
+- It does not create or persist an official election cycle, approve an IEC, authorise an election, publish information, or open voting. These remain backend-dependent transitions.
+- The Administration Elections dashboard links to both preparation and the IEC technical setup workspace.

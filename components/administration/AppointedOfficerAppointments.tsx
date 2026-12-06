@@ -110,14 +110,13 @@ export default function AppointedOfficerAppointments() {
     if (!resolutionReference?.trim()) return;
     const resolutionDate = window.prompt("Enter the General Assembly decision date (YYYY-MM-DD):");
     if (!resolutionDate?.trim()) return;
-    const establishesOffice = approved && window.confirm("Does this same GA resolution explicitly establish this appointed office as well as approve the nominee? Choose OK only if the resolution/minutes expressly record both decisions. Choose Cancel if it approves the nominee only or the office was established separately.");
     const rejectionReason = approved ? undefined : window.prompt("Enter the reason for rejection:") || "";
     setBusyId(id); setError(""); setNotice("");
     try {
       await request(`/governance/appointments/${id}/ga-decision`, { method: "POST", body: JSON.stringify({
-        approved, resolutionReference, resolutionDate: new Date(`${resolutionDate}T00:00:00+03:00`).toISOString(), establishesOffice, rejectionReason,
+        approved, resolutionReference, resolutionDate: new Date(`${resolutionDate}T00:00:00+03:00`).toISOString(), rejectionReason,
       }) });
-      setNotice(approved ? (establishesOffice ? "GA approval and office establishment recorded from the same resolution." : "GA nominee approval recorded. Office-establishment evidence remains separately required unless already recorded.") : "Nomination rejection recorded.");
+      setNotice(approved ? "General Assembly approval of the nominee recorded. This resolution is the authority reference used for the subsequent formal appointment." : "Nomination rejection recorded.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not record the General Assembly decision."); }
     finally { setBusyId(""); }
@@ -125,9 +124,9 @@ export default function AppointedOfficerAppointments() {
 
   async function formalize(id: string) {
     const row = rows.find((item) => item.id === id);
-    const authority = row?.position.establishmentResolutionReference?.trim();
+    const authority = row?.gaResolutionReference?.trim();
     if (!authority) {
-      setError("The office has no recorded General Assembly establishment resolution. Record the establishment decision before formalising this appointment.");
+      setError("The General Assembly approval resolution is missing. Record the nominee approval before formalising this appointment.");
       return;
     }
     const letter = window.prompt("Appointment letter reference:");
@@ -168,7 +167,7 @@ export default function AppointedOfficerAppointments() {
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
       <p className="text-xs font-black uppercase tracking-[0.15em] text-[#CE26A4]">Appointed offices</p>
       <h2 className="mt-2 text-lg font-black text-[#0B2633]">Appointment governance workflow</h2>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">Executive Board recommendation → General Assembly decision → authorized Admin formal appointment → constitutional oath and declaration → separate assignment activation. Every stage requires its own permission and evidence.</p>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">These five appointed offices are confirmed operational KUHRSA positions. Executive Board recommendation → General Assembly approval of the nominee → authorized Admin formal appointment → constitutional oath and declaration → separate assignment activation. No separate office-creation resolution is required for these confirmed positions.</p>
       {error && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-xl bg-[#F8FBFC] p-3 text-sm text-[#0B2633]">{notice}</p>}
 
@@ -194,7 +193,7 @@ export default function AppointedOfficerAppointments() {
           const nominee = [row.member.user?.firstName, row.member.user?.lastName].filter(Boolean).join(" ") || row.member.memberNumber;
           return <article key={row.id} className="rounded-2xl border border-black/[0.06] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm font-black text-[#0B2633]">{row.position.name}</p><p className="mt-1 text-xs text-black/50">{nominee} · {row.member.memberNumber}</p><p className="mt-1 text-xs text-black/40">{row.term.name} · Ends {new Date(row.endsAt).toLocaleDateString("en-KE")}</p><p className="mt-1 text-xs text-black/40">Executive Board reference: {row.executiveBoardResolutionReference}</p>{row.competenceEvidenceReference && <p className="mt-1 text-xs text-black/40">ICT competence evidence: {row.competenceEvidenceReference}</p>}{row.position.establishmentResolutionReference && <p className="mt-1 text-xs text-black/40">Office established by GA resolution: {row.position.establishmentResolutionReference}{row.position.establishmentResolutionDate ? ` · ${new Date(row.position.establishmentResolutionDate).toLocaleDateString("en-KE")}` : ""}</p>}{row.diversityConsiderationNote && <p className="mt-1 text-xs text-black/40">Diversity consideration: {row.diversityConsiderationNote}</p>}</div>
+              <div><p className="text-sm font-black text-[#0B2633]">{row.position.name}</p><p className="mt-1 text-xs text-black/50">{nominee} · {row.member.memberNumber}</p><p className="mt-1 text-xs text-black/40">{row.term.name} · Ends {new Date(row.endsAt).toLocaleDateString("en-KE")}</p><p className="mt-1 text-xs text-black/40">Executive Board reference: {row.executiveBoardResolutionReference}</p>{row.competenceEvidenceReference && <p className="mt-1 text-xs text-black/40">ICT competence evidence: {row.competenceEvidenceReference}</p>}{row.gaResolutionReference && <p className="mt-1 text-xs text-black/40">GA nominee-approval resolution: {row.gaResolutionReference}</p>}{row.diversityConsiderationNote && <p className="mt-1 text-xs text-black/40">Diversity consideration: {row.diversityConsiderationNote}</p>}</div>
               <span className="rounded-full bg-black/[0.05] px-3 py-1 text-[10px] font-black uppercase text-black/60">{row.status.replaceAll("_", " ")}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">

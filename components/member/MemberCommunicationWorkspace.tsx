@@ -8,6 +8,7 @@ import { getToken } from "@/lib/auth";
 import { memberCommunicationMock } from "@/lib/mock/member-communication";
 import MemberMessagesWorkspace from "@/components/member/MemberMessagesWorkspace";
 import MemberSupportWorkspace from "@/components/member/MemberSupportWorkspace";
+import MemberFeedbackWorkspace from "@/components/member/MemberFeedbackWorkspace";
 
 type CommunicationView =
   | "overview"
@@ -22,22 +23,6 @@ type MemberCommunicationWorkspaceProps = {
 };
 
 const mock = memberCommunicationMock;
-
-function statusClass(status: string) {
-  switch (status) {
-    case "Open":
-    case "Received":
-    case "Active":
-      return "bg-emerald-50 text-emerald-700";
-
-    case "Reviewed":
-    case "Resolved":
-      return "bg-black/[0.04] text-black/50";
-
-    default:
-      return "bg-[#168DB8]/10 text-[#168DB8]";
-  }
-}
 
 function InfoTile({
   label,
@@ -505,67 +490,9 @@ export default function MemberCommunicationWorkspace({
         <>
           <Header
             title="Feedback"
-            description="Share feedback about your KUHRSA member experience and review previous submissions."
+            description="Share feedback about your KUHRSA member experience and review official responses."
           />
-
-          <section className="mt-6 grid gap-4 sm:grid-cols-2">
-            <InfoTile
-              label="Submissions"
-              value={String(
-                mock.feedback.submitted,
-              )}
-            />
-
-            <InfoTile
-              label="Latest Status"
-              value={
-                mock.feedback.entries[0]
-                  ?.status ?? "None"
-              }
-            />
-          </section>
-
-          <section className="mt-6 space-y-3">
-            {mock.feedback.entries.map(
-              (entry) => (
-                <article
-                  key={entry.id}
-                  className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_8px_30px_rgba(11,38,51,0.04)]"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-black text-[#0B2633]">
-                        {entry.subject}
-                      </p>
-
-                      <p className="mt-1 text-xs text-black/40">
-                        Submitted {entry.date}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`rounded-full px-3 py-1.5 text-[10px] font-black ${statusClass(
-                        entry.status,
-                      )}`}
-                    >
-                      {entry.status}
-                    </span>
-                  </div>
-                </article>
-              ),
-            )}
-          </section>
-
-          <div className="mt-5 rounded-2xl border border-dashed border-black/10 bg-[#F8FBFC] p-5">
-            <p className="text-sm font-black text-[#0B2633]">
-              Feedback submission
-            </p>
-
-            <p className="mt-2 text-xs leading-5 text-black/45">
-              The production feedback form will submit
-              securely to the member communication service.
-            </p>
-          </div>
+          <MemberFeedbackWorkspace />
         </>
       )}
 

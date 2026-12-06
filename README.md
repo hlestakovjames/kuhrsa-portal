@@ -138,3 +138,11 @@ The intended future architecture is a dedicated election subdomain under the KUH
 - It performs local readiness/sequence checks and displays a local preview only.
 - It does not create or persist an official election cycle, approve an IEC, authorise an election, publish information, or open voting. These remain backend-dependent transitions.
 - The Administration Elections dashboard links to both preparation and the IEC technical setup workspace.
+
+### Administrator election information publication preview
+
+- New route: `/administration/elections/publication`, linked from the Administration Elections dashboard.
+- The workspace drafts the member-facing headline, summary, full notice, official timetable, nomination guidance, candidate-information guidance, help contact and proposed visibility date.
+- It checks that all required preview fields are present and renders a member-view preview.
+- The workspace is local-only: it does not save or publish a notice, verify supporting approvals, create an election record, open nominations or activate a ballot.
+- Official publication must be a distinct backend-authorised lifecycle transition. Publication must never implicitly activate voting.

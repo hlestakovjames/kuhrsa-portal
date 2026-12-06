@@ -2,6 +2,7 @@
 
 import OrganizationMessagesWorkspace from "@/components/administration/OrganizationMessagesWorkspace";
 import OrganizationSupportWorkspace from "@/components/administration/OrganizationSupportWorkspace";
+import OrganizationFeedbackWorkspace from "@/components/administration/OrganizationFeedbackWorkspace";
 
 import Link from "next/link";
 
@@ -10,6 +11,7 @@ type CommunicationView =
   | "notifications"
   | "messages"
   | "support"
+  | "feedback"
   | "members"
   | "email"
   | "sms"
@@ -236,6 +238,7 @@ function DashboardView() {
             {[
               ["Messages", "/administration/communication/messages"],
               ["Support Cases", "/administration/communication/support"],
+              ["Member Feedback", "/administration/communication/feedback"],
               ["Member Communications", "/administration/communication/members"],
               ["Email", "/administration/communication/email"],
               ["SMS", "/administration/communication/sms"],
@@ -335,6 +338,15 @@ function SupportView() {
     <div className="space-y-6">
       <Header title="Support Cases" description="Review member requests, respond in context and track resolution across KUHRSA." />
       <OrganizationSupportWorkspace />
+    </div>
+  );
+}
+
+function FeedbackView() {
+  return (
+    <div className="space-y-6">
+      <Header title="Member Feedback" description="Review member feedback, track its status and provide official responses." />
+      <OrganizationFeedbackWorkspace />
     </div>
   );
 }
@@ -625,6 +637,9 @@ export default function AdministrationCommunicationWorkspace({
 
     case "support":
       return <SupportView />;
+
+    case "feedback":
+      return <FeedbackView />;
 
     case "members":
       return <MembersView />;

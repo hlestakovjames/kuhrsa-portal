@@ -93,3 +93,10 @@ The member Messages view now uses the backend conversation API instead of the fo
 The member Communication > Support view now uses the backend case API rather than mock support records. Members can create categorized requests, receive a unique case reference, view the conversation history and reply while the case remains active. Administration Communication > Support Cases provides the organization-scoped queue, case history, status and priority controls, and staff replies.
 
 Staff replies use the central notification service to create the member's in-app notification and email counterpart. The backend migration `20261206160000_add_support_cases` must be applied before deploying the new support API/UI. Source changes do not imply production availability; no production migration or deployment is performed by this feature branch.
+
+
+### Member feedback
+
+The member Communication > Feedback view now supports authenticated submissions and a persisted history of the member's own feedback. Members can see the submission reference, category, lifecycle status and any official staff response. Administration Communication > Member Feedback provides the organization-scoped review queue, status updates and official responses. Staff responses are persisted first and then handed to the central notification service; notification failure does not erase the response.
+
+The backend migration `20261206180000_add_member_feedback` must be applied before deploying the new feedback API/UI. This feature branch does not apply database migrations or deploy production.

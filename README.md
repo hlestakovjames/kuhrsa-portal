@@ -86,3 +86,10 @@ The login page recognizes the existing `/login?mode=activate` deep link and open
 ### Member messages
 
 The member Messages view now uses the backend conversation API instead of the former synthetic message list. Members can start a conversation, read its history and reply while it remains open. The Administration Communication > Messages workspace uses the organization-scoped staff inbox to review conversations, reply and close/reopen threads. Staff replies flow through the central notification service for the member's in-app and email notification. These features require the backend messaging migration to be applied before deployment; source changes alone do not make the production feature active.
+
+
+### Support cases
+
+The member Communication > Support view now uses the backend case API rather than mock support records. Members can create categorized requests, receive a unique case reference, view the conversation history and reply while the case remains active. Administration Communication > Support Cases provides the organization-scoped queue, case history, status and priority controls, and staff replies.
+
+Staff replies use the central notification service to create the member's in-app notification and email counterpart. The backend migration `20261206160000_add_support_cases` must be applied before deploying the new support API/UI. Source changes do not imply production availability; no production migration or deployment is performed by this feature branch.

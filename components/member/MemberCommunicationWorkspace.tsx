@@ -7,6 +7,7 @@ import { getToken } from "@/lib/auth";
 
 import { memberCommunicationMock } from "@/lib/mock/member-communication";
 import MemberMessagesWorkspace from "@/components/member/MemberMessagesWorkspace";
+import MemberSupportWorkspace from "@/components/member/MemberSupportWorkspace";
 
 type CommunicationView =
   | "overview"
@@ -496,68 +497,7 @@ export default function MemberCommunicationWorkspace({
             title="Support"
             description="Submit and track support requests relating to your KUHRSA membership and services."
           />
-
-          <section className="mt-6 grid gap-4 sm:grid-cols-2">
-            <InfoTile
-              label="Open Requests"
-              value={String(
-                mock.support.openRequests,
-              )}
-            />
-
-            <InfoTile
-              label="Resolved Requests"
-              value={String(
-                mock.support.resolvedRequests,
-              )}
-            />
-          </section>
-
-          <section className="mt-6 rounded-2xl border border-black/[0.06] bg-white shadow-[0_8px_30px_rgba(11,38,51,0.04)]">
-            <div className="divide-y divide-black/[0.05]">
-              {mock.support.requests.map(
-                (request) => (
-                  <article
-                    key={request.id}
-                    className="p-5"
-                  >
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.13em] text-[#168DB8]">
-                          {request.reference}
-                        </p>
-
-                        <h2 className="mt-2 text-sm font-black text-[#0B2633]">
-                          {request.subject}
-                        </h2>
-
-                        <p className="mt-1 text-xs text-black/40">
-                          {request.category} ·{" "}
-                          Submitted{" "}
-                          {request.submitted}
-                        </p>
-                      </div>
-
-                      <span
-                        className={`rounded-full px-3 py-1.5 text-[10px] font-black ${statusClass(
-                          request.status,
-                        )}`}
-                      >
-                        {request.status}
-                      </span>
-                    </div>
-                  </article>
-                ),
-              )}
-            </div>
-          </section>
-
-          <Link
-            href="/dashboard/services/submit"
-            className="mt-5 inline-flex rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white transition hover:bg-[#123747]"
-          >
-            Submit New Request
-          </Link>
+          <MemberSupportWorkspace />
         </>
       )}
 

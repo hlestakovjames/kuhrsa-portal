@@ -65,7 +65,12 @@ export default function MemberNotificationBell({ portal }: { portal: PortalType 
   }, [pathname, refreshCount]);
 
   const hasUnread = (unreadCount ?? 0) > 0;
-  const href = portal === "administration"\n    ? "/administration/notifications"\n    : portal === "executive"\n      ? "/executive/communication/notifications"\n      : "/dashboard/communication/notifications";\n  const accessibleLabel =
+  const href = portal === "administration"
+    ? "/administration/notifications"
+    : portal === "executive"
+      ? "/executive/communication/notifications"
+      : "/dashboard/communication/notifications";
+  const accessibleLabel =
     unreadCount === null
       ? "Notifications"
       : unreadCount > 0

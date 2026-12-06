@@ -125,7 +125,7 @@ export default function MemberElectionsWorkspace({ view }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <Header title={titleByView[view]} description="Member election information is loaded from KUHRSA's election services. Only published or authorized workflow data is presented as live information." />
+      <Header title={titleByView[view]} description="Member election information is presented from KUHRSA election services where the backend integration is available. No sample election records or ballot actions are presented as live." />
       <Link href="/dashboard/elections/iec-leadership" className="inline-flex rounded-xl border border-[#168DB8]/20 bg-white px-4 py-3 text-sm font-bold text-[#0B2633] hover:bg-[#F8FBFC]">IEC Commissioner leadership workspace</Link>
       {error && <Notice tone="warning">{error}</Notice>}
 

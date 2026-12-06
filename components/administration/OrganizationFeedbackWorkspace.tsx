@@ -62,20 +62,12 @@ export default function OrganizationFeedbackWorkspace() {
     try {
       const data = await request<FeedbackRecord[]>("/feedback");
       setRecords(data);
-      if (active) {
-        const refreshed = data.find((item) => item.id === active.id);
-        if (refreshed) {
-          setActive(refreshed);
-          setStatus(refreshed.status);
-          setResponse(refreshed.staffResponse ?? "");
-        } else setActive(null);
-      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load feedback submissions.");
     } finally {
       setLoading(false);
     }
-  }, [active]);
+  }, []);
 
   useEffect(() => { void load(); }, [load]);
 

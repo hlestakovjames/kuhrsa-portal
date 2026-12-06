@@ -74,3 +74,10 @@ The API contract and permission requirements are maintained in the central docum
 ## Deployment
 
 Follow the current project-owner deployment process and controlled operations documentation. Do not deploy or change production configuration without explicit approval.
+
+
+## Member Communication & Notifications
+
+The member portal's Communication workspace displays the authenticated member's in-app notifications, message content, timestamps and unread state. Members can mark an individual notification or all notifications as read. Notification content is loaded from the central backend Notifications API; the portal does not integrate directly with email providers.
+
+The login page recognizes the existing `/login?mode=activate` deep link and opens the established membership activation interface. Normal `/login` navigation remains unchanged.

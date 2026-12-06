@@ -6,6 +6,7 @@ import OrganizationFeedbackWorkspace from "@/components/administration/Organizat
 import LiveCommunicationDashboard from "@/components/administration/LiveCommunicationDashboard";
 import NotificationsWorkspace from "@/components/notifications/NotificationsWorkspace";
 import CommunicationActivityWorkspace from "@/components/administration/CommunicationActivityWorkspace";
+import CommunicationCampaignWorkspace from "@/components/administration/CommunicationCampaignWorkspace";
 
 
 type CommunicationView =
@@ -92,27 +93,11 @@ function SmsView() {
 }
 
 function TemplatesView() {
-  return (
-    <div className="space-y-6">
-      <Header title="Templates" description="Communication templates are currently managed within the central notification service. A persistent, editable template catalogue is not yet implemented." />
-      <section className="rounded-3xl border border-dashed border-black/15 bg-white p-6">
-        <p className="text-sm font-black text-[#0B2633]">Template management is not yet available</p>
-        <p className="mt-2 text-sm leading-6 text-black/50">Existing transactional email templates continue to be used by their respective workflows. This screen will become the controlled template catalogue once template records, versioning, preview and approval workflows are implemented.</p>
-      </section>
-    </div>
-  );
+  return <CommunicationCampaignWorkspace view="templates" />;
 }
 
 function CampaignsView() {
-  return (
-    <div className="space-y-6">
-      <Header title="Campaigns" description="Plan and coordinate approved member announcements and communications." />
-      <section className="rounded-3xl border border-dashed border-black/15 bg-white p-6">
-        <p className="text-sm font-black text-[#0B2633]">Campaign management is not yet available</p>
-        <p className="mt-2 text-sm leading-6 text-black/50">No campaign records are currently stored. Audience selection, draft creation, approval, scheduling and campaign dispatch will be implemented as a dedicated workflow using the central notification service. No sample campaigns or fabricated performance figures are displayed.</p>
-      </section>
-    </div>
-  );
+  return <CommunicationCampaignWorkspace view="campaigns" />;
 }
 
 function HistoryView() {

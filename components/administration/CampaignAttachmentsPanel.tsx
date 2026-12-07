@@ -8,7 +8,7 @@ type Attachment = {
   originalName: string;
   contentType: string;
   sizeBytes: number;
-  status: "PENDING_UPLOAD" | "PENDING_SCAN" | "AVAILABLE" | "REJECTED" | "DELETED";
+  status: "PENDING_UPLOAD" | "PENDING_SCAN" | "SCANNING" | "AVAILABLE" | "REJECTED" | "DELETED";
   scanStatus: string;
   createdAt: string;
 };
@@ -41,7 +41,7 @@ function sizeLabel(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 function statusLabel(status: Attachment["status"]) {
-  return status === "PENDING_SCAN" ? "Quarantined · scanning required" : status.replaceAll("_", " ");
+  return status === "PENDING_SCAN" ? "Quarantined · scanning required" : status === "SCANNING" ? "Malware scan in progress" : status.replaceAll("_", " ");
 }
 
 export default function CampaignAttachmentsPanel({ campaignId, editable }: { campaignId: string; editable: boolean }) {

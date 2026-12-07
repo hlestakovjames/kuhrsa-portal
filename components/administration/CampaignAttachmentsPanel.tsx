@@ -84,7 +84,7 @@ export default function CampaignAttachmentsPanel({ campaignId, editable }: { cam
           headers: intent.requiredHeaders,
           body: file,
         });
-        if (!uploaded.ok) throw new Error(`R2 upload failed for ${file.name} (HTTP ${uploaded.status}).`);
+        if (!uploaded.ok) throw new Error(`Neon storage upload failed for ${file.name} (HTTP ${uploaded.status}).`);
         const completed = await request<{ status: Attachment["status"]; note?: string }>(`/attachments/${intent.attachment.id}/complete`, "POST");
         setNotice(completed.note ?? `${file.name} uploaded.`);
       }
@@ -138,7 +138,7 @@ export default function CampaignAttachmentsPanel({ campaignId, editable }: { cam
 
   return <section className="space-y-3 rounded-2xl border border-black/[0.06] p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h4 className="font-black text-[#0B2633]">Attachments</h4><p className="mt-1 text-[10px] text-black/45">Private files stored in Cloudflare R2 · maximum 10 MB each</p></div>
+      <div><h4 className="font-black text-[#0B2633]">Attachments</h4><p className="mt-1 text-[10px] text-black/45">Private files stored in Neon Object Storage · maximum 10 MB each</p></div>
       {editable && <label className={`${buttonClass} cursor-pointer`}>{busy ? "Working…" : "Add files"}<input type="file" multiple disabled={busy} className="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.txt" onChange={(event) => { void upload(event.target.files); event.currentTarget.value = ""; }} /></label>}
     </div>
     {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{error}</p>}

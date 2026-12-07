@@ -148,6 +148,6 @@ export default function CampaignAttachmentsPanel({ campaignId, editable }: { cam
         <div className="min-w-0"><p className="truncate text-xs font-bold text-[#0B2633]">{item.originalName}</p><p className="mt-1 text-[10px] text-black/40">{sizeLabel(item.sizeBytes)} · {statusLabel(item.status)}</p></div>
         <div className="flex gap-2">{item.status === "AVAILABLE" && <button type="button" disabled={busy} onClick={() => void download(item)} className={buttonClass}>Download</button>}{item.status === "PENDING_SCAN" && <button type="button" disabled={busy} onClick={() => void retryScan(item)} className={buttonClass}>Retry scan</button>}{editable && <button type="button" disabled={busy} onClick={() => void remove(item)} className={buttonClass}>Remove</button>}</div>
       </div>)}</div>}
-    <p className="text-[10px] leading-5 text-black/40">Files are not available for download or campaign delivery until the configured malware scanner marks them clean. Email and in-app delivery integration is being completed separately.</p>
+    <p className="text-[10px] leading-5 text-black/40">Clean-scanned files are included in campaign email delivery and can be downloaded securely from the member notification inbox. Files remain unavailable until the configured malware scanner marks them clean.</p>
   </section>;
 }

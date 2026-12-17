@@ -1,717 +1,112 @@
 "use client";
 
 import Link from "next/link";
+import { FormEvent, useMemo, useState } from "react";
 
 type ContentView =
-  | "dashboard"
-  | "homepage"
-  | "pages"
-  | "news"
-  | "announcements"
-  | "articles"
-  | "events"
-  | "activities"
-  | "media"
-  | "gallery"
-  | "banners"
-  | "social"
-  | "publishing";
+  | "dashboard" | "homepage" | "pages" | "news" | "announcements"
+  | "articles" | "events" | "activities" | "media" | "gallery"
+  | "banners" | "social" | "publishing" | "calendar" | "templates"
+  | "workflow" | "analytics" | "settings";
 
-type Props = {
-  view: ContentView;
+type Props = { view: ContentView };
+type Destination = "Public website" | "Member Portal";
+type ContentRecord = {
+  id: number;
+  title: string;
+  type: string;
+  status: "Draft" | "In review" | "Approved" | "Scheduled" | "Published" | "Archived";
+  destinations: Destination[];
+  audience: string;
+  updated: string;
+  summary: string;
 };
 
-const contentStats = [
-  ["Published Items", "86"],
-  ["Drafts", "14"],
-  ["Scheduled", "9"],
-  ["Media Assets", "342"],
+const initialRecords: ContentRecord[] = [
+  { id: 1, title: "KUHRSA Annual General Meeting notice", type: "Announcement", status: "Published", destinations: ["Public website", "Member Portal"], audience: "All members and public", updated: "17 Dec 2026", summary: "Official notice and information about the upcoming Annual General Meeting." },
+  { id: 2, title: "Membership registration update", type: "Announcement", status: "Published", destinations: ["Member Portal"], audience: "Members", updated: "16 Dec 2026", summary: "Important membership registration and renewal guidance for current members." },
+  { id: 3, title: "Student leadership and professional growth", type: "Article", status: "In review", destinations: ["Public website"], audience: "Public", updated: "15 Dec 2026", summary: "An editorial feature about leadership, professional growth and student participation." },
+  { id: 4, title: "Academic support opportunities", type: "News", status: "Draft", destinations: ["Public website", "Member Portal"], audience: "Members and public", updated: "14 Dec 2026", summary: "A roundup of academic support opportunities available to KUHRSA members." },
+  { id: 5, title: "Executive meeting reminder", type: "Notice", status: "Scheduled", destinations: ["Member Portal"], audience: "Executive team", updated: "13 Dec 2026", summary: "A restricted administrative notice for the executive team." },
+  { id: 6, title: "KUHRSA community highlights", type: "Gallery", status: "Published", destinations: ["Public website"], audience: "Public", updated: "12 Dec 2026", summary: "A curated collection of association activities and community photographs." },
 ];
 
-const news = [
-  {
-    title: "KUHRSA leadership development programme announced",
-    type: "News",
-    status: "Published",
-  },
-  {
-    title: "New academic support opportunities available",
-    type: "News",
-    status: "Draft",
-  },
-  {
-    title: "Student professional networking session",
-    type: "News",
-    status: "Scheduled",
-  },
+const sections: { label: string; items: { label: string; href: string; view: ContentView }[] }[] = [
+  { label: "Overview", items: [{ label: "Dashboard", href: "/administration/content", view: "dashboard" }, { label: "Publishing calendar", href: "/administration/content/calendar", view: "calendar" }, { label: "Editorial workflow", href: "/administration/content/workflow", view: "workflow" }] },
+  { label: "Content", items: [{ label: "All content", href: "/administration/content/news", view: "news" }, { label: "Announcements", href: "/administration/content/announcements", view: "announcements" }, { label: "News", href: "/administration/content/news", view: "news" }, { label: "Articles & blog", href: "/administration/content/articles", view: "articles" }, { label: "Website pages", href: "/administration/content/pages", view: "pages" }, { label: "Homepage sections", href: "/administration/content/homepage", view: "homepage" }] },
+  { label: "Presentation", items: [{ label: "Media library", href: "/administration/content/media", view: "media" }, { label: "Galleries", href: "/administration/content/gallery", view: "gallery" }, { label: "Banners", href: "/administration/content/banners", view: "banners" }, { label: "Social content", href: "/administration/content/social", view: "social" }] },
+  { label: "Governance", items: [{ label: "Templates", href: "/administration/content/templates", view: "templates" }, { label: "Analytics", href: "/administration/content/analytics", view: "analytics" }, { label: "Website settings", href: "/administration/content/settings", view: "settings" }] },
 ];
 
-const announcements = [
-  {
-    title: "Membership registration reminder",
-    audience: "All Members",
-    status: "Published",
-  },
-  {
-    title: "Upcoming AGM notice",
-    audience: "Members",
-    status: "Scheduled",
-  },
-  {
-    title: "Executive meeting notice",
-    audience: "Executives",
-    status: "Draft",
-  },
-];
-
-const articles = [
-  ["Building meaningful student leadership", "Published"],
-  ["Professional growth beyond the classroom", "Review"],
-  ["Creating stronger student networks", "Draft"],
-];
-
-const mediaAssets = [
-  ["KUHRSA leadership group", "Image", "Published"],
-  ["AGM announcement graphic", "Graphic", "Draft"],
-  ["Professional development session", "Image", "Published"],
-  ["Membership campaign artwork", "Graphic", "Scheduled"],
-];
-
-const publishingQueue = [
-  ["Upcoming AGM notice", "Announcement", "17 Sep 2026", "Scheduled"],
-  ["Student leadership feature", "Article", "20 Sep 2026", "Review"],
-  ["Professional development update", "News", "24 Sep 2026", "Draft"],
-];
-
-const pages = [
-  ["Homepage", "Published"],
-  ["About KUHRSA", "Published"],
-  ["Membership", "Published"],
-  ["Academic Support", "Published"],
-  ["Resources", "Published"],
-  ["Contact", "Published"],
-];
-
-function Header({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <section className="rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] ring-1 ring-black/[0.06] sm:p-8">
-      <p className="text-xs font-black uppercase tracking-[0.17em] text-[#CE26A4]">
-        Content & Publicity
-      </p>
-
-      <h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">
-        {title}
-      </h1>
-
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">
-        {description}
-      </p>
-    </section>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_6px_20px_rgba(11,38,51,0.03)]">
-      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/35">
-        {label}
-      </p>
-
-      <p className="mt-2 text-2xl font-black tracking-tight text-[#0B2633]">
-        {value}
-      </p>
-    </div>
-  );
+function Header({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+  return <section className="rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] ring-1 ring-black/[0.06] sm:p-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-xs font-black uppercase tracking-[0.17em] text-[#CE26A4]">Content & Publicity</p><h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">{title}</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">{description}</p></div>{action}</div></section>;
 }
 
 function Badge({ value }: { value: string }) {
-  const positive =
-    value === "Published" ||
-    value === "Approved";
-
-  const attention =
-    value === "Draft" ||
-    value === "Scheduled" ||
-    value === "Review";
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ${
-        positive
-          ? "bg-emerald-50 text-emerald-700"
-          : attention
-            ? "bg-[#CE26A4]/10 text-[#CE26A4]"
-            : "bg-black/[0.05] text-black/50"
-      }`}
-    >
-      {value}
-    </span>
-  );
+  const styles: Record<string,string> = { Published: "bg-emerald-50 text-emerald-700", Approved: "bg-emerald-50 text-emerald-700", Draft: "bg-slate-100 text-slate-600", "In review": "bg-amber-50 text-amber-700", Scheduled: "bg-blue-50 text-blue-700", Archived: "bg-black/[0.06] text-black/45" };
+  return <span className={"inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] " + (styles[value] || "bg-black/[0.05] text-black/50")}>{value}</span>;
 }
 
-function DashboardView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Content Dashboard"
-        description="Manage KUHRSA website content, publicity, media assets, announcements, news, articles, social content and publishing workflows."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {contentStats.map(([label, value]) => (
-          <StatCard key={label} label={label} value={value} />
-        ))}
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-2">
-        <div className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-black text-[#0B2633]">
-                Recent News
-              </h2>
-
-              <p className="mt-1 text-sm text-black/40">
-                Synthetic editorial content.
-              </p>
-            </div>
-
-            <Link
-              href="/administration/content/news"
-              className="text-sm font-black text-[#CE26A4]"
-            >
-              View all →
-            </Link>
-          </div>
-
-          <div className="mt-5 space-y-3">
-            {news.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl bg-[#F8FBFC] p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-black text-[#0B2633]">
-                      {item.title}
-                    </p>
-
-                    <p className="mt-1 text-xs text-black/40">
-                      {item.type}
-                    </p>
-                  </div>
-
-                  <Badge value={item.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-          <div>
-            <h2 className="text-lg font-black text-[#0B2633]">
-              Publishing Queue
-            </h2>
-
-            <p className="mt-1 text-sm text-black/40">
-              Content awaiting publication workflow.
-            </p>
-          </div>
-
-          <div className="mt-5 space-y-3">
-            {publishingQueue.map(([title, type, date, status]) => (
-              <div
-                key={title}
-                className="rounded-2xl border border-black/[0.05] p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-black text-[#0B2633]">
-                      {title}
-                    </p>
-
-                    <p className="mt-1 text-xs text-black/40">
-                      {type} • {date}
-                    </p>
-                  </div>
-
-                  <Badge value={status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]">
-        <h2 className="text-lg font-black text-[#0B2633]">
-          Content Operations
-        </h2>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            ["Homepage", "/administration/content/homepage"],
-            ["News", "/administration/content/news"],
-            ["Announcements", "/administration/content/announcements"],
-            ["Media Library", "/administration/content/media"],
-            ["Gallery", "/administration/content/gallery"],
-            ["Banners", "/administration/content/banners"],
-            ["Social Content", "/administration/content/social"],
-            ["Publishing", "/administration/content/publishing"],
-          ].map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className="rounded-2xl bg-[#F8FBFC] p-4 text-sm font-bold text-[#0B2633] transition hover:bg-[#FFF7FC]"
-            >
-              {label}
-            </Link>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
+function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <section className={"rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6 " + className}>{children}</section>;
 }
 
-function PagesView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Pages"
-        description="Manage structured pages published on the KUHRSA public website."
-      />
-
-      <section className="space-y-3">
-        {pages.map(([title, status]) => (
-          <div
-            key={title}
-            className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-black text-[#0B2633]">
-                {title}
-              </p>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+function DemoNotice() {
+  return <div className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 sm:flex-row sm:items-center sm:justify-between"><span><strong>Frontend preview:</strong> displayed records are illustrative. Changes made here are temporary and are not saved to KUHRSA's backend.</span><span className="shrink-0 font-black uppercase tracking-wider">API integration pending</span></div>;
 }
 
-function PublishingView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Publishing"
-        description="Manage content review, scheduling and publication workflows."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Drafts" value="14" />
-        <StatCard label="Awaiting Review" value="6" />
-        <StatCard label="Scheduled" value="9" />
-      </section>
-
-      <section className="space-y-3">
-        {publishingQueue.map(([title, type, date, status]) => (
-          <div
-            key={title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {type} • Target {date}
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+function Metric({ label, value, note }: { label: string; value: string; note: string }) {
+  return <div className="rounded-2xl border border-black/[0.06] bg-white p-5"><p className="text-[10px] font-black uppercase tracking-[0.14em] text-black/40">{label}</p><p className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">{value}</p><p className="mt-1 text-xs text-black/40">{note}</p></div>;
 }
 
-function ContentListView({
-  title,
-  description,
-  data,
-}: {
-  title: string;
-  description: string;
-  data: Array<[string, string]>;
-}) {
-  return (
-    <div className="space-y-6">
-      <Header title={title} description={description} />
-
-      <section className="space-y-3">
-        {data.map(([name, status]) => (
-          <div
-            key={name}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-black text-[#0B2633]">
-                {name}
-              </p>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
+function ContentEditor({ onClose, onSave }: { onClose: () => void; onSave: (record: ContentRecord) => void }) {
+  const [title, setTitle] = useState("");
+  const [type, setType] = useState("Announcement");
+  const [summary, setSummary] = useState("");
+  const [publicSite, setPublicSite] = useState(true);
+  const [memberPortal, setMemberPortal] = useState(true);
+  const [audience, setAudience] = useState("All members and public");
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!title.trim() || (!publicSite && !memberPortal)) return;
+    onSave({ id: Date.now(), title: title.trim(), type, status: "Draft", destinations: [publicSite ? "Public website" : null, memberPortal ? "Member Portal" : null].filter(Boolean) as Destination[], audience, updated: "Just now", summary: summary.trim() });
+  };
+  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#071923]/50 p-0 backdrop-blur-sm sm:items-center sm:p-5"><form onSubmit={submit} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-widest text-[#CE26A4]">New content</p><h2 className="mt-2 text-2xl font-black text-[#0B2633]">Create a content draft</h2><p className="mt-2 text-sm text-black/50">Choose where this content is intended to appear.</p></div><button type="button" onClick={onClose} className="rounded-full border px-3 py-1 text-sm font-bold">Close</button></div><div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="sm:col-span-2"><span className="mb-2 block text-xs font-bold text-black/60">Content title</span><input required value={title} onChange={e=>setTitle(e.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm outline-none focus:border-[#CE26A4]" placeholder="Enter a clear publication title"/></label><label><span className="mb-2 block text-xs font-bold text-black/60">Content type</span><select value={type} onChange={e=>setType(e.target.value)} className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm"><option>Announcement</option><option>News</option><option>Article</option><option>Notice</option><option>Page update</option><option>Opportunity</option></select></label><label><span className="mb-2 block text-xs font-bold text-black/60">Intended audience</span><select value={audience} onChange={e=>setAudience(e.target.value)} className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm"><option>All members and public</option><option>Public</option><option>All members</option><option>Active members</option><option>Executive team</option><option>Administrators</option></select></label><div className="sm:col-span-2"><span className="mb-2 block text-xs font-bold text-black/60">Publishing destinations</span><div className="grid gap-3 sm:grid-cols-2"><label className="flex items-center gap-3 rounded-xl border p-4 text-sm font-semibold"><input type="checkbox" checked={publicSite} onChange={e=>setPublicSite(e.target.checked)}/> Public website</label><label className="flex items-center gap-3 rounded-xl border p-4 text-sm font-semibold"><input type="checkbox" checked={memberPortal} onChange={e=>setMemberPortal(e.target.checked)}/> Member Portal</label></div><p className="mt-2 text-xs text-black/40">Select both to publish one shared content record to both destinations.</p></div><label className="sm:col-span-2"><span className="mb-2 block text-xs font-bold text-black/60">Summary / editorial brief</span><textarea value={summary} onChange={e=>setSummary(e.target.value)} rows={4} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm outline-none focus:border-[#CE26A4]" placeholder="Add a short summary or editorial brief"/></label></div><div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" onClick={onClose} className="rounded-xl border px-5 py-3 text-sm font-bold">Cancel</button><button type="submit" disabled={!title.trim() || (!publicSite && !memberPortal)} className="rounded-xl bg-[#0B2633] px-5 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40">Add draft to preview</button></div><p className="mt-4 text-[11px] leading-5 text-black/40">Preview-only interaction. No publication, notification, audience access or permanent save occurs.</p></form></div>;
 }
 
-function NewsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="News"
-        description="Create and manage KUHRSA news content."
-      />
+export default function AdministrationContentWorkspace({ view }: Props) {
+  const [records, setRecords] = useState(initialRecords);
+  const [query, setQuery] = useState("");
+  const [destination, setDestination] = useState("All destinations");
+  const [status, setStatus] = useState("All statuses");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [preview, setPreview] = useState<ContentRecord | null>(null);
+  const activeTitle: Record<ContentView,string> = { dashboard:"Content & Website Management", homepage:"Homepage management", pages:"Website pages", news:"News & updates", announcements:"Announcements & notices", articles:"Articles & blog publications", events:"Event publicity", activities:"Activity publicity", media:"Media library", gallery:"Photo galleries", banners:"Banners & campaigns", social:"Social content", publishing:"Publishing queue", calendar:"Content calendar", templates:"Content templates", workflow:"Editorial workflow", analytics:"Content analytics", settings:"Website content settings" };
+  const descriptions: Record<ContentView,string> = { dashboard:"Coordinate public website content, member-facing portal content and shared publications from one editorial workspace.", homepage:"Manage homepage content blocks and their order while preserving the established KUHRSA public website presentation.", pages:"Manage existing public website pages and their structured sections without replacing their established layouts.", news:"Prepare and manage news and updates for the public website, Member Portal or both.", announcements:"Manage public notices, member announcements and restricted administrative notices.", articles:"Manage long-form publications, individual article structures, contributors, series and editorial metadata.", events:"Manage event publicity by referencing Events & Activities records; operational event records remain in their owning module.", activities:"Manage activity publicity by referencing Events & Activities records; do not create duplicate activity records here.", media:"Organize reusable images, graphics, video and document assets with attribution and usage information.", gallery:"Curate public photo galleries and collections using shared media assets.", banners:"Manage homepage banners and campaign creative, display order and intended destinations.", social:"Prepare social publication copy and campaign assets without sending or publishing to external networks from this workspace.", publishing:"Review content readiness, destination selection, approval state and scheduled publication.", calendar:"Review the editorial schedule across content types and publishing destinations.", templates:"Define reusable editorial structures for articles, announcements, notices and page sections.", workflow:"Understand editorial hand-offs from drafting through review, approval, scheduling and archiving.", analytics:"Review publication activity and engagement metrics when connected analytics data becomes available.", settings:"Manage public-facing content settings such as navigation labels, footer content, SEO defaults and social preview defaults. Security and application configuration remain outside this workspace." };
+  const filtered = useMemo(() => records.filter(item => {
+    const matchesQuery = (item.title + " " + item.type + " " + item.summary).toLowerCase().includes(query.toLowerCase());
+    const matchesDestination = destination === "All destinations" || item.destinations.includes(destination as Destination);
+    const matchesStatus = status === "All statuses" || item.status === status;
+    const matchesView = view === "announcements" ? item.type === "Announcement" || item.type === "Notice" : view === "articles" ? item.type === "Article" : view === "news" ? item.type === "News" : true;
+    return matchesQuery && matchesDestination && matchesStatus && matchesView;
+  }), [records, query, destination, status, view]);
+  const addDraft = (record: ContentRecord) => { setRecords(current => [record, ...current]); setEditorOpen(false); setPreview(record); };
+  const createButton = <button type="button" onClick={()=>setEditorOpen(true)} className="inline-flex items-center justify-center rounded-xl bg-[#0B2633] px-4 py-3 text-sm font-black text-white transition hover:bg-[#163b4a]">+ New content</button>;
+  const pageHeader = <Header title={activeTitle[view]} description={descriptions[view]} action={createButton}/>;
+  const nav = <nav className="grid gap-4 rounded-2xl border border-black/[0.06] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">{sections.map(group=><div key={group.label}><p className="mb-2 px-2 text-[10px] font-black uppercase tracking-widest text-black/35">{group.label}</p><div className="space-y-1">{group.items.map(item=><Link key={item.href+item.label} href={item.href} className={"block rounded-lg px-3 py-2 text-xs font-bold transition " + (view===item.view ? "bg-[#CE26A4]/10 text-[#A91D87]" : "text-black/55 hover:bg-black/[0.04]")}>{item.label}</Link>)}</div></div>)}</nav>;
 
-      <section className="space-y-3">
-        {news.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
+  const recordList = <Panel><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><h2 className="text-lg font-black text-[#0B2633]">Content register</h2><p className="mt-1 text-xs text-black/40">Filter by content type, destination and editorial status.</p></div><div className="grid gap-2 sm:grid-cols-3"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search content" className="rounded-xl border border-black/10 px-3 py-2 text-xs"/><select value={destination} onChange={e=>setDestination(e.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs"><option>All destinations</option><option>Public website</option><option>Member Portal</option></select><select value={status} onChange={e=>setStatus(e.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs"><option>All statuses</option><option>Draft</option><option>In review</option><option>Approved</option><option>Scheduled</option><option>Published</option><option>Archived</option></select></div></div><div className="mt-5 overflow-x-auto"><table className="w-full min-w-[720px] text-left"><thead><tr className="border-b text-[10px] uppercase tracking-wider text-black/35"><th className="px-3 py-3">Content</th><th className="px-3 py-3">Destinations</th><th className="px-3 py-3">Audience</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Updated</th><th className="px-3 py-3">Action</th></tr></thead><tbody>{filtered.map(item=><tr key={item.id} className="border-b border-black/[0.05] last:border-0"><td className="px-3 py-4"><p className="text-sm font-bold text-[#0B2633]">{item.title}</p><p className="mt-1 text-[10px] text-black/40">{item.type}</p></td><td className="px-3 py-4"><div className="flex flex-wrap gap-1">{item.destinations.map(target=><span key={target} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{target}</span>)}</div></td><td className="px-3 py-4 text-xs text-black/55">{item.audience}</td><td className="px-3 py-4"><Badge value={item.status}/></td><td className="px-3 py-4 text-xs text-black/45">{item.updated}</td><td className="px-3 py-4"><button type="button" onClick={()=>setPreview(item)} className="text-xs font-black text-[#CE26A4]">Preview</button></td></tr>)}</tbody></table>{filtered.length===0 && <p className="py-10 text-center text-sm text-black/40">No matching preview records.</p>}</div></Panel>;
 
-                <p className="mt-1 text-xs text-black/40">
-                  {item.type}
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function AnnouncementsView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Announcements"
-        description="Manage official KUHRSA announcements and member-facing notices."
-      />
-
-      <section className="space-y-3">
-        {announcements.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {item.title}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  Audience: {item.audience}
-                </p>
-              </div>
-
-              <Badge value={item.status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function ArticlesView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Articles"
-        description="Manage long-form editorial and leadership content."
-      />
-
-      <section className="space-y-3">
-        {articles.map(([title, status]) => (
-          <div
-            key={title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-black text-[#0B2633]">
-                {title}
-              </p>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function EventActivityContentView({
-  activity = false,
-}: {
-  activity?: boolean;
-}) {
-  const title = activity
-    ? "Activities Content"
-    : "Events Content";
-
-  return (
-    <div className="space-y-6">
-      <Header
-        title={title}
-        description={
-          activity
-            ? "Manage public-facing content associated with KUHRSA activities."
-            : "Manage public-facing content associated with KUHRSA events."
-        }
-      />
-
-      <ContentListView
-        title={activity ? "Activity Content Items" : "Event Content Items"}
-        description="Synthetic editorial records."
-        data={
-          activity
-            ? [
-                ["Student Mentorship Programme", "Published"],
-                ["Career Engagement Activity", "Draft"],
-                ["Academic Support Initiative", "Scheduled"],
-              ]
-            : [
-                ["AGM & First-Year Welcome", "Published"],
-                ["Professional Development Session", "Scheduled"],
-                ["Leadership Forum", "Draft"],
-              ]
-        }
-      />
-    </div>
-  );
-}
-
-function MediaView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Media Library"
-        description="Central repository for approved KUHRSA image and graphic assets."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        {mediaAssets.map(([name, type, status]) => (
-          <div
-            key={name}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <p className="text-sm font-black text-[#0B2633]">
-              {name}
-            </p>
-
-            <p className="mt-1 text-xs text-black/40">
-              {type} asset
-            </p>
-
-            <div className="mt-4">
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function GalleryView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Gallery"
-        description="Manage public KUHRSA photo galleries and collections."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {[
-          ["Student Leadership", "48 photos"],
-          ["Events", "72 photos"],
-          ["Activities", "61 photos"],
-          ["Academic Community", "39 photos"],
-          ["Community Engagement", "54 photos"],
-          ["KUHRSA General", "68 photos"],
-        ].map(([title, count]) => (
-          <div
-            key={title}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <p className="text-sm font-black text-[#0B2633]">
-              {title}
-            </p>
-
-            <p className="mt-2 text-xs text-black/40">
-              {count}
-            </p>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function BannersView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Banners"
-        description="Manage promotional banners and homepage campaign assets."
-      />
-
-      <ContentListView
-        title="Banner Campaigns"
-        description="Synthetic banner records."
-        data={[
-          ["2026/27 Membership Campaign", "Published"],
-          ["AGM & Welcome Campaign", "Scheduled"],
-          ["Professional Development Campaign", "Draft"],
-          ["Leadership Campaign", "Published"],
-        ]}
-      />
-    </div>
-  );
-}
-
-function SocialView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Social Content"
-        description="Prepare and coordinate KUHRSA social media content."
-      />
-
-      <ContentListView
-        title="Social Queue"
-        description="Synthetic social content records."
-        data={[
-          ["AGM announcement post", "Scheduled"],
-          ["Membership reminder", "Published"],
-          ["Leadership feature", "Draft"],
-          ["Upcoming event promotion", "Review"],
-        ]}
-      />
-    </div>
-  );
-}
-
-function HomepageView() {
-  return (
-    <div className="space-y-6">
-      <Header
-        title="Homepage"
-        description="Manage homepage sections, featured content and publication order."
-      />
-
-      <section className="grid gap-3 md:grid-cols-2">
-        {[
-          ["Hero Slider", "Published"],
-          ["Featured Events", "Published"],
-          ["Latest News", "Published"],
-          ["Announcements", "Published"],
-          ["Programs", "Published"],
-          ["Call-to-Action Blocks", "Review"],
-        ].map(([title, status]) => (
-          <div
-            key={title}
-            className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-black text-[#0B2633]">
-                {title}
-              </p>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-export default function AdministrationContentWorkspace({
-  view,
-}: Props) {
-  switch (view) {
-    case "homepage":
-      return <HomepageView />;
-
-    case "pages":
-      return <PagesView />;
-
-    case "news":
-      return <NewsView />;
-
-    case "announcements":
-      return <AnnouncementsView />;
-
-    case "articles":
-      return <ArticlesView />;
-
-    case "events":
-      return <EventActivityContentView />;
-
-    case "activities":
-      return <EventActivityContentView activity />;
-
-    case "media":
-      return <MediaView />;
-
-    case "gallery":
-      return <GalleryView />;
-
-    case "banners":
-      return <BannersView />;
-
-    case "social":
-      return <SocialView />;
-
-    case "publishing":
-      return <PublishingView />;
-
-    case "dashboard":
-    default:
-      return <DashboardView />;
-  }
+  return <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    {pageHeader}
+    <DemoNotice/>
+    {nav}
+    {view === "dashboard" ? <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Content records" value={String(records.length)} note="Illustrative workspace records"/><Metric label="In review" value={String(records.filter(x=>x.status==="In review").length)} note="Awaiting editorial review"/><Metric label="Scheduled" value={String(records.filter(x=>x.status==="Scheduled").length)} note="Preview schedule only"/><Metric label="Shared destinations" value={String(records.filter(x=>x.destinations.length===2).length)} note="One record, two channels"/></div>
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]"><Panel><div className="flex items-center justify-between"><div><h2 className="text-lg font-black">Recent content</h2><p className="mt-1 text-xs text-black/40">Latest items across both publishing destinations.</p></div><Link href="/administration/content/news" className="text-xs font-black text-[#CE26A4]">Open register →</Link></div><div className="mt-4 space-y-3">{records.slice(0,4).map(item=><button key={item.id} onClick={()=>setPreview(item)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F8FBFC] p-4 text-left"><span><span className="block text-sm font-bold">{item.title}</span><span className="mt-1 block text-[10px] text-black/40">{item.type} · {item.destinations.join(" + ")}</span></span><Badge value={item.status}/></button>)}</div></Panel><Panel><h2 className="text-lg font-black">Editorial priorities</h2><div className="mt-4 space-y-3 text-sm"><div className="rounded-xl bg-amber-50 p-4"><p className="font-bold text-amber-900">Review and approval</p><p className="mt-1 text-xs leading-5 text-amber-800">Keep draft, review, approval and publication as separate controlled stages.</p></div><div className="rounded-xl bg-blue-50 p-4"><p className="font-bold text-blue-900">Multi-destination publishing</p><p className="mt-1 text-xs leading-5 text-blue-800">Use one content record for public and member channels, with destination-specific presentation.</p></div><div className="rounded-xl bg-slate-100 p-4"><p className="font-bold text-slate-800">Connected modules</p><p className="mt-1 text-xs leading-5 text-slate-600">Reference Events and Resources records instead of duplicating operational data.</p></div></div></Panel></div>
+    </> : view === "calendar" ? <Panel><h2 className="text-lg font-black">Editorial calendar</h2><p className="mt-1 text-xs text-black/40">Illustrative schedule; real scheduling will be supplied by the publishing API.</p><div className="mt-5 grid grid-cols-7 gap-1 text-center text-[10px] font-black uppercase text-black/35">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><div key={d} className="py-2">{d}</div>)}</div><div className="grid grid-cols-7 gap-1">{Array.from({length:35},(_,i)=><div key={i} className="min-h-20 rounded-lg border border-black/[0.05] bg-[#FBFCFD] p-2"><span className="text-xs font-bold text-black/45">{i<31?i+1:""}</span>{[5,12,18,24].includes(i) && <p className="mt-2 rounded bg-blue-50 px-1 py-1 text-[9px] font-bold text-blue-700">{i===5?"News":i===12?"Announcement":i===18?"Article":"Review"}</p>}</div>)}</div></Panel> : view === "workflow" ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[["1. Draft","Author creates content, adds structured body, media and metadata."],["2. Submit for review","Content is assigned to an authorized reviewer."],["3. Review & revision","Reviewer requests changes or recommends approval."],["4. Approval","Authorized approver confirms content and destinations."],["5. Schedule or publish","Publication engine applies timing and channel rules."],["6. Update or archive","Published content can be revised, withdrawn or archived with history."]].map(([title,desc])=><Panel key={title}><p className="text-sm font-black">{title}</p><p className="mt-2 text-xs leading-5 text-black/50">{desc}</p></Panel>)}</div> : view === "templates" ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[["News article","Headline, standfirst, body, image, category and metadata"],["Long-form blog","Subtitle, introduction, rich sections, pull quotes, captions, author and related stories"],["Announcement","Title, summary, full notice, audience, destinations, effective and expiry dates"],["Public page","Page metadata, ordered sections, reusable blocks and calls to action"],["Portal notice","Member audience, priority, expiry, acknowledgement requirement"],["Campaign brief","Campaign objective, creative assets, channels, schedule and tracking"]].map(([title,desc])=><Panel key={title}><p className="text-sm font-black">{title}</p><p className="mt-2 text-xs leading-5 text-black/50">{desc}</p><p className="mt-4 text-[10px] font-bold uppercase tracking-wider text-[#CE26A4]">Template definition</p></Panel>)}</div> : view === "analytics" ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Published this month" value="—" note="Awaiting connected publication data"/><Metric label="Public engagement" value="—" note="Requires website analytics integration"/><Metric label="Member reach" value="—" note="Requires portal analytics integration"/><Metric label="Review turnaround" value="—" note="Requires editorial audit events"/><Panel className="sm:col-span-2 xl:col-span-4"><h2 className="text-lg font-black">Analytics will be connected after the backend stage</h2><p className="mt-2 text-sm leading-6 text-black/50">This workspace reserves the reporting experience for publication volume, views, engagement, channel performance and editorial turnaround. It does not invent live metrics.</p></Panel></div> : view === "settings" ? <div className="grid gap-4 md:grid-cols-2"><Panel><h2 className="font-black">Public website presentation</h2><p className="mt-2 text-xs leading-5 text-black/50">Content-level settings for navigation labels, footer copy, social links, default SEO metadata and sharing previews.</p><p className="mt-4 text-xs font-bold text-amber-700">Awaiting API configuration contract</p></Panel><Panel><h2 className="font-black">Publishing defaults</h2><p className="mt-2 text-xs leading-5 text-black/50">Default destinations, content expiry behavior, preview settings and editorial templates.</p><p className="mt-4 text-xs font-bold text-amber-700">Awaiting API configuration contract</p></Panel><Panel className="md:col-span-2"><h2 className="font-black">Configuration boundary</h2><p className="mt-2 text-sm leading-6 text-black/50">This workspace must not manage authentication, secrets, domain infrastructure, application features or security controls. Those remain in the relevant ICT and System Administration domains.</p></Panel></div> : view === "homepage" || view === "pages" || view === "media" || view === "gallery" || view === "banners" || view === "social" || view === "events" || view === "activities" ? <><Panel><h2 className="text-lg font-black">{activeTitle[view]} structure</h2><p className="mt-2 text-sm leading-6 text-black/50">{view==="events"||view==="activities" ? "This area will reference existing event and activity records. Publicity content may be authored here, but registration, venues, attendance, logistics and event lifecycle remain in Events & Activities." : "The frontend workspace is prepared for structured management. Existing public-site routes, layouts, page sections and presentation components remain the source of truth for rendering."}</p><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{(view==="homepage"?["Hero and introduction","Featured announcements","Latest news and articles","Featured events and activities","Programs and initiatives","Calls to action"]:view==="pages"?["About and organizational information","Leadership and office bearers","Departments and committees","Membership information","Programs and opportunities","Contact and public information"]:view==="media"?["Images and photographs","Graphics and campaign artwork","Video and embeds","Documents and downloads","Attribution and usage rights","Reusable media references"]:view==="gallery"?["Events and activities","Leadership and community","Academic engagement","Programs and outreach","Gallery collections","Captions and credits"]:view==="banners"?["Homepage hero banners","Campaign banners","Portal dashboard banners","Announcement highlights","Start and end scheduling","Destination targeting"]:view==="social"?["Draft social copy","Creative asset selection","Channel-specific adaptations","Campaign grouping","Scheduled content plan","Performance handoff"]:["Event-linked publicity","Activity-linked publicity","Featured content selection","Public summary and cover media","Public detail presentation","Destination and schedule"]).map(label=><div key={label} className="rounded-xl bg-[#F8FBFC] p-4 text-sm font-semibold text-[#0B2633]">{label}</div>)}</div></Panel>{recordList}</> : recordList}
+    <Panel><h2 className="text-sm font-black">Connected responsibilities</h2><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><div><p className="text-xs font-bold">Events & Activities</p><p className="mt-1 text-[11px] leading-5 text-black/45">Owns event records and operations; this workspace manages publicity.</p></div><div><p className="text-xs font-bold">Resources & Documents</p><p className="mt-1 text-[11px] leading-5 text-black/45">Owns official files and access; this workspace may reference public resources.</p></div><div><p className="text-xs font-bold">Communication</p><p className="mt-1 text-[11px] leading-5 text-black/45">Owns email, SMS and WhatsApp delivery; publishing can request distribution.</p></div><div><p className="text-xs font-bold">System Administration</p><p className="mt-1 text-[11px] leading-5 text-black/45">Owns application security, roles and technical configuration.</p></div></div></Panel>
+    {editorOpen && <ContentEditor onClose={()=>setEditorOpen(false)} onSave={addDraft}/>}
+    {preview && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071923]/50 p-4"><div className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl"><div className="flex items-center justify-between"><Badge value={preview.status}/><button onClick={()=>setPreview(null)} className="rounded-full border px-3 py-1 text-xs font-bold">Close</button></div><p className="mt-5 text-xs font-black uppercase tracking-widest text-[#CE26A4]">{preview.type} preview</p><h2 className="mt-2 text-2xl font-black text-[#0B2633]">{preview.title}</h2><p className="mt-3 text-sm leading-6 text-black/55">{preview.summary || "No summary has been added yet."}</p><div className="mt-5 border-t pt-4"><p className="text-[10px] font-black uppercase tracking-wider text-black/35">Destinations</p><p className="mt-2 text-sm font-semibold">{preview.destinations.join(" · ")}</p><p className="mt-3 text-xs text-black/45">Audience: {preview.audience}</p><p className="mt-1 text-xs text-black/45">Last updated: {preview.updated}</p></div><p className="mt-5 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">This is a local frontend preview only. It has not been saved or published.</p></div></div>}
+  </div>;
 }

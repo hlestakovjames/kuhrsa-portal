@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { getToken } from "@/lib/auth";
+import CampaignAttachmentsPanel from "./CampaignAttachmentsPanel";
 
 type TemplateVersion = { id: string; version: number; subject: string; bodyText: string; createdAt: string };
 type Template = {
@@ -291,6 +292,7 @@ function CampaignsWorkspace() {
             </div>
             <p className="text-[10px] text-black/40">{preview.note}</p>
           </div>}
+          <CampaignAttachmentsPanel campaignId={selected.id} editable={selected.status === "DRAFT"} />
           <div className="border-t border-black/[0.06] pt-4"><p className="text-[10px] font-black uppercase tracking-wider text-black/40">Saved content snapshot</p><p className="mt-2 text-sm font-bold text-[#0B2633]">{selected.subjectSnapshot}</p><p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-black/55">{selected.bodySnapshot}</p></div>
         </>}
       </section>

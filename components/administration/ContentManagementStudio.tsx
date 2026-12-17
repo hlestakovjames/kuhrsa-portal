@@ -94,7 +94,8 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [loadingPages, setLoadingPages] = useState(false);
   const [savingPage, setSavingPage] = useState(false);
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
-  const [archivingPageId, setArchivingPageId] = useState<string | null>(null);\n  const [previewLink, setPreviewLink] = useState<string | null>(null);
+  const [archivingPageId, setArchivingPageId] = useState<string | null>(null);
+  const [previewLink, setPreviewLink] = useState<string | null>(null);
   const meta = config[view];
 
   useEffect(() => {

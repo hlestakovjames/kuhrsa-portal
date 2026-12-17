@@ -10,6 +10,17 @@ The authenticated Next.js portal for the Kisii University Human Resource Student
 
 Before making changes, read the documentation repository's [Collaborator Start Here](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/COLLABORATOR-START-HERE.md), [system architecture](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/03-system-architecture/system-architecture.md) and [module register](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/05-module-specifications/module-register.md).
 
+## Production domains and API configuration
+
+- Member and administration portal: `https://portal.kuhrsa.nexushubgroup.co.ke`
+- Central API: `https://api.kuhrsa.nexushubgroup.co.ke`
+- Public website: `https://kuhrsa.nexushubgroup.co.ke`
+- Election Portal: `https://election.kuhrsa.nexushubgroup.co.ke`
+
+Set `NEXT_PUBLIC_API_URL` to the central API origin in Vercel Production. Keep `http://localhost:3001` for local development. The Election Portal is a separate web origin; browser `localStorage` is isolated per origin, so a user may need to sign in separately there. Both applications authenticate against the same central KUHRSA API; this migration does not introduce cross-subdomain single sign-on.
+
+Keep legacy Vercel URLs operational until domain, login, registration, activation-email and election workflows are tested on the new addresses.
+
 ## Technology
 
 - Next.js 16

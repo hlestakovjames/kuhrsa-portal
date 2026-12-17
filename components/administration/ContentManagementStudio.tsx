@@ -45,6 +45,14 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
   const [extra, setExtra] = useState("");
+  const [secondary, setSecondary] = useState("");
+  const [assetType, setAssetType] = useState("Image");
+  const [credit, setCredit] = useState("");
+  const [rights, setRights] = useState("Permission to be confirmed");
+  const [placement, setPlacement] = useState("Homepage");
+  const [ctaLabel, setCtaLabel] = useState("");
+  const [ctaUrl, setCtaUrl] = useState("");
+  const [pageSections, setPageSections] = useState([{ heading: "", body: "" }]);
   const [destination, setDestination] = useState(view === "banners" ? "Public website" : "Public website");
   const [audience, setAudience] = useState("Public");
   const [start, setStart] = useState("");
@@ -60,11 +68,11 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     if (!title.trim() || !detail.trim()) return;
     let description = detail.trim();
     if (view === "pages") description += ` · Route: /${slug.trim().replace(/^\/+/, "") || "to-be-defined"} · SEO: ${seoTitle.trim() || "not set"}`;
-    if (view === "media") description += ` · Alt text: ${extra.trim() || "not set"}`;
-    if (view === "gallery") description += ` · Assets: ${extra.trim() || "not selected"}`;
-    if (view === "banners") description += ` · ${destination} · ${audience} · ${start || "no start"} to ${end || "no end"}`;
+    if (view === "media") description += ` · Type: ${assetType} · Alt text: ${extra.trim() || "not set"} · Credit: ${credit.trim() || "not set"} · Rights: ${rights}`;
+    if (view === "gallery") description += ` · Assets: ${extra.trim() || "not selected"} · Cover: ${secondary.trim() || "not selected"}`;
+    if (view === "banners") description += ` · ${destination} · ${audience} · Placement: ${placement} · CTA: ${ctaLabel.trim() || "none"} (${ctaUrl.trim() || "no URL"}) · Media: ${secondary.trim() || "not selected"} · ${start || "no start"} to ${end || "no end"}`;
     setItems(current => [{ id: Date.now(), title: title.trim(), detail: description, status: "Local draft" }, ...current]);
-    setTitle(""); setDetail(""); setExtra(""); setSlug(""); setSeoTitle(""); setSeoDescription(""); setStart(""); setEnd("");
+    setTitle(""); setDetail(""); setExtra(""); setSecondary(""); setSlug(""); setSeoTitle(""); setSeoDescription(""); setStart(""); setEnd(""); setCredit(""); setCtaLabel(""); setCtaUrl(""); setPageSections([{ heading: "", body: "" }]);
     setNotice("Added to this temporary preview only. Nothing has been saved to the KUHRSA backend.");
   };
 
@@ -84,13 +92,25 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
         {view === "pages" && <>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Existing route / slug</span><input value={slug} onChange={e=>setSlug(e.target.value)} placeholder="about-kuhrsa" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">SEO title</span><input value={seoTitle} onChange={e=>setSeoTitle(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
-          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">SEO description</span><textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} rows={2} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">SEO description</span><textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} rows={2} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>          <div className="sm:col-span-2 rounded-xl border bg-white p-3"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-black">Structured page sections</span><button type="button" onClick={()=>setPageSections(current=>[...current,{heading:"",body:""}])} className="text-xs font-black text-[#CE26A4]">+ Add section</button></div><div className="space-y-3">{pageSections.map((section,index)=><div key={index} className="rounded-lg bg-[#F8FBFC] p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-bold uppercase text-black/40">Section {index+1}</span>{pageSections.length>1 && <button type="button" onClick={()=>setPageSections(current=>current.filter((_,i)=>i!==index))} className="text-[10px] font-bold text-rose-600">Remove</button>}</div><input value={section.heading} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,heading:e.target.value}:item))} placeholder="Section heading" className="mb-2 w-full rounded-lg border px-3 py-2 text-sm"/><textarea value={section.body} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,body:e.target.value}:item))} rows={3} placeholder="Section content" className="w-full rounded-lg border px-3 py-2 text-sm"/></div>)}</div></div>
         </>}
-        {view === "media" && <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Alternative text</span><input value={extra} onChange={e=>setExtra(e.target.value)} placeholder="Describe the image for accessibility" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>}
-        {view === "gallery" && <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Approved media references</span><input value={extra} onChange={e=>setExtra(e.target.value)} placeholder="Asset IDs or references, separated by commas" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>}
+        {view === "media" && <>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Asset type</span><select value={assetType} onChange={e=>setAssetType(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Image</option><option>Video</option><option>Audio</option><option>Document</option><option>Graphic</option></select></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Photographer / source credit</span><input value={credit} onChange={e=>setCredit(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Usage rights</span><select value={rights} onChange={e=>setRights(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Permission to be confirmed</option><option>KUHRSA-owned</option><option>Licensed for publication</option><option>Creative Commons - verify terms</option><option>Restricted / internal only</option></select></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Alternative text</span><input value={extra} onChange={e=>setExtra(e.target.value)} placeholder="Describe the image for accessibility" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+        </>}
+        {view === "gallery" && <>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Approved media references</span><input value={extra} onChange={e=>setExtra(e.target.value)} placeholder="Asset IDs, separated by commas" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Cover media reference</span><input value={secondary} onChange={e=>setSecondary(e.target.value)} placeholder="Approved cover asset ID" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+        </>}
         {view === "banners" && <>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Destination</span><select value={destination} onChange={e=>setDestination(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Public website</option><option>Member Portal</option><option>Both destinations</option></select></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Audience</span><select value={audience} onChange={e=>setAudience(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Public</option><option>All members</option><option>Active members</option><option>Executive team</option></select></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Display placement</span><select value={placement} onChange={e=>setPlacement(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Homepage</option><option>Portal dashboard</option><option>Page section</option><option>News highlight</option></select></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Media reference</span><input value={secondary} onChange={e=>setSecondary(e.target.value)} placeholder="Approved banner image asset" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Call-to-action label</span><input value={ctaLabel} onChange={e=>setCtaLabel(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Call-to-action URL</span><input value={ctaUrl} onChange={e=>setCtaUrl(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Start date</span><input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">End date</span><input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
         </>}

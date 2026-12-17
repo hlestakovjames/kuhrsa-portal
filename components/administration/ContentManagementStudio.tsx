@@ -242,6 +242,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   };
 
   const archivePage = async (id: string) => {
+    if (!window.confirm("Archive this page? It will remain in the register but cannot be edited.")) return;
     const token = getToken();
     if (!token) { setNotice("Your session is unavailable. Sign in again to archive pages."); return; }
     setArchivingPageId(id);

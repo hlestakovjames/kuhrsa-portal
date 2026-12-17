@@ -1075,6 +1075,21 @@ function getAdministrationSections(): NavSection[] {
           icon: "content",
         },
         {
+          label: "All Content",
+          href: "/administration/content/all",
+          icon: "content",
+        },
+        {
+          label: "Portal Content",
+          href: "/administration/content/portal",
+          icon: "content",
+        },
+        {
+          label: "Shared Publishing",
+          href: "/administration/content/shared",
+          icon: "content",
+        },
+        {
           label: "Homepage",
           href: "/administration/content/homepage",
           icon: "content",
@@ -1132,6 +1147,31 @@ function getAdministrationSections(): NavSection[] {
         {
           label: "Publishing",
           href: "/administration/content/publishing",
+          icon: "content",
+        },
+        {
+          label: "Publishing Calendar",
+          href: "/administration/content/calendar",
+          icon: "content",
+        },
+        {
+          label: "Editorial Workflow",
+          href: "/administration/content/workflow",
+          icon: "content",
+        },
+        {
+          label: "Content Templates",
+          href: "/administration/content/templates",
+          icon: "content",
+        },
+        {
+          label: "Content Analytics",
+          href: "/administration/content/analytics",
+          icon: "reports",
+        },
+        {
+          label: "Website Settings",
+          href: "/administration/content/settings",
           icon: "content",
         },
       ],

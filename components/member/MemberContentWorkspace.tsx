@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { memberContentMock } from "@/lib/mock/member-content";
 
@@ -77,6 +78,8 @@ function ActionLink({
 export default function MemberContentWorkspace({
   view,
 }: MemberContentWorkspaceProps) {
+  const [acknowledged, setAcknowledged] = useState<string[]>([]);
+
   return (
     <div className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {view === "announcements" && (
@@ -96,22 +99,20 @@ export default function MemberContentWorkspace({
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge>
-                          {announcement.category}
-                        </Badge>
-
-                        <span className="text-[10px] font-bold text-black/30">
-                          {announcement.date}
-                        </span>
+                        <Badge>{announcement.category}</Badge>
+                        <span className="text-[10px] font-bold text-black/30">{announcement.date}</span>
+                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-black ${announcement.priority === "Urgent" ? "bg-rose-50 text-rose-700" : announcement.priority === "Important" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{announcement.priority} priority</span>
+                        {announcement.pinned && <span className="rounded-full bg-[#168DB8]/10 px-2.5 py-1 text-[10px] font-black text-[#168DB8]">Pinned</span>}
                       </div>
 
                       <h2 className="mt-3 text-xl font-black text-[#0B2633]">
                         {announcement.title}
                       </h2>
 
-                      <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">
-                        {announcement.excerpt}
-                      </p>
+                      <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">{announcement.excerpt}</p>
+                      {announcement.ctaLabel && announcement.ctaUrl && <Link href={announcement.ctaUrl} className="mt-3 inline-flex rounded-lg border border-[#168DB8]/20 bg-[#168DB8]/5 px-3 py-2 text-xs font-black text-[#168DB8]">{announcement.ctaLabel} →</Link>}
+                      {announcement.expiresAt && <p className="mt-2 text-[10px] font-semibold text-black/35">Display expiry: {announcement.expiresAt.replace("T", " ")}</p>}
+                      {announcement.acknowledgementRequired && <div className="mt-4 flex flex-wrap items-center gap-3"><span className="text-xs font-bold text-amber-800">Member acknowledgement required</span><button type="button" onClick={()=>setAcknowledged(current=>current.includes(announcement.id)?current.filter(id=>id!==announcement.id):[...current,announcement.id])} className={`rounded-lg px-3 py-2 text-xs font-black ${acknowledged.includes(announcement.id) ? "bg-emerald-50 text-emerald-700" : "bg-[#0B2633] text-white"}`}>{acknowledged.includes(announcement.id) ? "Acknowledged in this preview" : "Acknowledge"}</button></div>}
                     </div>
 
                     <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-black text-emerald-700">

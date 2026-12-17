@@ -29,27 +29,6 @@ const assignments = [
   ["ICT Manager", "ICT & Systems", "Current Term", "Assigned"],
 ];
 
-const accessRules = [
-  ["Executive Portal", "Executive appointment required", "Enabled"],
-  ["Administration Portal", "Administrative role required", "Enabled"],
-  ["Finance", "Finance permission required", "Enabled"],
-  ["Member Verification", "Verification permission required", "Enabled"],
-  ["System Administration", "Super Administrator / System Owner", "Enabled"],
-];
-
-const delegated = [
-  ["Treasurer", "Deputy Treasurer", "Finance oversight", "Active"],
-  ["Secretary General", "Deputy Secretary General", "Secretariat", "Active"],
-  ["Publicity Secretary", "Deputy Publicity Secretary", "Communications", "Active"],
-  ["Organizing Secretary", "Deputy Organizing Secretary", "Events", "Scheduled"],
-];
-
-const reviews = [
-  ["Jordan Otieno", "Executive - Treasurer", "06 Sep 2026", "Approved"],
-  ["Taylor Wambui", "Executive - Secretary General", "05 Sep 2026", "Pending"],
-  ["Casey Kariuki", "Content Administrator", "01 Sep 2026", "Approved"],
-];
-
 function Header({
   title,
   description,
@@ -91,35 +70,6 @@ function StatCard({
         {value}
       </p>
     </div>
-  );
-}
-
-function Badge({ value }: { value: string }) {
-  const positive =
-    value === "Active" ||
-    value === "Assigned" ||
-    value === "Enabled" ||
-    value === "Approved";
-
-  const attention =
-    value === "Pending" ||
-    value === "Scheduled" ||
-    value === "Restricted" ||
-    value === "Term / Assigned" ||
-    value === "Appointment";
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ${
-        positive
-          ? "bg-emerald-50 text-emerald-700"
-          : attention
-            ? "bg-[#CE26A4]/10 text-[#CE26A4]"
-            : "bg-black/[0.05] text-black/50"
-      }`}
-    >
-      {value}
-    </span>
   );
 }
 
@@ -414,111 +364,65 @@ function PositionAssignmentsView() {
   );
 }
 
-function RulesView() {
+function OperationalStatusView({
+  title,
+  description,
+  status,
+  detail,
+}: {
+  title: string;
+  description: string;
+  status: string;
+  detail: string;
+}) {
   return (
     <div className="space-y-6">
-      <Header
-        title="Access Rules"
-        description="Define conditions that determine portal and module access."
-      />
-
-      <section className="space-y-3">
-        {accessRules.map(([resource, rule, status]) => (
-          <div
-            key={resource}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {resource}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {rule}
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
+      <Header title={title} description={description} />
+      <section className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
+        <p className="text-xs font-black uppercase tracking-[0.14em] text-amber-800">
+          {status}
+        </p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-amber-950/75">
+          {detail}
+        </p>
+        <p className="mt-3 text-xs leading-5 text-amber-900/65">
+          No sample records, fabricated totals or implied active controls are displayed here.
+        </p>
       </section>
     </div>
+  );
+}
+
+function RulesView() {
+  return (
+    <OperationalStatusView
+      title="Access Rules"
+      description="Inspect the authorization rules that govern portal and module access."
+      status="Live enforcement exists; rule management is not available here"
+      detail="The backend continues to enforce authenticated portal access and permission checks. This screen does not yet expose a live, editable access-rule registry; the former sample rule list was not connected to backend records."
+    />
   );
 }
 
 function DelegatedView() {
   return (
-    <div className="space-y-6">
-      <Header
-        title="Delegated Access"
-        description="Manage temporary or scoped authority delegated between authorized users."
-      />
-
-      <section className="space-y-3">
-        {delegated.map(([from, to, scope, status]) => (
-          <div
-            key={`${from}-${to}`}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {from} → {to}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  Delegated scope: {scope}
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
+    <OperationalStatusView
+      title="Delegated Access"
+      description="Manage temporary or scoped authority delegated between authorized users."
+      status="Not operational"
+      detail="A persisted delegation workflow, including scope, approval, expiry, revocation and audit controls, is not yet implemented. No delegation can be created or revoked from this screen."
+    />
   );
 }
 
 function ReviewsView() {
   return (
-    <div className="space-y-6">
-      <Header
-        title="Access Reviews"
-        description="Periodic review of user roles, permissions and access assignments."
-      />
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Reviews Due" value="7" />
-        <StatCard label="Approved" value="18" />
-        <StatCard label="Escalated" value="2" />
-      </section>
-
-      <section className="space-y-3">
-        {reviews.map(([user, role, date, status]) => (
-          <div
-            key={user}
-            className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06]"
-          >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p className="text-sm font-black text-[#0B2633]">
-                  {user}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  {role} • Review date {date}
-                </p>
-              </div>
-
-              <Badge value={status} />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
+    <OperationalStatusView
+      title="Access Reviews"
+      description="Review user roles, permissions and access assignments periodically."
+      status="Not operational"
+      detail="A persisted access-review cycle, reviewer assignment, decision workflow and audit trail are not yet implemented. The previous sample counts and user records were illustrative only and have been removed."
+    />
   );
 }
 

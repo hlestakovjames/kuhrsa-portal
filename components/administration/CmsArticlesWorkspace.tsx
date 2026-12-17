@@ -196,6 +196,9 @@ export default function CmsArticlesWorkspace() {
   const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#CE26A4]";
   const label = "mb-1.5 block text-xs font-bold text-black/60";
   const button = "rounded-xl px-4 py-2.5 text-xs font-black transition disabled:opacity-40";
+  const publicDestination = form.slug.trim()
+    ? PUBLIC_SITE_URL.replace(/\/+$/, "") + "/blog/" + encodeURIComponent(form.slug.trim().toLowerCase())
+    : null;
 
   return <div className="space-y-6">
     <section className="rounded-3xl bg-white p-6 ring-1 ring-black/[0.06] sm:p-8">
@@ -221,6 +224,12 @@ export default function CmsArticlesWorkspace() {
         <label><span className={label}>Cover image alternative text</span><input className={field} value={form.coverImageAlt} onChange={e=>setForm(v=>({...v,coverImageAlt:e.target.value}))}/></label>
         <div className="flex flex-wrap items-end gap-5"><label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={form.featured} onChange={e=>setForm(v=>({...v,featured:e.target.checked}))}/> Featured story</label><label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={form.editorPick} onChange={e=>setForm(v=>({...v,editorPick:e.target.checked}))}/> Editor’s pick</label></div>
       </div>
+
+      <section className="rounded-2xl border border-[#168DB8]/20 bg-[#F4FAFC] p-4">
+        <p className="text-xs font-black uppercase tracking-wider text-[#168DB8]">Public destination · KUHRSA Blog</p>
+        {publicDestination ? <p className="mt-2 break-all font-mono text-sm font-semibold text-[#0B2633]">{publicDestination}</p> : <p className="mt-2 text-sm text-black/50">Enter a URL slug to calculate the public article address.</p>}
+        <p className="mt-2 text-xs leading-5 text-black/50">This is the article’s public URL. It becomes available after the approved revision is published. The private Live Preview link is separate.</p>
+      </section>
 
       <section className="space-y-3 rounded-2xl border border-black/[0.06] p-4">
         <div className="flex items-center justify-between gap-3"><div><h3 className="font-black text-[#0B2633]">Article body</h3><p className="mt-1 text-xs text-black/45">Build the story from ordered content blocks.</p></div><button type="button" onClick={()=>setForm(v=>({...v,body:[...v.body,emptyBlock()]}))} className="text-xs font-black text-[#CE26A4]">+ Add block</button></div>

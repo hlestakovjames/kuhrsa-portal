@@ -18,6 +18,11 @@ type MediaAsset = {
   altText: string | null;
   caption: string | null;
   credit: string | null;
+  rightsHolder: string | null;
+  license: string | null;
+  sourceUrl: string | null;
+  usageRestrictions: string | null;
+  rightsExpiresAt: string | null;
   width: number | null;
   height: number | null;
   durationSeconds: number | null;
@@ -81,6 +86,12 @@ function MediaCard({ asset, onChange, onError }: {
   const [altText, setAltText] = useState(asset.altText || "");
   const [caption, setCaption] = useState(asset.caption || "");
   const [credit, setCredit] = useState(asset.credit || "");
+  const [rightsHolder, setRightsHolder] = useState(asset.rightsHolder || "");
+  const [license, setLicense] = useState(asset.license || "");
+  const [sourceUrl, setSourceUrl] = useState(asset.sourceUrl || "");
+  const [usageRestrictions, setUsageRestrictions] = useState(asset.usageRestrictions || "");
+  const [rightsExpiresAt, setRightsExpiresAt] = useState(asset.rightsExpiresAt ? asset.rightsExpiresAt.slice(0, 10) : "");
+  const [usageDetails, setUsageDetails] = useState<{ usageCount: number; blockingUsageCount: number; usages: Array<{ contentType: string; title: string; slug: string; revisionNumber: number | null; location: string }> } | null>(null);
   const [tags, setTags] = useState((asset.tags || []).join(", "));
   const [busy, setBusy] = useState(false);
 
@@ -88,8 +99,13 @@ function MediaCard({ asset, onChange, onError }: {
     setAltText(asset.altText || "");
     setCaption(asset.caption || "");
     setCredit(asset.credit || "");
+    setRightsHolder(asset.rightsHolder || "");
+    setLicense(asset.license || "");
+    setSourceUrl(asset.sourceUrl || "");
+    setUsageRestrictions(asset.usageRestrictions || "");
+    setRightsExpiresAt(asset.rightsExpiresAt ? asset.rightsExpiresAt.slice(0, 10) : "");
     setTags((asset.tags || []).join(", "));
-  }, [asset.altText, asset.caption, asset.credit, asset.tags]);
+  }, [asset.altText, asset.caption, asset.credit, asset.rightsHolder, asset.license, asset.sourceUrl, asset.usageRestrictions, asset.rightsExpiresAt, asset.tags]);
 
   const save = async () => {
     setBusy(true);
@@ -100,6 +116,11 @@ function MediaCard({ asset, onChange, onError }: {
           altText: asset.kind === "IMAGE" ? altText : null,
           caption,
           credit,
+          rightsHolder,
+          license,
+          sourceUrl,
+          usageRestrictions,
+          rightsExpiresAt: rightsExpiresAt || null,
           tags: tags.split(",").map(tag => tag.trim()).filter(Boolean),
         }),
       });
@@ -108,6 +129,15 @@ function MediaCard({ asset, onChange, onError }: {
       onError(error instanceof Error ? error.message : "Unable to save media details.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const inspectUsage = async () => {
+    try {
+      const result = await apiRequest("/cms/media/" + asset.id + "/usage");
+      setUsageDetails(result);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Unable to inspect media usage.");
     }
   };
 
@@ -171,15 +201,40 @@ function MediaCard({ asset, onChange, onError }: {
           <input value={credit} onChange={event => setCredit(event.target.value)} placeholder="Photographer, source or rights holder" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
         </label>
         <label className="block">
+          <span className="mb-1 block text-xs font-bold text-black/60">Rights holder</span>
+          <input value={rightsHolder} onChange={event => setRightsHolder(event.target.value)} placeholder="Owner or rights holder" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-black/60">License / permission</span>
+          <input value={license} onChange={event => setLicense(event.target.value)} placeholder="e.g. KUHRSA-owned, CC BY 4.0, licensed" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-black/60">Source URL</span>
+          <input type="url" value={sourceUrl} onChange={event => setSourceUrl(event.target.value)} placeholder="https://…" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-black/60">Rights expiry date</span>
+          <input type="date" value={rightsExpiresAt} onChange={event => setRightsExpiresAt(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-black/60">Usage restrictions</span>
+          <input value={usageRestrictions} onChange={event => setUsageRestrictions(event.target.value)} placeholder="Restrictions or required attribution" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
+        </label>
+        <label className="block">
           <span className="mb-1 block text-xs font-bold text-black/60">Tags</span>
           <input value={tags} onChange={event => setTags(event.target.value)} placeholder="e.g. orientation, students, campus" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
         </label>
         <div className="flex flex-wrap gap-2 pt-1">
+          <button type="button" onClick={() => void inspectUsage()} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold">Check usage</button>
           <button type="button" onClick={save} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">{busy ? "Saving…" : "Save details"}</button>
           {asset.status === "DRAFT" && <button type="button" onClick={publish} disabled={busy} className="rounded-xl bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">{busy ? "Working…" : "Publish media"}</button>}
           {asset.status !== "ARCHIVED" && <button type="button" onClick={archive} disabled={busy} className="rounded-xl border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-40">Archive</button>}
           {asset.publicUrl && <button type="button" onClick={() => void navigator.clipboard.writeText(asset.publicUrl || "")} className="rounded-xl border px-3 py-2 text-xs font-bold">Copy media URL</button>}
         </div>
+        {usageDetails && <div className="rounded-xl bg-slate-50 p-3 text-xs">
+          <p className="font-bold text-[#0B2633]">{usageDetails.usageCount} references · {usageDetails.blockingUsageCount} active or published</p>
+          {usageDetails.usages.length > 0 && <ul className="mt-2 space-y-1 text-black/60">{usageDetails.usages.map((usage, index) => <li key={usage.contentType + usage.slug + String(usage.revisionNumber) + index}>{usage.contentType} · {usage.title} · {usage.location.replaceAll("_", " ").toLowerCase()}{usage.revisionNumber ? " · revision " + usage.revisionNumber : ""}</li>)}</ul>}
+        </div>}
       </div>
     </article>
   );

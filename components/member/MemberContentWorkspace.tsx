@@ -110,6 +110,7 @@ export default function MemberContentWorkspace({
                       </h2>
 
                       <p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">{announcement.excerpt}</p>
+                      {announcement.ctaLabel && announcement.ctaUrl && <Link href={announcement.ctaUrl} className="mt-3 inline-flex rounded-lg border border-[#168DB8]/20 bg-[#168DB8]/5 px-3 py-2 text-xs font-black text-[#168DB8]">{announcement.ctaLabel} →</Link>}
                       {announcement.expiresAt && <p className="mt-2 text-[10px] font-semibold text-black/35">Display expiry: {new Date(announcement.expiresAt).toLocaleString()}</p>}
                       {announcement.acknowledgementRequired && <div className="mt-4 flex flex-wrap items-center gap-3"><span className="text-xs font-bold text-amber-800">Member acknowledgement required</span><button type="button" onClick={()=>setAcknowledged(current=>current.includes(announcement.id)?current.filter(id=>id!==announcement.id):[...current,announcement.id])} className={`rounded-lg px-3 py-2 text-xs font-black ${acknowledged.includes(announcement.id) ? "bg-emerald-50 text-emerald-700" : "bg-[#0B2633] text-white"}`}>{acknowledged.includes(announcement.id) ? "Acknowledged in this preview" : "Acknowledge"}</button></div>}
                     </div>

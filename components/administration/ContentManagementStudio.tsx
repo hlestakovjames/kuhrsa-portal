@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { getToken } from "@/lib/auth";
-import CmsMediaLibrary from "@/components/administration/CmsMediaLibrary";
 
 type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "social" | "events" | "activities";
 type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
 type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED" | "ARCHIVED"; updatedAt: string };
-type CmsPageDetail = CmsPageSummary & { sections: Record<string, unknown>[]; seoTitle: string | null; seoDescription: string | null };
+type CmsPageDetail = CmsPageSummary & { sections: Record<string, unknown>[]; seoTitle: string | null; seoDescription: string | null; heroImageUrl: string | null; heroImageAlt: string | null };
+type CmsMediaAsset = { id: string; fileName: string; status: string; publicUrl: string | null; altText: string | null };
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://kuhrsa.nexushubgroup.co.ke";
 
@@ -79,7 +79,10 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [placement, setPlacement] = useState("Homepage");
   const [ctaLabel, setCtaLabel] = useState("");
   const [ctaUrl, setCtaUrl] = useState("");
-  const [pageSections, setPageSections] = useState([{ heading: "", body: "" }]);
+  const [pageSections, setPageSections] = useState([{ heading: "", body: "", imageUrl: "", imageAlt: "" }]);
+  const [heroImageUrl, setHeroImageUrl] = useState("");
+  const [heroImageAlt, setHeroImageAlt] = useState("");
+  const [mediaAssets, setMediaAssets] = useState<CmsMediaAsset[]>([]);
   const [linkedRecord, setLinkedRecord] = useState("");
   const [channel, setChannel] = useState("Facebook");
   const [hashtags, setHashtags] = useState("");
@@ -140,6 +143,22 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     return () => { active = false; };
   }, [view]);
 
+  useEffect(() => {
+    if (view !== "pages") return;
+    const token = getToken();
+    if (!token) return;
+    let active = true;
+    fetch(API_URL + "/cms/media", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return [];
+        const data = await response.json();
+        return Array.isArray(data) ? data as CmsMediaAsset[] : [];
+      })
+      .then(data => { if (active) setMediaAssets(data.filter(asset => asset.status === "PUBLISHED" && !!asset.publicUrl)); })
+      .catch(() => { if (active) setMediaAssets([]); });
+    return () => { active = false; };
+  }, [view]);
+
   const addItem = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim() || !detail.trim()) return;
@@ -156,7 +175,12 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
       }
       const sections = pageSections
         .filter(section => section.heading.trim() || section.body.trim())
-        .map(section => ({ type: "section", heading: section.heading.trim(), body: section.body.trim() }));
+        .map(section => ({
+          type: "section",
+          heading: section.heading.trim(),
+          body: section.body.trim(),
+          ...(section.imageUrl ? { imageUrl: section.imageUrl, imageAlt: section.imageAlt.trim() } : {}),
+        }));
       setSavingPage(true);
       setNotice("");
       try {
@@ -173,6 +197,8 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
             sections,
             seoTitle: seoTitle.trim() || undefined,
             seoDescription: seoDescription.trim() || undefined,
+            heroImageUrl: heroImageUrl || undefined,
+            heroImageAlt: heroImageAlt.trim() || undefined,
             ...(editingPageId ? { changeNote: "Updated from Content Management Studio" } : {}),
           }),
         });
@@ -196,7 +222,8 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
         setSlug("");
         setSeoTitle("");
         setSeoDescription("");
-        setPageSections([{ heading: "", body: "" }]);
+        setPageSections([{ heading: "", body: "", imageUrl: "", imageAlt: "" }]);
+        setHeroImageUrl(""); setHeroImageAlt("");
         setEditingPageId(null);
         setNotice(editingPageId ? "Page changes saved to the KUHRSA backend. The page remains unpublished." : "Page draft saved to the KUHRSA backend. It is not published.");
       } catch (error) {
@@ -213,7 +240,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     if (view === "social") description += ` · Channel: ${channel} · Hashtags: ${hashtags.trim() || "none"} · Asset: ${secondary.trim() || "not selected"} · Planned date: ${start || "not set"}`;
     if (view === "events" || view === "activities") description += ` · Linked operational record: ${linkedRecord.trim()} · Destination: ${destination} · Audience: ${audience} · Priority: ${priority} · Media: ${secondary.trim() || "not selected"}`;
     setItems(current => [{ id: Date.now(), title: title.trim(), detail: description, status: "Local draft" }, ...current]);
-    setTitle(""); setDetail(""); setExtra(""); setSecondary(""); setSlug(""); setSeoTitle(""); setSeoDescription(""); setStart(""); setEnd(""); setCredit(""); setCtaLabel(""); setCtaUrl(""); setPageSections([{ heading: "", body: "" }]); setLinkedRecord(""); setHashtags("");
+    setTitle(""); setDetail(""); setExtra(""); setSecondary(""); setSlug(""); setSeoTitle(""); setSeoDescription(""); setStart(""); setEnd(""); setCredit(""); setCtaLabel(""); setCtaUrl(""); setPageSections([{ heading: "", body: "", imageUrl: "", imageAlt: "" }]); setHeroImageUrl(""); setHeroImageAlt(""); setLinkedRecord(""); setHashtags("");
     setNotice("Added to this temporary preview only. Nothing has been saved to the KUHRSA backend.");
   };
 
@@ -232,11 +259,15 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
       setSlug(page.slug);
       setSeoTitle(page.seoTitle || "");
       setSeoDescription(page.seoDescription || "");
+      setHeroImageUrl(page.heroImageUrl || "");
+      setHeroImageAlt(page.heroImageAlt || "");
       const sections = Array.isArray(page.sections) ? page.sections.map(section => ({
         heading: typeof section.heading === "string" ? section.heading : "",
         body: typeof section.body === "string" ? section.body : "",
+        imageUrl: typeof section.imageUrl === "string" ? section.imageUrl : "",
+        imageAlt: typeof section.imageAlt === "string" ? section.imageAlt : "",
       })) : [];
-      setPageSections(sections.length ? sections : [{ heading: "", body: "" }]);
+      setPageSections(sections.length ? sections : [{ heading: "", body: "", imageUrl: "", imageAlt: "" }]);
       setNotice(`Editing /${page.slug}. Save changes to create a new revision.`);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
@@ -260,7 +291,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
       setItems(current => current.map(item => item.id === id ? { ...item, status: "ARCHIVED" } : item));
       if (editingPageId === id) {
         setEditingPageId(null); setTitle(""); setDetail(""); setSlug("");
-        setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "" }]);
+        setSeoTitle(""); setSeoDescription(""); setHeroImageUrl(""); setHeroImageAlt(""); setPageSections([{ heading: "", body: "", imageUrl: "", imageAlt: "" }]);
       }
       setNotice("Page archived in the KUHRSA backend and removed from public page delivery.");
     } catch (error) {
@@ -320,8 +351,6 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     const copy = [...current]; [copy[index], copy[next]] = [copy[next], copy[index]]; return copy;
   });
 
-  if (view === "media") return <CmsMediaLibrary />;
-
   return <div className="space-y-5">
     <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="text-lg font-black text-[#0B2633]">{meta.title}</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">{meta.helper}</p></div><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider ${view === "pages" ? "bg-blue-50 text-blue-800" : "bg-amber-50 text-amber-800"}`}>{view === "pages" ? "Backend-managed" : "Preview workspace"}</span></div>
@@ -331,7 +360,10 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
         {view === "pages" && <>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Existing route / slug</span><input value={slug} onChange={e=>setSlug(e.target.value)} placeholder="about-kuhrsa" required className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">SEO title</span><input value={seoTitle} onChange={e=>setSeoTitle(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
-          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">SEO description</span><textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} rows={2} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>          <div className="sm:col-span-2 rounded-xl border bg-white p-3"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-black">Structured page sections</span><button type="button" onClick={()=>setPageSections(current=>[...current,{heading:"",body:""}])} className="text-xs font-black text-[#CE26A4]">+ Add section</button></div><div className="space-y-3">{pageSections.map((section,index)=><div key={index} className="rounded-lg bg-[#F8FBFC] p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-bold uppercase text-black/40">Section {index+1}</span>{pageSections.length>1 && <button type="button" onClick={()=>setPageSections(current=>current.filter((_,i)=>i!==index))} className="text-[10px] font-bold text-rose-600">Remove</button>}</div><input value={section.heading} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,heading:e.target.value}:item))} placeholder="Section heading" className="mb-2 w-full rounded-lg border px-3 py-2 text-sm"/><textarea value={section.body} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,body:e.target.value}:item))} rows={3} placeholder="Section content" className="w-full rounded-lg border px-3 py-2 text-sm"/></div>)}</div></div>
+          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">SEO description</span><textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} rows={2} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Hero image</span><select value={heroImageUrl} onChange={e=>setHeroImageUrl(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option value="">Use the existing default hero image</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.publicUrl || ""}>{asset.fileName}</option>)}</select></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Hero image alternative text</span><input value={heroImageAlt} onChange={e=>setHeroImageAlt(e.target.value)} placeholder="Describe the hero image" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <div className="sm:col-span-2 rounded-xl border bg-white p-3"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-black">Structured page sections</span><button type="button" onClick={()=>setPageSections(current=>[...current,{heading:"",body:"",imageUrl:"",imageAlt:""}])} className="text-xs font-black text-[#CE26A4]">+ Add section</button></div><div className="space-y-3">{pageSections.map((section,index)=><div key={index} className="rounded-lg bg-[#F8FBFC] p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-bold uppercase text-black/40">Section {index+1}</span>{pageSections.length>1 && <button type="button" onClick={()=>setPageSections(current=>current.filter((_,i)=>i!==index))} className="text-[10px] font-bold text-rose-600">Remove</button>}</div><input value={section.heading} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,heading:e.target.value}:item))} placeholder="Section heading" className="mb-2 w-full rounded-lg border px-3 py-2 text-sm"/><textarea value={section.body} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,body:e.target.value}:item))} rows={3} placeholder="Section content" className="mb-2 w-full rounded-lg border px-3 py-2 text-sm"/><select value={section.imageUrl} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,imageUrl:e.target.value,imageAlt:e.target.value?(mediaAssets.find(asset=>asset.publicUrl===e.target.value)?.altText || item.imageAlt):""}:item))} className="mb-2 w-full rounded-lg border px-3 py-2 text-sm"><option value="">No section image</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.publicUrl || ""}>{asset.fileName}</option>)}</select>{section.imageUrl && <input value={section.imageAlt} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,imageAlt:e.target.value}:item))} placeholder="Image alternative text" className="w-full rounded-lg border px-3 py-2 text-sm"/>}</div>)}</div><p className="mt-2 text-[11px] text-black/40">Only published media assets are selectable. Upload and publish images in the Media Library first.</p></div>
         </>}
         {view === "media" && <>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Asset type</span><select value={assetType} onChange={e=>setAssetType(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Image</option><option>Video</option><option>Audio</option><option>Document</option><option>Graphic</option></select></label>

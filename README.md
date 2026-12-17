@@ -74,7 +74,7 @@ The Administration Content & Publicity workspace uses the authenticated KUHRSA A
 
 Requests use the existing portal bearer token. The backend enforces `content.pages.view` and `content.pages.manage`; client-side controls are not an authorization boundary. Archived pages cannot be edited.
 
-This is page-draft management only. It does not provide review/approval, scheduling, publication, public read endpoints or automatic import of the existing public website content. The public website continues to use its existing content sources and routes until a separately approved publishing contract and integration are implemented. Other Content & Publicity workspaces remain clearly labelled local previews until their APIs are delivered.
+The page workflow also supports submitting revisions for review, recording review decisions, creating time-limited preview grants, publishing approved revisions and archiving pages. The public website resolves published standard CMS pages while preserving existing specialized routes. This does not automatically import existing static website or blog content; each content domain must be migrated through its own approved workflow. Other Content & Publicity workspaces remain clearly labelled local previews until their APIs are delivered.
 
 ## API integration and security
 

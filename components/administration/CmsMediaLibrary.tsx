@@ -54,7 +54,7 @@ function readVideoDuration(file: File): Promise<number | undefined> {
     const video = document.createElement("video");
     video.preload = "metadata";
     video.onloadedmetadata = () => {
-      const duration = Number.isFinite(video.duration) ? Math.round(video.duration) : undefined;
+      const duration = Number.isFinite(video.duration) ? Math.max(1, Math.round(video.duration)) : undefined;
       URL.revokeObjectURL(url);
       resolve(duration);
     };
@@ -200,18 +200,20 @@ export default function CmsMediaLibrary() {
   const [sort, setSort] = useState("newest");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(1);
   const [total, setTotal] = useState(0);
   const [libraryTab, setLibraryTab] = useState<"images" | "documents">("images");
 
-  const load = async (pageToLoad = page, searchToUse = search, kindToUse = kindFilter, statusToUse = filter, sortToUse = sort) => {
+  const load = async (pageToLoad = page, searchToUse = search, kindToUse = kindFilter, statusToUse = filter, sortToUse = sort, tagToUse = tagFilter) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(pageToLoad), pageSize: String(PAGE_SIZE), sort: sortToUse });
       if (searchToUse) params.set("search", searchToUse);
       if (kindToUse !== "ALL") params.set("kind", kindToUse);
       if (statusToUse !== "ALL") params.set("status", statusToUse);
+      if (tagToUse.trim()) params.set("tag", tagToUse.trim());
       const data = await apiRequest("/cms/media?" + params.toString());
       setAssets(Array.isArray(data?.items) ? data.items : []);
       setPage(Number(data?.page) || pageToLoad);
@@ -276,7 +278,7 @@ export default function CmsMediaLibrary() {
       setTags("");
       const input = document.getElementById("cms-media-file") as HTMLInputElement | null;
       if (input) input.value = "";
-      await load(1, search, kindFilter, filter, sort);
+      await load(1, search, kindFilter, filter, sort, tagFilter);
       setNotice((isVideo ? "Video" : "Image") + " uploaded and verified. It remains private until you publish it.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Media upload failed.");
@@ -288,7 +290,7 @@ export default function CmsMediaLibrary() {
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSearch(searchInput.trim());
-    void load(1, searchInput.trim(), kindFilter, filter, sort);
+    void load(1, searchInput.trim(), kindFilter, filter, sort, tagFilter);
   };
 
   return (
@@ -332,7 +334,7 @@ export default function CmsMediaLibrary() {
           <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Search filename, caption, credit…" className="rounded-xl border border-black/10 px-3 py-2.5 text-xs sm:col-span-2 lg:col-span-2" />
           <select value={kindFilter} onChange={event => setKindFilter(event.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="ALL">All media types</option><option value="IMAGE">Images</option><option value="VIDEO">Videos</option></select>
           <select value={filter} onChange={event => setFilter(event.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="ALL">All active statuses</option><option value="DRAFT">Private drafts</option><option value="PUBLISHED">Published</option><option value="REJECTED">Rejected</option><option value="PENDING_UPLOAD">Pending uploads</option><option value="ARCHIVED">Archived</option></select>
-          <div className="flex gap-2"><select value={sort} onChange={event => setSort(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option><option value="largest">Largest</option></select><button type="submit" className="rounded-xl bg-[#0B2633] px-4 py-2.5 text-xs font-bold text-white">Apply</button></div>
+          <input value={tagFilter} onChange={event => setTagFilter(event.target.value)} placeholder="Filter by exact tag" className="rounded-xl border border-black/10 px-3 py-2.5 text-xs" /><div className="flex gap-2"><select value={sort} onChange={event => setSort(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option><option value="largest">Largest</option></select><button type="submit" className="rounded-xl bg-[#0B2633] px-4 py-2.5 text-xs font-bold text-white">Apply</button></div>
         </form>
         {loading ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-black/50">Loading media assets…</p> :
           assets.length === 0 ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-black/50">No media assets match this view yet.</p> :

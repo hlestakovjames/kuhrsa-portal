@@ -256,12 +256,12 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.message || "Unable to archive the page.");
-      setItems(current => current.map(item => item.id === id ? { ...item, status: "Archived" } : item));
+      setItems(current => current.map(item => item.id === id ? { ...item, status: "ARCHIVED" } : item));
       if (editingPageId === id) {
         setEditingPageId(null); setTitle(""); setDetail(""); setSlug("");
         setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "" }]);
       }
-      setNotice("Page archived in the KUHRSA backend. It remains unpublished.");
+      setNotice("Page archived in the KUHRSA backend and removed from public page delivery.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to archive the page.");
     } finally {

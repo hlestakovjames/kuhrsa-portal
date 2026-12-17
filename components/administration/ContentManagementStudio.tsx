@@ -174,7 +174,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
         return;
       }
       const sections = pageSections
-        .filter(section => section.heading.trim() || section.body.trim())
+        .filter(section => section.heading.trim() || section.body.trim() || section.imageUrl)
         .map(section => ({
           type: "section",
           heading: section.heading.trim(),
@@ -340,7 +340,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
 
   const cancelPageEdit = () => {
     setEditingPageId(null); setTitle(""); setDetail(""); setSlug("");
-    setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "" }]);
+    setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "", imageUrl: "", imageAlt: "" }]); setHeroImageUrl(""); setHeroImageAlt("");
     setNotice("Page editing cancelled.");
   };
 

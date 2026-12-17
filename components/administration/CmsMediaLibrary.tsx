@@ -88,7 +88,6 @@ function MediaCard({ asset, onChange, onError }: {
   const [licenseName, setLicenseName] = useState(asset.licenseName || "");
   const [rightsHolder, setRightsHolder] = useState(asset.rightsHolder || "");
   const [licenseExpiresAt, setLicenseExpiresAt] = useState(asset.licenseExpiresAt ? asset.licenseExpiresAt.slice(0, 10) : "");
-  const [usage, setUsage] = useState<{ total: number; references: { contentType: string; title: string; slug: string | null }[] } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -144,7 +143,6 @@ function MediaCard({ asset, onChange, onError }: {
       const references = Array.isArray(result?.references) ? result.references : [];
       const details = references.slice(0, 5).map((item: { contentType: string; title: string; slug: string | null }) => "• " + item.contentType + ": " + item.title + (item.slug ? " (" + item.slug + ")" : "")).join("\\n");
       const warning = count ? "\\n\\nCurrently referenced by " + count + " published item(s):\\n" + details + (count > 5 ? "\\n…and " + (count - 5) + " more." : "") + "\\n\\nArchiving hides this asset from the library, but the existing published media URL remains available." : "\\n\\nNo published page or article references were found.";
-      setUsage({ total: count, references });
       if (!window.confirm("Archive this media asset?" + warning)) return;
     } catch (error) {
       onError(error instanceof Error ? error.message : "Unable to check where this media is used.");
@@ -185,6 +183,7 @@ function MediaCard({ asset, onChange, onError }: {
           )}>{asset.status.replaceAll("_", " ")}</span>
         </div>
         <p className="text-[11px] text-black/40">{asset.kind === "VIDEO" ? "Video" : "Image"} · {(asset.sizeBytes / 1024 / 1024).toFixed(2)} MB{asset.width && asset.height ? " · " + asset.width + " × " + asset.height : ""}{asset.kind === "VIDEO" && asset.durationSeconds ? " · " + formatDuration(asset.durationSeconds) : ""}</p>
+        {(asset.licenseName || asset.rightsHolder || asset.licenseExpiresAt) && <p className="text-[11px] leading-5 text-black/45">Rights: {asset.licenseName || "Terms not specified"}{asset.rightsHolder ? " · " + asset.rightsHolder : ""}{asset.licenseExpiresAt ? " · Expires " + new Date(asset.licenseExpiresAt).toLocaleDateString() : ""}</p>}
         {asset.kind === "IMAGE" && <label className="block">
           <span className="mb-1 block text-xs font-bold text-black/60">Alternative text</span>
           <input value={altText} onChange={event => setAltText(event.target.value)} placeholder="Describe the image for screen readers" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />

@@ -198,7 +198,7 @@ export default function CmsMediaLibrary() {
         headers: intent.requiredHeaders || { "Content-Type": file.type },
         body: file,
       });
-      if (!put.ok) throw new Error("The image could not be uploaded to Neon Object Storage.");
+      if (!put.ok) throw new Error("The image could not be uploaded. Please try again.");
       setNotice("Verifying image and saving it as a private draft…");
       await apiRequest("/cms/media/" + intent.asset.id + "/complete", { method: "POST" });
       setFile(null);
@@ -231,7 +231,6 @@ export default function CmsMediaLibrary() {
             <h2 className="text-lg font-black text-[#0B2633]">KUHRSA Media Library</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">Upload, organize and publish reusable images for website pages, articles, announcements, news, events and gallery collections. Each content item can use its own image without changing the established public-site layout.</p>
           </div>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-700">Neon Object Storage</span>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl bg-[#F5F8FA] p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-black/40">All assets</p><p className="mt-1 text-2xl font-black text-[#0B2633]">{assets.length}</p></div>

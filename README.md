@@ -74,7 +74,7 @@ The Administration Content & Publicity workspace uses the authenticated KUHRSA A
 
 Requests use the existing portal bearer token. The backend enforces `content.pages.view` and `content.pages.manage`; client-side controls are not an authorization boundary. Archived pages cannot be edited.
 
-This is page-draft management only. It does not provide review/approval, scheduling, publication, public read endpoints or automatic import of the existing public website content. The public website continues to use its existing content sources and routes until a separately approved publishing contract and integration are implemented. Other Content & Publicity workspaces remain clearly labelled local previews until their APIs are delivered.
+The page workflow also supports submitting revisions for review, recording review decisions, creating time-limited preview grants, publishing approved revisions and archiving pages. The public website resolves published standard CMS pages while preserving existing specialized routes. This does not automatically import existing static website or blog content; each content domain must be migrated through its own approved workflow. Other Content & Publicity workspaces remain clearly labelled local previews until their APIs are delivered.
 
 ## API integration and security
 
@@ -103,3 +103,12 @@ Follow the current project-owner deployment process and controlled operations do
 ## CMS page review controls
 
 The Content Management Studio page register connects to the CMS API for page drafts, editing and archiving. The review workflow branch adds actions to generate a time-limited public-site preview, submit a page for review, approve or request changes, and publish an approved revision. The preview link targets the public website's private preview route. These controls depend on the backend review/publishing API and public frontend preview PRs being accepted and deployed together; they are not production-verified by this source change alone.
+
+
+## CMS media library and page imagery
+
+The Administration Content & Publicity workspace includes a backend-connected Media Library at the existing media route. It uploads JPEG, PNG, WebP and AVIF images (up to 12 MB) to private Neon staging storage, verifies the upload through the API, and supports editing alternative text, captions and source credits. Authorized media managers can publish verified images to the public-read bucket or archive them from the library.
+
+The page editor can select published media for the page hero and for individual structured sections. The public frontend preserves its existing page layout and displays those images in the existing hero and section presentation. Upload and publish media in the Media Library before selecting it in a page draft. Page content still follows the established review and publishing workflow; uploading an image does not publish a page.
+
+The portal uses the existing bearer token and backend permissions `content.media.view` and `content.media.manage`. Storage credentials remain server-side and are never exposed to the browser.

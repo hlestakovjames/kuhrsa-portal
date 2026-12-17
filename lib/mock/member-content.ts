@@ -8,6 +8,8 @@ export const memberContentMock = {
       expiresAt: "2026-12-31T23:59",
       acknowledgementRequired: true,
       pinned: true,
+      ctaLabel: "View renewal guidance",
+      ctaUrl: "/dashboard/content/resources",
       date: "07 September 2026",
       status: "Published",
       excerpt:

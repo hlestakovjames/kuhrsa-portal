@@ -1134,6 +1134,31 @@ function getAdministrationSections(): NavSection[] {
           href: "/administration/content/publishing",
           icon: "content",
         },
+        {
+          label: "Publishing Calendar",
+          href: "/administration/content/calendar",
+          icon: "content",
+        },
+        {
+          label: "Editorial Workflow",
+          href: "/administration/content/workflow",
+          icon: "content",
+        },
+        {
+          label: "Content Templates",
+          href: "/administration/content/templates",
+          icon: "content",
+        },
+        {
+          label: "Content Analytics",
+          href: "/administration/content/analytics",
+          icon: "reports",
+        },
+        {
+          label: "Website Settings",
+          href: "/administration/content/settings",
+          icon: "content",
+        },
       ],
     },
     {

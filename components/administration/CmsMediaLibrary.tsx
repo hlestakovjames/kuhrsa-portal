@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { getToken } from "@/lib/auth";
+import CmsDocumentLibrary from "@/components/administration/CmsDocumentLibrary";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -150,6 +151,7 @@ export default function CmsMediaLibrary() {
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("ALL");
+  const [libraryTab, setLibraryTab] = useState<"images" | "documents">("images");
 
   const load = async () => {
     setLoading(true);
@@ -218,6 +220,11 @@ export default function CmsMediaLibrary() {
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 rounded-2xl bg-[#EEF3F5] p-1.5" role="tablist" aria-label="CMS asset libraries">
+        <button type="button" role="tab" aria-selected={libraryTab === "images"} onClick={() => setLibraryTab("images")} className={"rounded-xl px-4 py-2.5 text-xs font-black " + (libraryTab === "images" ? "bg-white text-[#0B2633] shadow-sm" : "text-black/50")}>Image library</button>
+        <button type="button" role="tab" aria-selected={libraryTab === "documents"} onClick={() => setLibraryTab("documents")} className={"rounded-xl px-4 py-2.5 text-xs font-black " + (libraryTab === "documents" ? "bg-white text-[#0B2633] shadow-sm" : "text-black/50")}>Documents & files</button>
+      </div>
+      {libraryTab === "documents" ? <CmsDocumentLibrary /> : <>
       <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -263,6 +270,7 @@ export default function CmsMediaLibrary() {
             {visibleAssets.map(asset => <MediaCard key={asset.id} asset={asset} onError={setNotice} onChange={updated => setAssets(current => current.map(item => item.id === updated.id ? updated : item))} />)}
           </div>}
       </section>
+      </>}
     </div>
   );
 }

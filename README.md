@@ -99,3 +99,7 @@ The API contract and permission requirements are maintained in the central docum
 
 Follow the current project-owner deployment process and controlled operations documentation. Do not deploy or change production configuration without explicit approval.
 
+
+## CMS page review controls
+
+The Content Management Studio page register connects to the CMS API for page drafts, editing and archiving. The review workflow branch adds actions to generate a time-limited public-site preview, submit a page for review, approve or request changes, and publish an approved revision. The preview link targets the public website's private preview route. These controls depend on the backend review/publishing API and public frontend preview PRs being accepted and deployed together; they are not production-verified by this source change alone.

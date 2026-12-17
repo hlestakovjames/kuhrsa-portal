@@ -5,17 +5,23 @@ import { getToken } from "@/lib/auth";
 import CmsDocumentLibrary from "@/components/administration/CmsDocumentLibrary";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const VIDEO_TYPES = ["video/mp4", "video/webm"];
+const PAGE_SIZE = 24;
 
 type MediaAsset = {
   id: string;
   fileName: string;
   contentType: string;
+  kind: "IMAGE" | "VIDEO";
   sizeBytes: number;
   altText: string | null;
   caption: string | null;
   credit: string | null;
   width: number | null;
   height: number | null;
+  durationSeconds: number | null;
+  tags: string[];
   status: "PENDING_UPLOAD" | "DRAFT" | "PUBLISHED" | "ARCHIVED" | "REJECTED";
   publicUrl: string | null;
   createdAt: string;
@@ -42,6 +48,31 @@ async function apiRequest(path: string, init: RequestInit = {}) {
   return data;
 }
 
+function readVideoDuration(file: File): Promise<number | undefined> {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.onloadedmetadata = () => {
+      const duration = Number.isFinite(video.duration) ? Math.round(video.duration) : undefined;
+      URL.revokeObjectURL(url);
+      resolve(duration);
+    };
+    video.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(undefined);
+    };
+    video.src = url;
+  });
+}
+
+function formatDuration(seconds: number | null) {
+  if (!seconds) return null;
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return minutes ? minutes + "m " + remainder + "s" : seconds + "s";
+}
+
 function MediaCard({ asset, onChange, onError }: {
   asset: MediaAsset;
   onChange: (asset: MediaAsset) => void;
@@ -50,20 +81,27 @@ function MediaCard({ asset, onChange, onError }: {
   const [altText, setAltText] = useState(asset.altText || "");
   const [caption, setCaption] = useState(asset.caption || "");
   const [credit, setCredit] = useState(asset.credit || "");
+  const [tags, setTags] = useState((asset.tags || []).join(", "));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setAltText(asset.altText || "");
     setCaption(asset.caption || "");
     setCredit(asset.credit || "");
-  }, [asset.altText, asset.caption, asset.credit]);
+    setTags((asset.tags || []).join(", "));
+  }, [asset.altText, asset.caption, asset.credit, asset.tags]);
 
   const save = async () => {
     setBusy(true);
     try {
       const updated = await apiRequest("/cms/media/" + asset.id, {
         method: "PATCH",
-        body: JSON.stringify({ altText, caption, credit }),
+        body: JSON.stringify({
+          altText: asset.kind === "IMAGE" ? altText : null,
+          caption,
+          credit,
+          tags: tags.split(",").map(tag => tag.trim()).filter(Boolean),
+        }),
       });
       onChange({ ...asset, ...updated });
     } catch (error) {
@@ -79,20 +117,20 @@ function MediaCard({ asset, onChange, onError }: {
       const updated = await apiRequest("/cms/media/" + asset.id + "/publish", { method: "POST" });
       onChange({ ...asset, ...updated });
     } catch (error) {
-      onError(error instanceof Error ? error.message : "Unable to publish this image.");
+      onError(error instanceof Error ? error.message : "Unable to publish this media.");
     } finally {
       setBusy(false);
     }
   };
 
   const archive = async () => {
-    if (!window.confirm("Archive this media asset from the library? Existing published page revisions will retain their image URLs.")) return;
+    if (!window.confirm("Archive this media asset from the library? Existing published content will retain its media URL.")) return;
     setBusy(true);
     try {
       await apiRequest("/cms/media/" + asset.id, { method: "DELETE" });
       onChange({ ...asset, status: "ARCHIVED", publicUrl: null });
     } catch (error) {
-      onError(error instanceof Error ? error.message : "Unable to archive this image.");
+      onError(error instanceof Error ? error.message : "Unable to archive this media.");
     } finally {
       setBusy(false);
     }
@@ -100,12 +138,14 @@ function MediaCard({ asset, onChange, onError }: {
 
   return (
     <article className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
-      <div className="flex aspect-[16/9] items-center justify-center bg-[#F4F7F8]">
-        {asset.publicUrl ? (
+      <div className="flex aspect-[16/9] items-center justify-center overflow-hidden bg-[#F4F7F8]">
+        {asset.publicUrl ? asset.kind === "VIDEO" ? (
+          <video src={asset.publicUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" aria-label={asset.caption || asset.fileName} />
+        ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={asset.publicUrl} alt={asset.altText || asset.fileName} className="h-full w-full object-cover" />
         ) : (
-          <div className="px-5 text-center text-xs text-black/40">Private draft image · not publicly accessible</div>
+          <div className="px-5 text-center text-xs text-black/40">Private draft {asset.kind.toLowerCase()} · not publicly accessible</div>
         )}
       </div>
       <div className="space-y-3 p-4">
@@ -117,24 +157,28 @@ function MediaCard({ asset, onChange, onError }: {
             "bg-slate-100 text-slate-600"
           )}>{asset.status.replaceAll("_", " ")}</span>
         </div>
-        <p className="text-[11px] text-black/40">{asset.contentType} · {(asset.sizeBytes / 1024 / 1024).toFixed(2)} MB{asset.width && asset.height ? " · " + asset.width + " × " + asset.height : ""}</p>
-        <label className="block">
+        <p className="text-[11px] text-black/40">{asset.kind === "VIDEO" ? "Video" : "Image"} · {(asset.sizeBytes / 1024 / 1024).toFixed(2)} MB{asset.width && asset.height ? " · " + asset.width + " × " + asset.height : ""}{asset.kind === "VIDEO" && asset.durationSeconds ? " · " + formatDuration(asset.durationSeconds) : ""}</p>
+        {asset.kind === "IMAGE" && <label className="block">
           <span className="mb-1 block text-xs font-bold text-black/60">Alternative text</span>
           <input value={altText} onChange={event => setAltText(event.target.value)} placeholder="Describe the image for screen readers" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
-        </label>
+        </label>}
         <label className="block">
-          <span className="mb-1 block text-xs font-bold text-black/60">Caption</span>
+          <span className="mb-1 block text-xs font-bold text-black/60">Caption / description</span>
           <input value={caption} onChange={event => setCaption(event.target.value)} placeholder="Optional public caption" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-black/60">Photographer / source credit</span>
           <input value={credit} onChange={event => setCredit(event.target.value)} placeholder="Photographer, source or rights holder" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
         </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-black/60">Tags</span>
+          <input value={tags} onChange={event => setTags(event.target.value)} placeholder="e.g. orientation, students, campus" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
+        </label>
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" onClick={save} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">{busy ? "Saving…" : "Save details"}</button>
-          {asset.status === "DRAFT" && <button type="button" onClick={publish} disabled={busy} className="rounded-xl bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">{busy ? "Working…" : "Publish image"}</button>}
+          {asset.status === "DRAFT" && <button type="button" onClick={publish} disabled={busy} className="rounded-xl bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">{busy ? "Working…" : "Publish media"}</button>}
           {asset.status !== "ARCHIVED" && <button type="button" onClick={archive} disabled={busy} className="rounded-xl border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-40">Archive</button>}
-          {asset.publicUrl && <button type="button" onClick={() => navigator.clipboard.writeText(asset.publicUrl || "")} className="rounded-xl border px-3 py-2 text-xs font-bold">Copy image URL</button>}
+          {asset.publicUrl && <button type="button" onClick={() => void navigator.clipboard.writeText(asset.publicUrl || "")} className="rounded-xl border px-3 py-2 text-xs font-bold">Copy media URL</button>}
         </div>
       </div>
     </article>
@@ -147,17 +191,32 @@ export default function CmsMediaLibrary() {
   const [altText, setAltText] = useState("");
   const [caption, setCaption] = useState("");
   const [credit, setCredit] = useState("");
+  const [tags, setTags] = useState("");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("ALL");
+  const [kindFilter, setKindFilter] = useState("ALL");
+  const [sort, setSort] = useState("newest");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+  const [total, setTotal] = useState(0);
   const [libraryTab, setLibraryTab] = useState<"images" | "documents">("images");
 
-  const load = async () => {
+  const load = async (pageToLoad = page, searchToUse = search, kindToUse = kindFilter, statusToUse = filter, sortToUse = sort) => {
     setLoading(true);
     try {
-      const data = await apiRequest("/cms/media");
-      setAssets(Array.isArray(data) ? data : []);
+      const params = new URLSearchParams({ page: String(pageToLoad), pageSize: String(PAGE_SIZE), sort: sortToUse });
+      if (searchToUse) params.set("search", searchToUse);
+      if (kindToUse !== "ALL") params.set("kind", kindToUse);
+      if (statusToUse !== "ALL") params.set("status", statusToUse);
+      const data = await apiRequest("/cms/media?" + params.toString());
+      setAssets(Array.isArray(data?.items) ? data.items : []);
+      setPage(Number(data?.page) || pageToLoad);
+      setPageCount(Math.max(1, Number(data?.pageCount) || 1));
+      setTotal(Number(data?.total) || 0);
       setNotice("");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to load the media library.");
@@ -166,31 +225,40 @@ export default function CmsMediaLibrary() {
     }
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(1, "", "ALL", "ALL", "newest"); }, []);
 
   const upload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
-      setNotice("Choose a JPEG, PNG, WebP or AVIF image.");
+    const isImage = IMAGE_TYPES.includes(file.type);
+    const isVideo = VIDEO_TYPES.includes(file.type);
+    if (!isImage && !isVideo) {
+      setNotice("Choose JPEG, PNG, WebP or AVIF images, or MP4 and WebM videos.");
       return;
     }
-    if (file.size > 12 * 1024 * 1024) {
-      setNotice("Images must be 12 MB or smaller.");
+    const maxBytes = isVideo ? 100 * 1024 * 1024 : 12 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setNotice(isVideo ? "Videos must be 100 MB or smaller." : "Images must be 12 MB or smaller.");
       return;
     }
     setUploading(true);
     setNotice("Preparing secure upload…");
     try {
+      const durationSeconds = isVideo ? await readVideoDuration(file) : undefined;
+      if (durationSeconds !== undefined && durationSeconds > 3600) {
+        throw new Error("Videos must be 60 minutes or shorter.");
+      }
       const intent = await apiRequest("/cms/media/upload-intent", {
         method: "POST",
         body: JSON.stringify({
           fileName: file.name,
           contentType: file.type,
           sizeBytes: file.size,
-          altText,
+          altText: isImage ? altText : undefined,
           caption,
           credit,
+          tags: tags.split(",").map(tag => tag.trim()).filter(Boolean),
+          durationSeconds,
         }),
       });
       const put = await fetch(intent.uploadUrl, {
@@ -198,30 +266,35 @@ export default function CmsMediaLibrary() {
         headers: intent.requiredHeaders || { "Content-Type": file.type },
         body: file,
       });
-      if (!put.ok) throw new Error("The image could not be uploaded. Please try again.");
-      setNotice("Verifying image and saving it as a private draft…");
+      if (!put.ok) throw new Error("The media file could not be uploaded. Please try again.");
+      setNotice("Verifying media and saving it as a private draft…");
       await apiRequest("/cms/media/" + intent.asset.id + "/complete", { method: "POST" });
       setFile(null);
       setAltText("");
       setCaption("");
       setCredit("");
+      setTags("");
       const input = document.getElementById("cms-media-file") as HTMLInputElement | null;
       if (input) input.value = "";
-      await load();
-      setNotice("Image uploaded and verified. It remains private until you publish it.");
+      await load(1, search, kindFilter, filter, sort);
+      setNotice((isVideo ? "Video" : "Image") + " uploaded and verified. It remains private until you publish it.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Image upload failed.");
+      setNotice(error instanceof Error ? error.message : "Media upload failed.");
     } finally {
       setUploading(false);
     }
   };
 
-  const visibleAssets = assets.filter(asset => filter === "ALL" || asset.status === filter);
+  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSearch(searchInput.trim());
+    void load(1, searchInput.trim(), kindFilter, filter, sort);
+  };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2 rounded-2xl bg-[#EEF3F5] p-1.5" role="tablist" aria-label="CMS asset libraries">
-        <button type="button" role="tab" aria-selected={libraryTab === "images"} onClick={() => setLibraryTab("images")} className={"rounded-xl px-4 py-2.5 text-xs font-black " + (libraryTab === "images" ? "bg-white text-[#0B2633] shadow-sm" : "text-black/50")}>Image library</button>
+        <button type="button" role="tab" aria-selected={libraryTab === "images"} onClick={() => setLibraryTab("images")} className={"rounded-xl px-4 py-2.5 text-xs font-black " + (libraryTab === "images" ? "bg-white text-[#0B2633] shadow-sm" : "text-black/50")}>Media library</button>
         <button type="button" role="tab" aria-selected={libraryTab === "documents"} onClick={() => setLibraryTab("documents")} className={"rounded-xl px-4 py-2.5 text-xs font-black " + (libraryTab === "documents" ? "bg-white text-[#0B2633] shadow-sm" : "text-black/50")}>Documents & files</button>
       </div>
       {libraryTab === "documents" ? <CmsDocumentLibrary /> : <>
@@ -229,45 +302,50 @@ export default function CmsMediaLibrary() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-black text-[#0B2633]">KUHRSA Media Library</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">Upload, organize and publish reusable images for website pages, articles, announcements, news, events and gallery collections. Each content item can use its own image without changing the established public-site layout.</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">Manage reusable images and videos for website pages, articles, announcements, news, events and future gallery collections. Every asset has its own metadata and publishing lifecycle.</p>
           </div>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl bg-[#F5F8FA] p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-black/40">All assets</p><p className="mt-1 text-2xl font-black text-[#0B2633]">{assets.length}</p></div>
-          <div className="rounded-2xl bg-[#F5F8FA] p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-black/40">Private drafts</p><p className="mt-1 text-2xl font-black text-[#0B2633]">{assets.filter(asset => asset.status === "DRAFT" || asset.status === "PENDING_UPLOAD").length}</p></div>
-          <div className="rounded-2xl bg-[#F5F8FA] p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-black/40">Published images</p><p className="mt-1 text-2xl font-black text-[#0B2633]">{assets.filter(asset => asset.status === "PUBLISHED").length}</p></div>
+          <p className="rounded-xl bg-[#F5F8FA] px-3 py-2 text-xs font-bold text-[#0B2633]">{total} assets</p>
         </div>
         <form onSubmit={upload} className="mt-5 grid gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:grid-cols-2">
           <label className="sm:col-span-2">
-            <span className="mb-1 block text-xs font-bold text-black/60">Choose image</span>
-            <input id="cms-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required onChange={event => setFile(event.target.files?.[0] || null)} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#0B2633] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
-            <span className="mt-1 block text-[11px] text-black/40">JPEG, PNG, WebP or AVIF · maximum 12 MB · SVG and executable formats are not accepted.</span>
+            <span className="mb-1 block text-xs font-bold text-black/60">Choose image or video</span>
+            <input id="cms-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" required onChange={event => setFile(event.target.files?.[0] || null)} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#0B2633] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
+            <span className="mt-1 block text-[11px] text-black/40">Images: JPEG, PNG, WebP or AVIF up to 12 MB. Videos: MP4 or WebM up to 100 MB. Unsupported and executable formats are rejected.</span>
           </label>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Alternative text</span><input value={altText} onChange={event => setAltText(event.target.value)} placeholder="Describe the image" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Alternative text (images)</span><input value={altText} onChange={event => setAltText(event.target.value)} placeholder="Describe the image" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Photographer / source credit</span><input value={credit} onChange={event => setCredit(event.target.value)} placeholder="Source or rights holder" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
-          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Caption (optional)</span><input value={caption} onChange={event => setCaption(event.target.value)} placeholder="Short image caption" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
+          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Caption / description</span><input value={caption} onChange={event => setCaption(event.target.value)} placeholder="Short media caption" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
+          <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Tags (comma-separated)</span><input value={tags} onChange={event => setTags(event.target.value)} placeholder="e.g. orientation, students, campus" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
           <div className="sm:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-5 text-black/40">Uploads first enter a private staging bucket. Only an authorized publish action copies them to the public-read bucket.</p>
-            <button type="submit" disabled={!file || uploading} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40">{uploading ? "Uploading…" : "Upload image"}</button>
+            <p className="text-[11px] leading-5 text-black/40">Uploads enter private storage first. Only an authorized publish action makes an asset publicly accessible.</p>
+            <button type="submit" disabled={!file || uploading} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40">{uploading ? "Uploading…" : "Upload media"}</button>
           </div>
         </form>
         {notice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{notice}</p>}
       </section>
       <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-lg font-black text-[#0B2633]">Stored media assets</h2><p className="mt-1 text-xs text-black/40">Each asset has its own metadata and independent lifecycle.</p></div>
-          <div className="flex items-center gap-2">
-            <select value={filter} onChange={event => setFilter(event.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-bold">
-              <option value="ALL">All statuses</option><option value="DRAFT">Private drafts</option><option value="PUBLISHED">Published</option><option value="REJECTED">Rejected</option>
-            </select>
-            <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">Refresh</button>
+          <div><h2 className="text-lg font-black text-[#0B2633]">Stored media</h2><p className="mt-1 text-xs text-black/40">Search, filter, sort and manage published or private assets.</p></div>
+          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">Refresh</button>
+        </div>
+        <form onSubmit={applyFilters} className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Search filename, caption, credit…" className="rounded-xl border border-black/10 px-3 py-2.5 text-xs sm:col-span-2 lg:col-span-2" />
+          <select value={kindFilter} onChange={event => setKindFilter(event.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="ALL">All media types</option><option value="IMAGE">Images</option><option value="VIDEO">Videos</option></select>
+          <select value={filter} onChange={event => setFilter(event.target.value)} className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="ALL">All active statuses</option><option value="DRAFT">Private drafts</option><option value="PUBLISHED">Published</option><option value="REJECTED">Rejected</option><option value="PENDING_UPLOAD">Pending uploads</option><option value="ARCHIVED">Archived</option></select>
+          <div className="flex gap-2"><select value={sort} onChange={event => setSort(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option><option value="largest">Largest</option></select><button type="submit" className="rounded-xl bg-[#0B2633] px-4 py-2.5 text-xs font-bold text-white">Apply</button></div>
+        </form>
+        {loading ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-black/50">Loading media assets…</p> :
+          assets.length === 0 ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-black/50">No media assets match this view yet.</p> :
+          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {assets.map(asset => <MediaCard key={asset.id} asset={asset} onError={setNotice} onChange={updated => setAssets(current => current.map(item => item.id === updated.id ? updated : item))} />)}
+          </div>}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-black/40">Page {page} of {pageCount} · {total} matching assets</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void load(Math.max(1, page - 1))} disabled={loading || page <= 1} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">Previous</button>
+            <button type="button" onClick={() => void load(Math.min(pageCount, page + 1))} disabled={loading || page >= pageCount} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">Next</button>
           </div>
         </div>
-        {loading ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-black/50">Loading media assets…</p> :
-          visibleAssets.length === 0 ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-black/50">No media assets match this view yet.</p> :
-          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {visibleAssets.map(asset => <MediaCard key={asset.id} asset={asset} onError={setNotice} onChange={updated => setAssets(current => current.map(item => item.id === updated.id ? updated : item))} />)}
-          </div>}
       </section>
       </>}
     </div>

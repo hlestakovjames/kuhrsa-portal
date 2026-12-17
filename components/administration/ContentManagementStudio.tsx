@@ -8,7 +8,7 @@ type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "soci
 type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
 type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED" | "ARCHIVED"; updatedAt: string };
 type CmsPageDetail = CmsPageSummary & { sections: Record<string, unknown>[]; seoTitle: string | null; seoDescription: string | null; heroImageUrl: string | null; heroImageAlt: string | null };
-type CmsMediaAsset = { id: string; fileName: string; status: string; publicUrl: string | null; altText: string | null };
+type CmsMediaAsset = { id: string; fileName: string; kind?: "IMAGE" | "VIDEO" | string; status: string; publicUrl: string | null; altText: string | null };
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://kuhrsa.nexushubgroup.co.ke";
 
@@ -105,7 +105,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const meta = config[view];
 
   useEffect(() => {
-    if (!["pages", "gallery", "banners", "social", "events", "activities"].includes(view)) return;
+    if (view !== "pages") return;
     let active = true;
     const token = getToken();
     if (!token) {
@@ -146,18 +146,19 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   }, [view]);
 
   useEffect(() => {
-    if (view !== "pages") return;
+    if (!["pages", "gallery", "banners", "social", "events", "activities"].includes(view)) return;
     const token = getToken();
     if (!token) return;
     let active = true;
-    fetch(API_URL + "/cms/media", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
+    fetch(API_URL + "/cms/media?status=PUBLISHED&kind=IMAGE&page=1&pageSize=60", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
       .then(async response => {
         if (!response.ok) throw new Error("Unable to load published media assets.");
         const data = await response.json();
-        if (!Array.isArray(data)) throw new Error("The media service returned an unexpected response.");
-        return data as CmsMediaAsset[];
+        const rows = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : null;
+        if (!rows) throw new Error("The media service returned an unexpected response.");
+        return rows as CmsMediaAsset[];
       })
-      .then(data => { if (active) setMediaAssets(data.filter(asset => asset.status === "PUBLISHED" && !!asset.publicUrl)); })
+      .then(data => { if (active) setMediaAssets(data.filter(asset => asset.status === "PUBLISHED" && (asset.kind === undefined || asset.kind === "IMAGE") && !!asset.publicUrl)); })
       .catch(() => { if (active) setMediaAssets([]); });
     return () => { active = false; };
   }, [view]);

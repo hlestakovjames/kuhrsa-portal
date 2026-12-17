@@ -16,7 +16,7 @@ type Article = {
   featured: boolean; editorPick: boolean; seoTitle: string | null; seoDescription: string | null; status: Status;
   publishedAt: string | null; updatedAt: string; taxonomies: { taxonomy: Taxonomy }[];
 };
-type MediaAsset = { id: string; fileName: string; status: string; publicUrl: string | null; altText: string | null };
+type MediaAsset = { id: string; fileName: string; kind?: "IMAGE" | "VIDEO" | string; status: string; publicUrl: string | null; altText: string | null };
 const emptyBlock = (): Block => ({ type: "PARAGRAPH", heading: "", body: "", mediaRef: "", caption: "", altText: "" });
 const emptyForm = () => ({
   title: "", slug: "", subtitle: "", excerpt: "", introduction: "", authorName: "KUHRSA Editorial Team",
@@ -70,11 +70,12 @@ export default function CmsArticlesWorkspace() {
     setLoading(true);
     try {
       const [articleRows, taxonomyRows, mediaRows] = await Promise.all([
-        request("/cms/articles"), request("/cms/articles/taxonomies"), request("/cms/media"),
+        request("/cms/articles"), request("/cms/articles/taxonomies"), request("/cms/media?status=PUBLISHED&kind=IMAGE&page=1&pageSize=60"),
       ]);
       setArticles(Array.isArray(articleRows) ? articleRows : []);
       setTaxonomies(Array.isArray(taxonomyRows) ? taxonomyRows : []);
-      setMedia(Array.isArray(mediaRows) ? mediaRows : []);
+      const mediaItems = Array.isArray(mediaRows) ? mediaRows : Array.isArray(mediaRows?.items) ? mediaRows.items : [];
+      setMedia(mediaItems.filter((asset: MediaAsset) => asset.status === "PUBLISHED" && (asset.kind === undefined || asset.kind === "IMAGE") && !!asset.publicUrl));
       setNotice("");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to load editorial content.");

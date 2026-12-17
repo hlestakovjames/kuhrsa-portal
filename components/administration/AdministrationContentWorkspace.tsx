@@ -40,7 +40,7 @@ const sections: { label: string; items: { label: string; href: string; view: Con
   { label: "Governance", items: [{ label: "Templates", href: "/administration/content/templates", view: "templates" }, { label: "Analytics", href: "/administration/content/analytics", view: "analytics" }, { label: "Website settings", href: "/administration/content/settings", view: "settings" }] },
 ];
 
-function Header({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+function Header({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return <section className="rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgba(11,38,51,0.04)] ring-1 ring-black/[0.06] sm:p-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-xs font-black uppercase tracking-[0.17em] text-[#CE26A4]">Content & Publicity</p><h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B2633]">{title}</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-black/50">{description}</p></div>{action}</div></section>;
 }
 

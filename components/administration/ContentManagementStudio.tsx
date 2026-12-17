@@ -30,6 +30,15 @@ const initial: Record<StudioView, Item[]> = {
     { id: 41, title: "Public website hero", detail: "Public website · Homepage · schedule not set", status: "Draft banner" },
     { id: 42, title: "Member Portal highlight", detail: "Member Portal · Dashboard · schedule not set", status: "Draft banner" },
   ],
+  social: [
+    { id: 51, title: "KUHRSA social awareness", detail: "Channel-specific campaign copy and approved creative assets", status: "Draft campaign" },
+  ],
+  events: [
+    { id: 61, title: "Annual General Meeting publicity", detail: "Linked to an existing Events & Activities record", status: "Draft publicity" },
+  ],
+  activities: [
+    { id: 71, title: "Community outreach publicity", detail: "Linked to an existing Events & Activities record", status: "Draft publicity" },
+  ],
 };
 
 const config: Record<StudioView, { title: string; helper: string; field: string; placeholder: string; detailLabel: string; detailPlaceholder: string }> = {

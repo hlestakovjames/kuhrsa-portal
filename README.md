@@ -112,3 +112,12 @@ The Administration Content & Publicity workspace includes a backend-connected Me
 The page editor can select published media for the page hero and for individual structured sections. The public frontend preserves its existing page layout and displays those images in the existing hero and section presentation. Upload and publish media in the Media Library before selecting it in a page draft. Page content still follows the established review and publishing workflow; uploading an image does not publish a page.
 
 The portal uses the existing bearer token and backend permissions `content.media.view` and `content.media.manage`. Storage credentials remain server-side and are never exposed to the browser.
+
+
+## Revision-bound CMS Live Preview
+
+The website page editor and Articles & Blog workspace expose a private Live Preview action. The portal requests a short-lived grant from the authenticated CMS API and opens the shared public-site `/preview/[token]` route. Page grants use `POST /cms/pages/:id/preview-grants`; article grants use `POST /cms/articles/:id/preview-grants`. The backend enforces the relevant view permission and binds each grant to the latest saved revision.
+
+The editor action is labelled **Preview saved revision** when editing an existing record. Unsaved form changes are not included: save first, then generate a new preview. New records must be saved before a preview can be generated. The preview link is a bearer capability; share it only with intended reviewers. It expires automatically, and preview creation does not save, approve, publish or alter editorial status. Reviewers can generate a preview from the same authorized record workflow; the backend remains the authorization boundary.
+
+The portal displays the revision number and expiry returned by the grant service. Preview rendering and no-store/no-index behavior are implemented by the public website's shared preview route. Production readiness still requires authenticated end-to-end acceptance of page and article flows, including expired/revoked links and responsive public rendering.

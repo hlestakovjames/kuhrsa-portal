@@ -290,6 +290,7 @@ function formatDate(
       day: "2-digit",
       month: "short",
       year: "numeric",
+      timeZone: "Africa/Nairobi",
     },
   );
 }

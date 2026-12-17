@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getToken } from "@/lib/auth";
 import MediaAssetPicker from "@/components/media/MediaAssetPicker";
+import CmsGalleryWorkspace from "@/components/administration/CmsGalleryWorkspace";
 
 type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "social" | "events" | "activities";
 type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
@@ -103,6 +104,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [previewLink, setPreviewLink] = useState<string | null>(null);
   const [previewingPageId, setPreviewingPageId] = useState<string | null>(null);
   const meta = config[view];
+  if (view === "gallery") return <CmsGalleryWorkspace />;
 
   useEffect(() => {
     if (view !== "pages") return;
@@ -146,7 +148,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   }, [view]);
 
   useEffect(() => {
-    if (!["pages", "gallery", "banners", "social", "events", "activities"].includes(view)) return;
+    if (!["pages", "banners", "social", "events", "activities"].includes(view)) return;
     const token = getToken();
     if (!token) return;
     let active = true;

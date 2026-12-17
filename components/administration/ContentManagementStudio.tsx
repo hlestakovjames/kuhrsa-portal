@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { getToken } from "@/lib/auth";
 
 type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "social" | "events" | "activities";
-type Item = { id: number; title: string; detail: string; status: string };
+type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
+type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "ARCHIVED"; updatedAt: string };
+type CmsPageDetail = CmsPageSummary & { sections: Record<string, unknown>[]; seoTitle: string | null; seoDescription: string | null };
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 const initial: Record<StudioView, Item[]> = {
   homepage: [
@@ -86,13 +90,120 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [notice, setNotice] = useState("");
+  const [loadingPages, setLoadingPages] = useState(false);
+  const [savingPage, setSavingPage] = useState(false);
+  const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  const [archivingPageId, setArchivingPageId] = useState<string | null>(null);
   const meta = config[view];
 
-  const addItem = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    if (view !== "pages") return;
+    let active = true;
+    const token = getToken();
+    if (!token) {
+      setItems([]);
+      setNotice("Your session is unavailable. Sign in again to manage website pages.");
+      return () => { active = false; };
+    }
+    setItems([]);
+    setLoadingPages(true);
+    setNotice("");
+    fetch(`${API_URL}/cms/pages`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+      .then(async response => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.message || "Unable to load website pages.");
+        if (!Array.isArray(data)) throw new Error("The CMS returned an unexpected page-list response.");
+        return data as CmsPageSummary[];
+      })
+      .then(pages => {
+        if (active) setItems(pages.map(page => ({
+          id: page.id,
+          title: page.title,
+          detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`,
+          status: page.status === "ARCHIVED" ? "Archived" : "Draft",
+          slug: page.slug,
+        })));
+      })
+      .catch(error => {
+        if (active) {
+          setItems([]);
+          setNotice(error instanceof Error ? error.message : "Unable to load website pages.");
+        }
+      })
+      .finally(() => { if (active) setLoadingPages(false); });
+    return () => { active = false; };
+  }, [view]);
+
+  const addItem = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim() || !detail.trim()) return;
+    if (view === "pages") {
+      const token = getToken();
+      if (!token) {
+        setNotice("Your session is unavailable. Sign in again before saving.");
+        return;
+      }
+      const normalizedSlug = slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (!normalizedSlug) {
+        setNotice("Enter the existing page route as a lowercase slug.");
+        return;
+      }
+      const sections = pageSections
+        .filter(section => section.heading.trim() || section.body.trim())
+        .map(section => ({ type: "section", heading: section.heading.trim(), body: section.body.trim() }));
+      setSavingPage(true);
+      setNotice("");
+      try {
+        const response = await fetch(editingPageId ? `${API_URL}/cms/pages/${editingPageId}` : `${API_URL}/cms/pages`, {
+          method: editingPageId ? "PATCH" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            slug: normalizedSlug,
+            title: title.trim(),
+            introduction: detail.trim(),
+            sections,
+            seoTitle: seoTitle.trim() || undefined,
+            seoDescription: seoDescription.trim() || undefined,
+            ...(editingPageId ? { changeNote: "Updated from Content Management Studio" } : {}),
+          }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(Array.isArray(data?.message) ? data.message.join(", ") : data?.message || "Unable to save the page draft.");
+        }
+        const page = data as CmsPageSummary;
+        const savedItem: Item = {
+          id: page.id,
+          title: page.title,
+          detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`,
+          status: page.status === "ARCHIVED" ? "Archived" : "Draft",
+          slug: page.slug,
+        };
+        setItems(current => editingPageId
+          ? current.map(item => item.id === page.id ? savedItem : item)
+          : [savedItem, ...current]);
+        setTitle("");
+        setDetail("");
+        setSlug("");
+        setSeoTitle("");
+        setSeoDescription("");
+        setPageSections([{ heading: "", body: "" }]);
+        setEditingPageId(null);
+        setNotice(editingPageId ? "Page changes saved to the KUHRSA backend. The page remains unpublished." : "Page draft saved to the KUHRSA backend. It is not published.");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "Unable to save the page draft.");
+      } finally {
+        setSavingPage(false);
+      }
+      return;
+    }
     let description = detail.trim();
-    if (view === "pages") description += ` · Route: /${slug.trim().replace(/^\/+/, "") || "to-be-defined"} · SEO: ${seoTitle.trim() || "not set"}`;
     if (view === "media") description += ` · Type: ${assetType} · Alt text: ${extra.trim() || "not set"} · Credit: ${credit.trim() || "not set"} · Rights: ${rights}`;
     if (view === "gallery") description += ` · Assets: ${extra.trim() || "not selected"} · Cover: ${secondary.trim() || "not selected"}`;
     if (view === "banners") description += ` · ${destination} · ${audience} · Placement: ${placement} · CTA: ${ctaLabel.trim() || "none"} (${ctaUrl.trim() || "no URL"}) · Media: ${secondary.trim() || "not selected"} · ${start || "no start"} to ${end || "no end"}`;
@@ -103,7 +214,66 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     setNotice("Added to this temporary preview only. Nothing has been saved to the KUHRSA backend.");
   };
 
-  const move = (id: number, direction: -1 | 1) => setItems(current => {
+  const editPage = async (id: string) => {
+    const token = getToken();
+    if (!token) { setNotice("Your session is unavailable. Sign in again to edit pages."); return; }
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/cms/pages/${id}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.message || "Unable to load the selected page.");
+      const page = data as CmsPageDetail;
+      setEditingPageId(page.id);
+      setTitle(page.title);
+      setDetail(page.introduction || "");
+      setSlug(page.slug);
+      setSeoTitle(page.seoTitle || "");
+      setSeoDescription(page.seoDescription || "");
+      const sections = Array.isArray(page.sections) ? page.sections.map(section => ({
+        heading: typeof section.heading === "string" ? section.heading : "",
+        body: typeof section.body === "string" ? section.body : "",
+      })) : [];
+      setPageSections(sections.length ? sections : [{ heading: "", body: "" }]);
+      setNotice(`Editing /${page.slug}. Save changes to create a new revision.`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to load the selected page.");
+    }
+  };
+
+  const archivePage = async (id: string) => {
+    if (!window.confirm("Archive this page? It will remain in the register but cannot be edited.")) return;
+    const token = getToken();
+    if (!token) { setNotice("Your session is unavailable. Sign in again to archive pages."); return; }
+    setArchivingPageId(id);
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/cms/pages/${id}/archive`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.message || "Unable to archive the page.");
+      setItems(current => current.map(item => item.id === id ? { ...item, status: "Archived" } : item));
+      if (editingPageId === id) {
+        setEditingPageId(null); setTitle(""); setDetail(""); setSlug("");
+        setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "" }]);
+      }
+      setNotice("Page archived in the KUHRSA backend. It remains unpublished.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to archive the page.");
+    } finally {
+      setArchivingPageId(null);
+    }
+  };
+
+  const cancelPageEdit = () => {
+    setEditingPageId(null); setTitle(""); setDetail(""); setSlug("");
+    setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "" }]);
+    setNotice("Page editing cancelled.");
+  };
+
+  const move = (id: string | number, direction: -1 | 1) => setItems(current => {
     const index = current.findIndex(item => item.id === id);
     const next = index + direction;
     if (index < 0 || next < 0 || next >= current.length) return current;
@@ -112,12 +282,12 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
 
   return <div className="space-y-5">
     <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="text-lg font-black text-[#0B2633]">{meta.title}</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">{meta.helper}</p></div><span className="w-fit rounded-full bg-amber-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-800">Preview workspace</span></div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="text-lg font-black text-[#0B2633]">{meta.title}</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">{meta.helper}</p></div><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider ${view === "pages" ? "bg-blue-50 text-blue-800" : "bg-amber-50 text-amber-800"}`}>{view === "pages" ? "Backend-managed" : "Preview workspace"}</span></div>
       <form onSubmit={addItem} className="mt-5 grid gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:grid-cols-2">
         <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">{meta.field}</span><input required value={title} onChange={e=>setTitle(e.target.value)} placeholder={meta.placeholder} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm outline-none focus:border-[#CE26A4]"/></label>
         <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">{meta.detailLabel}</span><textarea required value={detail} onChange={e=>setDetail(e.target.value)} rows={3} placeholder={meta.detailPlaceholder} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm outline-none focus:border-[#CE26A4]"/></label>
         {view === "pages" && <>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Existing route / slug</span><input value={slug} onChange={e=>setSlug(e.target.value)} placeholder="about-kuhrsa" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Existing route / slug</span><input value={slug} onChange={e=>setSlug(e.target.value)} placeholder="about-kuhrsa" required className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">SEO title</span><input value={seoTitle} onChange={e=>setSeoTitle(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">SEO description</span><textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} rows={2} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>          <div className="sm:col-span-2 rounded-xl border bg-white p-3"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-black">Structured page sections</span><button type="button" onClick={()=>setPageSections(current=>[...current,{heading:"",body:""}])} className="text-xs font-black text-[#CE26A4]">+ Add section</button></div><div className="space-y-3">{pageSections.map((section,index)=><div key={index} className="rounded-lg bg-[#F8FBFC] p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-bold uppercase text-black/40">Section {index+1}</span>{pageSections.length>1 && <button type="button" onClick={()=>setPageSections(current=>current.filter((_,i)=>i!==index))} className="text-[10px] font-bold text-rose-600">Remove</button>}</div><input value={section.heading} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,heading:e.target.value}:item))} placeholder="Section heading" className="mb-2 w-full rounded-lg border px-3 py-2 text-sm"/><textarea value={section.body} onChange={e=>setPageSections(current=>current.map((item,i)=>i===index?{...item,body:e.target.value}:item))} rows={3} placeholder="Section content" className="w-full rounded-lg border px-3 py-2 text-sm"/></div>)}</div></div>
         </>}
@@ -154,13 +324,13 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
           <label><span className="mb-1 block text-xs font-bold text-black/60">Start date</span><input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">End date</span><input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
         </>}
-        <div className="sm:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-[11px] leading-5 text-black/40">This action only adds a local preview record.</p><button type="submit" className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40" disabled={!title.trim() || !detail.trim()}>Add to preview</button></div>
+        <div className="sm:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-[11px] leading-5 text-black/40">{view === "pages" ? editingPageId ? "Updates the saved page and records a new revision. Publishing is not enabled." : "Saves a private draft to the backend. Publishing is not enabled." : "This action only adds a local preview record."}</p><div className="flex gap-2">{view === "pages" && editingPageId && <button type="button" onClick={cancelPageEdit} className="rounded-xl border px-4 py-3 text-xs font-bold">Cancel edit</button>}<button type="submit" className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40" disabled={!title.trim() || !detail.trim() || savingPage}>{savingPage ? "Saving…" : view === "pages" ? editingPageId ? "Save changes" : "Save page draft" : "Add to preview"}</button></div></div>
       </form>
       {notice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{notice}</p>}
     </section>
     <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
-      <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-black text-[#0B2633]">Current {view === "pages" ? "page register" : view === "homepage" ? "homepage sections" : view === "media" ? "media assets" : view === "gallery" ? "gallery collections" : view === "banners" ? "banners" : view === "social" ? "social drafts" : view === "events" ? "event publicity" : "activity publicity"}</h2><p className="mt-1 text-xs text-black/40">Illustrative starter entries and local additions.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{items.length} items</span></div>
-      <div className="mt-4 space-y-3">{items.map((item,index)=><article key={item.id} className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] p-4 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-black text-[#0B2633]">{item.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">{item.status}</span></div><p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-black/50">{item.detail}</p></div><div className="flex shrink-0 items-center gap-2"><button type="button" onClick={()=>move(item.id,-1)} disabled={index===0} aria-label={`Move ${item.title} up`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↑</button><button type="button" onClick={()=>move(item.id,1)} disabled={index===items.length-1} aria-label={`Move ${item.title} down`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↓</button><button type="button" onClick={()=>setItems(current=>current.filter(entry=>entry.id!==item.id))} aria-label={`Remove ${item.title} from preview`} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600">Remove</button></div></article>)}</div>
+      <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-black text-[#0B2633]">Current {view === "pages" ? "page register" : view === "homepage" ? "homepage sections" : view === "media" ? "media assets" : view === "gallery" ? "gallery collections" : view === "banners" ? "banners" : view === "social" ? "social drafts" : view === "events" ? "event publicity" : "activity publicity"}</h2><p className="mt-1 text-xs text-black/40">{view === "pages" ? "Saved page drafts from the KUHRSA backend." : "Illustrative starter entries and local additions."}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{items.length} items</span></div>
+      <div className="mt-4 space-y-3">{loadingPages ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-black/50">Loading saved page drafts…</p> : view === "pages" && items.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-black/50">No saved page drafts were returned. Existing public website pages remain unchanged until a future migration and publishing workflow.</p> : items.map((item,index)=><article key={item.id} className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] p-4 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-black text-[#0B2633]">{item.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">{item.status}</span></div><p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-black/50">{item.detail}</p></div><div className="flex shrink-0 items-center gap-2">{view === "pages" ? <><button type="button" onClick={()=>editPage(String(item.id))} disabled={item.status === "Archived" || archivingPageId === item.id} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-40">Edit</button><button type="button" onClick={()=>archivePage(String(item.id))} disabled={item.status === "Archived" || archivingPageId === item.id} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600 disabled:opacity-40">{archivingPageId === item.id ? "Archiving…" : item.status === "Archived" ? "Archived" : "Archive"}</button></> : <><button type="button" onClick={()=>move(item.id,-1)} disabled={index===0} aria-label={`Move ${item.title} up`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↑</button><button type="button" onClick={()=>move(item.id,1)} disabled={index===items.length-1} aria-label={`Move ${item.title} down`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↓</button><button type="button" onClick={()=>setItems(current=>current.filter(entry=>entry.id!==item.id))} aria-label={`Remove ${item.title} from preview`} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600">Remove</button></>}</div></article>)}</div>
     </section>
   </div>;
 }

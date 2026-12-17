@@ -140,7 +140,7 @@ export default function AdministrationContentWorkspace({ view }: Props) {
 
   return <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     {pageHeader}
-    <DemoNotice/>
+    {view === "pages" ? <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900"><strong>Backend-managed page drafts:</strong> records are loaded from and saved to the CMS API. Drafts are private and are not published to the public website.</div> : <DemoNotice/>}
     {nav}
     {view === "dashboard" ? <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Content records" value={String(records.length)} note="Illustrative workspace records"/><Metric label="In review" value={String(records.filter(x=>x.status==="In review").length)} note="Awaiting editorial review"/><Metric label="Scheduled" value={String(records.filter(x=>x.status==="Scheduled").length)} note="Preview schedule only"/><Metric label="Shared destinations" value={String(records.filter(x=>x.destinations.length===2).length)} note="One record, two channels"/></div>

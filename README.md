@@ -63,6 +63,19 @@ The portal contains authenticated Member, Executive and Administration experienc
 
 The portal includes a mixture of API-connected workspaces and views that have historically used fixtures, mock data or placeholders. A route, screen, button or demonstration record does not prove an operational workflow. Check the current [module register](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/05-module-specifications/module-register.md) and [implementation audit register](https://github.com/hlestakovjames/kuhrsa-documentation/blob/main/12-implementation-roadmap/implementation-audit-register.md), then verify the current source and runtime behavior before changing or describing a feature.
 
+## CMS website page drafts
+
+The Administration Content & Publicity workspace uses the authenticated KUHRSA API for website page drafts under `/cms/pages`. The current integration supports:
+
+- Listing organization-scoped page drafts.
+- Creating a page draft with a slug, title, introduction, ordered structured sections and SEO metadata.
+- Loading a saved page and updating its content; the backend records a new revision for each update.
+- Archiving a page through the backend API.
+
+Requests use the existing portal bearer token. The backend enforces `content.pages.view` and `content.pages.manage`; client-side controls are not an authorization boundary. Archived pages cannot be edited.
+
+This is page-draft management only. It does not provide review/approval, scheduling, publication, public read endpoints or automatic import of the existing public website content. The public website continues to use its existing content sources and routes until a separately approved publishing contract and integration are implemented. Other Content & Publicity workspaces remain clearly labelled local previews until their APIs are delivered.
+
 ## API integration and security
 
 - Trace each portal action to its API client call, backend controller, DTO, service and authorization guard.

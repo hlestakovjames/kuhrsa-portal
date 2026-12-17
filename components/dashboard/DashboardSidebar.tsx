@@ -1075,6 +1075,21 @@ function getAdministrationSections(): NavSection[] {
           icon: "content",
         },
         {
+          label: "All Content",
+          href: "/administration/content/all",
+          icon: "content",
+        },
+        {
+          label: "Portal Content",
+          href: "/administration/content/portal",
+          icon: "content",
+        },
+        {
+          label: "Shared Publishing",
+          href: "/administration/content/shared",
+          icon: "content",
+        },
+        {
           label: "Homepage",
           href: "/administration/content/homepage",
           icon: "content",

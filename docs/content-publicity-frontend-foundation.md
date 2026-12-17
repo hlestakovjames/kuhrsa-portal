@@ -10,7 +10,7 @@ This frontend-first increment expands the authenticated KUHRSA Administration Po
 - Content register with destination, audience, status and search filters.
 - Frontend preview and draft-entry interaction clearly marked as temporary and in-memory, including reorder/remove controls for section and collection lists.
 - Administration views for all content, portal content, shared publishing, homepage management, website pages, news, announcements, articles/blog, event/activity publicity, media, galleries, banners, social content, publishing, calendar, workflow, templates, analytics and content-level website settings.
-- Dedicated preview editors for homepage section ordering, existing website page outlines and repeatable page sections, media asset references with alt text/credits/usage rights, gallery collections with approved media references, and banners with placement, audience, destination, call-to-action and schedule metadata.
+- Dedicated preview editors for homepage section ordering, existing website page outlines and repeatable page sections, media asset references with alt text/credits/usage rights, gallery collections with approved media references, banners with placement/audience/destination/call-to-action/schedule metadata, social campaign drafts with channel/hashtag/asset planning, and event/activity publicity linked to existing operational record IDs.
 - Preserve the existing public website route structure and presentation components. This portal change does not redesign or replace public website pages.
 - Existing member-facing content routes remain read-only consumption surfaces pending the later API integration stage.
 

@@ -103,7 +103,7 @@ export default function CmsDocumentLibrary() {
         headers: intent.requiredHeaders || { "Content-Type": file.type },
         body: file,
       });
-      if (!put.ok) throw new Error("The document could not be uploaded to private Neon Object Storage.");
+      if (!put.ok) throw new Error("The document could not be uploaded. Please try again.");
       setNotice("Verifying document contents and recording the asset…");
       await apiRequest("/files/" + intent.asset.id + "/complete", { method: "POST" });
       setFile(null);
@@ -151,7 +151,7 @@ export default function CmsDocumentLibrary() {
       <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
         <div>
           <h2 className="text-lg font-black text-[#0B2633]">CMS document library</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">Store editorial source documents and working attachments separately from public website images. Documents remain private in Neon Object Storage and are accessible only through authenticated, time-limited download links.</p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50">Store editorial source documents and working attachments separately from public website images. Documents remain private and are available only to authorized users through secure, time-limited downloads.</p>
         </div>
         <form onSubmit={upload} className="mt-5 grid gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:grid-cols-2">
           <label className="sm:col-span-2">
@@ -171,7 +171,7 @@ export default function CmsDocumentLibrary() {
             </select>
           </label>
           <div className="sm:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-5 text-black/40">Access is checked by the backend. Uploads are verified before becoming available.</p>
+            <p className="text-[11px] leading-5 text-black/40">Files are checked before they become available to authorized users.</p>
             <button type="submit" disabled={!file || uploading} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40">{uploading ? "Uploading…" : "Upload document"}</button>
           </div>
         </form>

@@ -85,7 +85,7 @@ function MediaCard({ asset, onChange, onError }: {
   };
 
   const archive = async () => {
-    if (!window.confirm("Archive this media asset? Published image URLs may no longer be available.")) return;
+    if (!window.confirm("Archive this media asset from the library? Existing published page revisions will retain their image URLs.")) return;
     setBusy(true);
     try {
       await apiRequest("/cms/media/" + asset.id, { method: "DELETE" });

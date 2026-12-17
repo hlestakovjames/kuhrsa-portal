@@ -133,7 +133,7 @@ export default function CmsArticlesWorkspace() {
       if (!grant?.token || typeof grant.revisionNumber !== "number" || !grant.expiresAt) {
         throw new Error("The preview service returned an incomplete grant.");
       }
-      setPreviewLink(PUBLIC_SITE_URL.replace(/\\/+$/, "") + "/preview/" + encodeURIComponent(grant.token));
+      setPreviewLink(PUBLIC_SITE_URL.replace(/\/+$/, "") + "/preview/" + encodeURIComponent(grant.token));
       setPreviewDetails({ revisionNumber: grant.revisionNumber, expiresAt: grant.expiresAt });
       setNotice("Private preview generated for the latest saved article revision.");
     } catch (error) {

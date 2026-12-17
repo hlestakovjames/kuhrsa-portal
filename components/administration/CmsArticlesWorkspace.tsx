@@ -5,6 +5,7 @@ import { getToken } from "@/lib/auth";
 import MediaAssetPicker from "@/components/media/MediaAssetPicker";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://kuhrsa.nexushubgroup.co.ke";
 type Status = "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED" | "ARCHIVED";
 type TaxonomyType = "CATEGORY" | "TOPIC" | "SERIES" | "CONTRIBUTOR" | "TAG";
 type Taxonomy = { id: string; type: TaxonomyType; name: string; slug: string; description?: string | null };
@@ -41,6 +42,9 @@ export default function CmsArticlesWorkspace() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [previewLink, setPreviewLink] = useState<string | null>(null);
+  const [previewDetails, setPreviewDetails] = useState<{ revisionNumber: number; expiresAt: string } | null>(null);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [reviewNotes, setReviewNotes] = useState("");
@@ -115,6 +119,30 @@ export default function CmsArticlesWorkspace() {
     finally { setSaving(false); }
   };
 
+  const createPreview = async (id: string) => {
+    setPreviewingId(id);
+    setPreviewLink(null);
+    setPreviewDetails(null);
+    setNotice("");
+    try {
+      const grant = await request("/cms/articles/" + id + "/preview-grants", { method: "POST" }) as {
+        token: string;
+        revisionNumber: number;
+        expiresAt: string;
+      };
+      if (!grant?.token || typeof grant.revisionNumber !== "number" || !grant.expiresAt) {
+        throw new Error("The preview service returned an incomplete grant.");
+      }
+      setPreviewLink(PUBLIC_SITE_URL.replace(/\\/+$/, "") + "/preview/" + encodeURIComponent(grant.token));
+      setPreviewDetails({ revisionNumber: grant.revisionNumber, expiresAt: grant.expiresAt });
+      setNotice("Private preview generated for the latest saved article revision.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to generate the article preview.");
+    } finally {
+      setPreviewingId(null);
+    }
+  };
+
   const workflow = async (id: string, action: "submit-review" | "publish" | "archive" | "review", decision?: "APPROVED" | "CHANGES_REQUESTED") => {
     try {
       await request("/cms/articles/" + id + "/" + action, {
@@ -177,7 +205,7 @@ export default function CmsArticlesWorkspace() {
       </div>
     </section>
 
-    {notice && <div role="status" className="rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#0B2633]">{notice}</div>}
+    {notice && <div role="status" className="rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#0B2633]">{notice}{previewLink && previewDetails && <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-black/50">Saved revision {previewDetails.revisionNumber} · Expires {new Date(previewDetails.expiresAt).toLocaleString()}</p><a href={previewLink} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit rounded-lg bg-[#0B2633] px-4 py-2 text-xs font-bold text-white">Open private website preview ↗</a></div>}</div>}
 
     {editing && <form onSubmit={save} className="space-y-5 rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-7">
       <div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-black text-[#0B2633]">{editingId ? "Edit article" : "Create article"}</h2><p className="mt-1 text-xs text-black/45">Save creates a draft revision. Publication requires editorial approval.</p></div><button type="button" onClick={() => setEditing(false)} className={button + " border border-black/10"}>Close</button></div>
@@ -217,7 +245,7 @@ export default function CmsArticlesWorkspace() {
         <label><span className={label}>SEO title</span><input className={field} value={form.seoTitle} onChange={e=>setForm(v=>({...v,seoTitle:e.target.value}))}/></label>
         <label><span className={label}>SEO description</span><textarea rows={2} className={field} value={form.seoDescription} onChange={e=>setForm(v=>({...v,seoDescription:e.target.value}))}/></label>
       </section>
-      <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={()=>setEditing(false)} className={button+" border border-black/10"}>Cancel</button><button type="submit" disabled={saving} className={button+" bg-[#0B2633] text-white"}>{saving?"Saving…":"Save draft"}</button></div>
+      <div className="flex flex-wrap justify-end gap-2">{editingId && <button type="button" onClick={()=>void createPreview(editingId)} disabled={previewingId===editingId || saving} className={button+" border border-[#168DB8] text-[#168DB8]"}>{previewingId===editingId?"Preparing preview…":"Preview saved revision"}</button>}<button type="button" onClick={()=>setEditing(false)} className={button+" border border-black/10"}>Cancel</button><button type="submit" disabled={saving} className={button+" bg-[#0B2633] text-white"}>{saving?"Saving…":"Save draft"}</button></div>
     </form>}
 
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,0.8fr)]">
@@ -225,7 +253,7 @@ export default function CmsArticlesWorkspace() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-black text-[#0B2633]">Publication register</h2><p className="mt-1 text-xs text-black/45">{articles.length} editorial records</p></div><button type="button" onClick={()=>void refresh()} className={button+" border border-black/10"}>Refresh</button></div>
         <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_180px]"><input className={field} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search title, slug or author"/><select className={field} value={filter} onChange={e=>setFilter(e.target.value)}><option value="ALL">All statuses</option>{Object.entries(statusLabel).map(([value,labelText])=><option key={value} value={value}>{labelText}</option>)}</select></div>
         <label className="mt-3 block"><span className={label}>Reviewer notes (used when approving or requesting changes)</span><input className={field} value={reviewNotes} onChange={e=>setReviewNotes(e.target.value)} placeholder="Optional editorial feedback"/></label>
-        {loading ? <p className="py-10 text-center text-sm text-black/40">Loading publications…</p> : filtered.length===0 ? <div className="py-12 text-center"><p className="font-bold text-[#0B2633]">No articles found</p><p className="mt-1 text-xs text-black/40">Create a new article or adjust your search.</p></div> : <div className="mt-4 divide-y divide-black/[0.06]">{filtered.map(article=><article key={article.id} className="py-4 first:pt-1"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-[#0B2633]">{article.title}</h3><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold">{statusLabel[article.status]}</span></div><p className="mt-1 text-xs text-black/45">/{article.slug} · {article.authorName} · Updated {new Date(article.updatedAt).toLocaleDateString()}</p><p className="mt-2 line-clamp-2 text-sm leading-6 text-black/55">{article.excerpt || article.introduction || "No summary added."}</p><div className="mt-2 flex flex-wrap gap-1">{article.taxonomies.map(item=><span key={item.taxonomy.id} className="rounded-full bg-[#F4FAFC] px-2 py-1 text-[10px] text-[#168DB8]">{item.taxonomy.name}</span>)}</div></div><div className="flex shrink-0 flex-wrap gap-2"><button type="button" onClick={()=>void editArticle(article.id)} className={button+" border border-black/10"}>Edit</button>{article.status==="DRAFT"||article.status==="CHANGES_REQUESTED"?<button type="button" onClick={()=>void workflow(article.id,"submit-review")} className={button+" bg-[#0B2633] text-white"}>Submit</button>:null}{article.status==="IN_REVIEW"?<><button type="button" onClick={()=>void workflow(article.id,"review","APPROVED")} className={button+" bg-emerald-600 text-white"}>Approve</button><button type="button" onClick={()=>void workflow(article.id,"review","CHANGES_REQUESTED")} className={button+" bg-amber-100 text-amber-900"}>Request changes</button></>:null}{article.status==="APPROVED"?<button type="button" onClick={()=>void workflow(article.id,"publish")} className={button+" bg-[#CE26A4] text-white"}>Publish</button>:null}{article.status!=="ARCHIVED"?<button type="button" onClick={()=>void workflow(article.id,"archive")} className={button+" border border-rose-200 text-rose-700"}>Archive</button>:null}</div></div></article>)}</div>}
+        {loading ? <p className="py-10 text-center text-sm text-black/40">Loading publications…</p> : filtered.length===0 ? <div className="py-12 text-center"><p className="font-bold text-[#0B2633]">No articles found</p><p className="mt-1 text-xs text-black/40">Create a new article or adjust your search.</p></div> : <div className="mt-4 divide-y divide-black/[0.06]">{filtered.map(article=><article key={article.id} className="py-4 first:pt-1"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-[#0B2633]">{article.title}</h3><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold">{statusLabel[article.status]}</span></div><p className="mt-1 text-xs text-black/45">/{article.slug} · {article.authorName} · Updated {new Date(article.updatedAt).toLocaleDateString()}</p><p className="mt-2 line-clamp-2 text-sm leading-6 text-black/55">{article.excerpt || article.introduction || "No summary added."}</p><div className="mt-2 flex flex-wrap gap-1">{article.taxonomies.map(item=><span key={item.taxonomy.id} className="rounded-full bg-[#F4FAFC] px-2 py-1 text-[10px] text-[#168DB8]">{item.taxonomy.name}</span>)}</div></div><div className="flex shrink-0 flex-wrap gap-2"><button type="button" onClick={()=>void editArticle(article.id)} className={button+" border border-black/10"}>Edit</button>{article.status!=="ARCHIVED"?<button type="button" onClick={()=>void createPreview(article.id)} disabled={previewingId===article.id} className={button+" border border-[#168DB8] text-[#168DB8]"}>{previewingId===article.id?"Preparing…":"Preview"}</button>:null}{article.status==="DRAFT"||article.status==="CHANGES_REQUESTED"?<button type="button" onClick={()=>void workflow(article.id,"submit-review")} className={button+" bg-[#0B2633] text-white"}>Submit</button>:null}{article.status==="IN_REVIEW"?<><button type="button" onClick={()=>void workflow(article.id,"review","APPROVED")} className={button+" bg-emerald-600 text-white"}>Approve</button><button type="button" onClick={()=>void workflow(article.id,"review","CHANGES_REQUESTED")} className={button+" bg-amber-100 text-amber-900"}>Request changes</button></>:null}{article.status==="APPROVED"?<button type="button" onClick={()=>void workflow(article.id,"publish")} className={button+" bg-[#CE26A4] text-white"}>Publish</button>:null}{article.status!=="ARCHIVED"?<button type="button" onClick={()=>void workflow(article.id,"archive")} className={button+" border border-rose-200 text-rose-700"}>Archive</button>:null}</div></div></article>)}</div>}
       </section>
 
       <aside className="space-y-5">

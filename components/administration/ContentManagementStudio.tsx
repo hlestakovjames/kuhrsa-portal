@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { getToken } from "@/lib/auth";
+import CmsMediaLibrary from "@/components/administration/CmsMediaLibrary";
 
 type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "social" | "events" | "activities";
 type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
@@ -318,6 +319,8 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     if (index < 0 || next < 0 || next >= current.length) return current;
     const copy = [...current]; [copy[index], copy[next]] = [copy[next], copy[index]]; return copy;
   });
+
+  if (view === "media") return <CmsMediaLibrary />;
 
   return <div className="space-y-5">
     <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">

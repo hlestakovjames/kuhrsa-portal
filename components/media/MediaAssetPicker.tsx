@@ -4,6 +4,7 @@ type MediaAssetOption = {
   id: string;
   fileName: string;
   status: string;
+  kind?: "IMAGE" | "VIDEO" | string;
   publicUrl: string | null;
   altText: string | null;
 };
@@ -25,7 +26,8 @@ export default function MediaAssetPicker({
   placeholder = "Select a published image",
   disabled = false,
 }: Props) {
-  const selected = assets.find((asset) => asset.publicUrl === value);
+  const imageAssets = assets.filter((asset) => asset.status === "PUBLISHED" && (asset.kind === undefined || asset.kind === "IMAGE") && !!asset.publicUrl);
+  const selected = imageAssets.find((asset) => asset.publicUrl === value);
 
   return (
     <div className="space-y-2">
@@ -38,7 +40,7 @@ export default function MediaAssetPicker({
           className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm disabled:opacity-50"
         >
           <option value="">{placeholder}</option>
-          {assets.filter((asset) => asset.status === "PUBLISHED" && !!asset.publicUrl).map((asset) => (
+          {imageAssets.map((asset) => (
             <option key={asset.id} value={asset.publicUrl || ""}>{asset.fileName}</option>
           ))}
         </select>

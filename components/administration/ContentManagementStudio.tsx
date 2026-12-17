@@ -60,7 +60,7 @@ const initial: Record<StudioView, Item[]> = {
 const config: Record<StudioView, { title: string; helper: string; field: string; placeholder: string; detailLabel: string; detailPlaceholder: string }> = {
   homepage: { title: "Homepage section editor", helper: "Arrange content blocks that populate the existing public homepage. This changes content order only, not the established page design.", field: "Section name", placeholder: "e.g. Featured student opportunities", detailLabel: "Section purpose / content source", detailPlaceholder: "Describe the block, its content source and any call to action." },
   pages: { title: "Website page editor", helper: "Create a structured content outline for an existing public route. The public frontend keeps its current route, layout and components.", field: "Page title", placeholder: "e.g. Our departments", detailLabel: "Page introduction", detailPlaceholder: "Write the page introduction or editorial summary." },
-  media: { title: "Media asset register", helper: "Register reusable media references and their attribution. Actual binary upload, storage, transformations and access controls require the later media API.", field: "Asset name", placeholder: "e.g. KUHRSA leadership group photo", detailLabel: "Media reference / URL", detailPlaceholder: "Paste a stable asset reference or approved URL." },
+  media: { title: "Media asset register", helper: "Manage reusable image assets in the dedicated Media Library. Upload, metadata, publication and archival are handled by the shared media service.", field: "Asset name", placeholder: "e.g. KUHRSA leadership group photo", detailLabel: "Media reference / URL", detailPlaceholder: "Paste a stable asset reference or approved URL." },
   gallery: { title: "Gallery collection editor", helper: "Curate collections from approved media assets. Do not upload or duplicate event records here.", field: "Gallery title", placeholder: "e.g. Student engagement activities", detailLabel: "Description and media references", detailPlaceholder: "Describe the collection and list approved asset references." },
   banners: { title: "Banner and campaign editor", helper: "Prepare banner copy and destination-specific display details. Scheduling and publication are not active until the backend workflow is connected.", field: "Banner title", placeholder: "e.g. Annual General Meeting", detailLabel: "Message / call to action", detailPlaceholder: "Enter the banner message and optional call-to-action text." },
   social: { title: "Social content planner", helper: "Prepare channel-specific copy and campaign assets. This workspace does not publish to or send content through external social networks.", field: "Campaign / post title", placeholder: "e.g. KUHRSA membership awareness", detailLabel: "Post copy / campaign brief", detailPlaceholder: "Write the core message to adapt for selected social channels." },
@@ -104,7 +104,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const meta = config[view];
 
   useEffect(() => {
-    if (view !== "pages") return;
+    if (!["pages", "gallery", "banners", "social", "events", "activities"].includes(view)) return;
     let active = true;
     const token = getToken();
     if (!token) {
@@ -151,9 +151,10 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     let active = true;
     fetch(API_URL + "/cms/media", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
       .then(async response => {
-        if (!response.ok) return [];
+        if (!response.ok) throw new Error("Unable to load published media assets.");
         const data = await response.json();
-        return Array.isArray(data) ? data as CmsMediaAsset[] : [];
+        if (!Array.isArray(data)) throw new Error("The media service returned an unexpected response.");
+        return data as CmsMediaAsset[];
       })
       .then(data => { if (active) setMediaAssets(data.filter(asset => asset.status === "PUBLISHED" && !!asset.publicUrl)); })
       .catch(() => { if (active) setMediaAssets([]); });
@@ -373,13 +374,13 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
           <label><span className="mb-1 block text-xs font-bold text-black/60">Alternative text</span><input value={extra} onChange={e=>setExtra(e.target.value)} placeholder="Describe the image for accessibility" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
         </>}
         {view === "gallery" && <>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Approved media references</span><input value={extra} onChange={e=>setExtra(e.target.value)} placeholder="Asset IDs, separated by commas" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Cover media reference</span><input value={secondary} onChange={e=>setSecondary(e.target.value)} placeholder="Approved cover asset ID" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <MediaAssetPicker assets={mediaAssets} value={extra} onChange={setExtra} label="Featured gallery image" placeholder="Select a published gallery image"/>
+          <MediaAssetPicker assets={mediaAssets} value={secondary} onChange={setSecondary} label="Gallery cover image" placeholder="Select a published cover image"/>
         </>}
         {view === "social" && <>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Primary channel</span><select value={channel} onChange={e=>setChannel(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Facebook</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>TikTok</option><option>YouTube</option><option>WhatsApp Channel</option></select></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Hashtags</span><input value={hashtags} onChange={e=>setHashtags(e.target.value)} placeholder="#KUHRSA #StudentCommunity" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Creative asset reference</span><input value={secondary} onChange={e=>setSecondary(e.target.value)} placeholder="Approved media asset ID" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <MediaAssetPicker assets={mediaAssets} value={secondary} onChange={setSecondary} label="Creative image" placeholder="Select a published creative asset"/>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Planned publication date</span><input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
         </>}
         {(view === "events" || view === "activities") && <>
@@ -387,13 +388,13 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
           <label><span className="mb-1 block text-xs font-bold text-black/60">Publishing destination</span><select value={destination} onChange={e=>setDestination(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Public website</option><option>Member Portal</option><option>Both destinations</option></select></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Audience</span><select value={audience} onChange={e=>setAudience(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Public</option><option>All members</option><option>Active members</option><option>Executive team</option></select></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Publicity priority</span><select value={priority} onChange={e=>setPriority(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Normal</option><option>Featured</option><option>Urgent</option></select></label>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Cover media reference</span><input value={secondary} onChange={e=>setSecondary(e.target.value)} placeholder="Approved media asset ID" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <MediaAssetPicker assets={mediaAssets} value={secondary} onChange={setSecondary} label="Cover image" placeholder="Select a published cover image"/>
         </>}
         {view === "banners" && <>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Destination</span><select value={destination} onChange={e=>setDestination(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Public website</option><option>Member Portal</option><option>Both destinations</option></select></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Audience</span><select value={audience} onChange={e=>setAudience(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Public</option><option>All members</option><option>Active members</option><option>Executive team</option></select></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Display placement</span><select value={placement} onChange={e=>setPlacement(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"><option>Homepage</option><option>Portal dashboard</option><option>Page section</option><option>News highlight</option></select></label>
-          <label><span className="mb-1 block text-xs font-bold text-black/60">Media reference</span><input value={secondary} onChange={e=>setSecondary(e.target.value)} placeholder="Approved banner image asset" className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
+          <MediaAssetPicker assets={mediaAssets} value={secondary} onChange={setSecondary} label="Banner image" placeholder="Select a published banner image"/>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Call-to-action label</span><input value={ctaLabel} onChange={e=>setCtaLabel(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Call-to-action URL</span><input value={ctaUrl} onChange={e=>setCtaUrl(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Start date</span><input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm"/></label>

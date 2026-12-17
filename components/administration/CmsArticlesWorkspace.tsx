@@ -139,6 +139,27 @@ export default function CmsArticlesWorkspace() {
     finally { setTaxonomySaving(false); }
   };
 
+  const editTaxonomy = async (item: Taxonomy) => {
+    const name = window.prompt("Taxonomy name", item.name);
+    if (name === null || !name.trim()) return;
+    const slug = window.prompt("Taxonomy slug", item.slug);
+    if (slug === null || !slug.trim()) return;
+    try {
+      await request("/cms/articles/taxonomies/" + item.id, { method: "PATCH", body: JSON.stringify({ name: name.trim(), slug: slug.trim().toLowerCase() }) });
+      setNotice("Taxonomy item updated.");
+      await refresh();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to update taxonomy item."); }
+  };
+
+  const removeTaxonomy = async (item: Taxonomy) => {
+    if (!window.confirm("Delete the taxonomy item \"" + item.name + "\"? Items assigned to articles cannot be deleted.")) return;
+    try {
+      await request("/cms/articles/taxonomies/" + item.id + "/delete", { method: "POST" });
+      setNotice("Taxonomy item deleted.");
+      await refresh();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to delete taxonomy item."); }
+  };
+
   const filtered = articles.filter(article =>
     (filter === "ALL" || article.status === filter) &&
     (article.title + " " + article.slug + " " + article.authorName + " " + article.excerpt).toLowerCase().includes(query.toLowerCase()),
@@ -187,7 +208,7 @@ export default function CmsArticlesWorkspace() {
       <section className="space-y-3 rounded-2xl border border-black/[0.06] p-4">
         <div><h3 className="font-black text-[#0B2633]">Editorial taxonomies</h3><p className="mt-1 text-xs text-black/45">Assign categories, topics, series, contributors and tags.</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {(["CATEGORY","TOPIC","SERIES","CONTRIBUTOR","TAG"] as TaxonomyType[]).map(type=><div key={type}><p className="mb-2 text-[10px] font-black uppercase tracking-wider text-black/45">{taxonomyLabels[type]}</p><div className="max-h-36 space-y-2 overflow-y-auto rounded-xl border border-black/10 p-3">{taxonomies.filter(item=>item.type===type).map(item=><label key={item.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={form.taxonomyIds.includes(item.id)} onChange={e=>setForm(v=>({...v,taxonomyIds:e.target.checked?[...v.taxonomyIds,item.id]:v.taxonomyIds.filter(id=>id!==item.id)}))}/>{item.name}</label>)}{taxonomies.every(item=>item.type!==type)&&<p className="text-xs text-black/35">No {taxonomyLabels[type].toLowerCase()} entries yet.</p>}</div></div>)}
+          {(["CATEGORY","TOPIC","SERIES","CONTRIBUTOR","TAG"] as TaxonomyType[]).map(type=><div key={type}><p className="mb-2 text-[10px] font-black uppercase tracking-wider text-black/45">{taxonomyLabels[type]}</p><div className="max-h-36 space-y-2 overflow-y-auto rounded-xl border border-black/10 p-3">{taxonomies.filter(item=>item.type===type).map(item=><div key={item.id} className="flex items-center gap-2 text-xs"><label className="flex min-w-0 flex-1 items-center gap-2"><input type="checkbox" checked={form.taxonomyIds.includes(item.id)} onChange={e=>setForm(v=>({...v,taxonomyIds:e.target.checked?[...v.taxonomyIds,item.id]:v.taxonomyIds.filter(id=>id!==item.id)}))}/><span className="truncate">{item.name}</span></label><button type="button" onClick={()=>void editTaxonomy(item)} className="text-[10px] font-bold text-[#168DB8]">Edit</button><button type="button" onClick={()=>void removeTaxonomy(item)} className="text-[10px] font-bold text-rose-600">Delete</button></div>)}{taxonomies.every(item=>item.type!==type)&&<p className="text-xs text-black/35">No {taxonomyLabels[type].toLowerCase()} entries yet.</p>}</div></div>)}
         </div>
       </section>
 

@@ -227,7 +227,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
         setPageSections([{ heading: "", body: "", imageUrl: "", imageAlt: "" }]);
         setHeroImageUrl(""); setHeroImageAlt("");
         setEditingPageId(null);
-        setNotice(editingPageId ? "Page changes saved to the KUHRSA backend. The page remains unpublished." : "Page draft saved to the KUHRSA backend. It is not published.");
+        setNotice(editingPageId ? "Page changes saved. The page remains unpublished." : "Page draft saved. It is not published.");
       } catch (error) {
         setNotice(error instanceof Error ? error.message : "Unable to save the page draft.");
       } finally {

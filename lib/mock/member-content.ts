@@ -23,6 +23,8 @@ export const memberContentMock = {
       expiresAt: "",
       acknowledgementRequired: false,
       pinned: false,
+      ctaLabel: "",
+      ctaUrl: "",
       date: "05 September 2026",
       status: "Published",
       excerpt:
@@ -36,6 +38,8 @@ export const memberContentMock = {
       expiresAt: "2026-12-20T17:00",
       acknowledgementRequired: true,
       pinned: false,
+      ctaLabel: "",
+      ctaUrl: "",
       date: "03 September 2026",
       status: "Published",
       excerpt:

@@ -89,11 +89,110 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [notice, setNotice] = useState("");
+  const [loadingPages, setLoadingPages] = useState(false);
+  const [savingPage, setSavingPage] = useState(false);
   const meta = config[view];
 
-  const addItem = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    if (view !== "pages") return;
+    let active = true;
+    const token = getToken();
+    if (!token) {
+      setItems([]);
+      setNotice("Your session is unavailable. Sign in again to manage website pages.");
+      return () => { active = false; };
+    }
+    setItems([]);
+    setLoadingPages(true);
+    setNotice("");
+    fetch(`${API_URL}/cms/pages`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+      .then(async response => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.message || "Unable to load website pages.");
+        if (!Array.isArray(data)) throw new Error("The CMS returned an unexpected page-list response.");
+        return data as CmsPageSummary[];
+      })
+      .then(pages => {
+        if (active) setItems(pages.map(page => ({
+          id: page.id,
+          title: page.title,
+          detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`,
+          status: page.status === "ARCHIVED" ? "Archived" : "Draft",
+        })));
+      })
+      .catch(error => {
+        if (active) {
+          setItems([]);
+          setNotice(error instanceof Error ? error.message : "Unable to load website pages.");
+        }
+      })
+      .finally(() => { if (active) setLoadingPages(false); });
+    return () => { active = false; };
+  }, [view]);
+
+  const addItem = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim() || !detail.trim()) return;
+    if (view === "pages") {
+      const token = getToken();
+      if (!token) {
+        setNotice("Your session is unavailable. Sign in again before saving.");
+        return;
+      }
+      const normalizedSlug = slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (!normalizedSlug) {
+        setNotice("Enter the existing page route as a lowercase slug.");
+        return;
+      }
+      const sections = pageSections
+        .filter(section => section.heading.trim() || section.body.trim())
+        .map(section => ({ type: "section", heading: section.heading.trim(), body: section.body.trim() }));
+      setSavingPage(true);
+      setNotice("");
+      try {
+        const response = await fetch(`${API_URL}/cms/pages`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            slug: normalizedSlug,
+            title: title.trim(),
+            introduction: detail.trim(),
+            sections,
+            seoTitle: seoTitle.trim() || undefined,
+            seoDescription: seoDescription.trim() || undefined,
+          }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(Array.isArray(data?.message) ? data.message.join(", ") : data?.message || "Unable to save the page draft.");
+        }
+        const page = data as CmsPageSummary;
+        setItems(current => [{
+          id: page.id,
+          title: page.title,
+          detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`,
+          status: "Draft",
+        }, ...current]);
+        setTitle("");
+        setDetail("");
+        setSlug("");
+        setSeoTitle("");
+        setSeoDescription("");
+        setPageSections([{ heading: "", body: "" }]);
+        setNotice("Page draft saved to the KUHRSA backend. It is not published.");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "Unable to save the page draft.");
+      } finally {
+        setSavingPage(false);
+      }
+      return;
+    }
     let description = detail.trim();
     if (view === "pages") description += ` · Route: /${slug.trim().replace(/^\/+/, "") || "to-be-defined"} · SEO: ${seoTitle.trim() || "not set"}`;
     if (view === "media") description += ` · Type: ${assetType} · Alt text: ${extra.trim() || "not set"} · Credit: ${credit.trim() || "not set"} · Rights: ${rights}`;

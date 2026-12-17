@@ -5,7 +5,7 @@ import { getToken } from "@/lib/auth";
 
 type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "social" | "events" | "activities";
 type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
-type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED" | "ARCHIVED"; updatedAt: string };
+type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED" | "ARCHIVED"; publishedRevisionNumber?: number | null; updatedAt: string };
 type CmsPageDetail = CmsPageSummary & { sections: Record<string, unknown>[]; seoTitle: string | null; seoDescription: string | null };
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://kuhrsa.nexushubgroup.co.ke";
@@ -298,7 +298,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
       const refresh = await fetch(`${API_URL}/cms/pages`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (refresh.ok) {
         const pages = await refresh.json() as CmsPageSummary[];
-        setItems(pages.map(page => ({ id: page.id, title: page.title, detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`, status: page.status, slug: page.slug })));
+        setItems(pages.map(page => ({ id: page.id, title: page.title, detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}${page.publishedRevisionNumber ? ` · Live revision ${page.publishedRevisionNumber}` : ""}`, status: page.status, slug: page.slug })));
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The page workflow action failed.");

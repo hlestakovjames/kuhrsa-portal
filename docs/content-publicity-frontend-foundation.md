@@ -12,7 +12,8 @@ This frontend-first increment expands the authenticated KUHRSA Administration Po
 - Administration views for all content, portal content, shared publishing, homepage management, website pages, news, announcements, articles/blog, event/activity publicity, media, galleries, banners, social content, publishing, calendar, workflow, templates, analytics and content-level website settings.
 - Dedicated preview editors for homepage section ordering, existing website page outlines and repeatable page sections, media asset references with alt text/credits/usage rights, gallery collections with approved media references, banners with placement/audience/destination/call-to-action/schedule metadata, social campaign drafts with channel/hashtag/asset planning, and event/activity publicity linked to existing operational record IDs.
 - Preserve the existing public website route structure and presentation components. This portal change does not redesign or replace public website pages.
-- Existing member-facing content routes remain read-only consumption surfaces pending the later API integration stage.
+- Member-facing announcement previews display priority, pinned state, expiry metadata and acknowledgement requirements; acknowledgement and action-link behavior remain local preview interactions until API integration.
+- Existing member-facing content routes remain consumption surfaces pending the later API integration stage.
 
 ## Destination model
 
@@ -21,7 +22,9 @@ A single content record can target:
 - Member Portal
 - Both destinations
 
-Audience selection is represented separately from destination selection. Backend authorization and audience enforcement must be authoritative; the frontend controls are presentation only.
+Audience selection is represented separately from destination selection. Restricted audiences (members, active members, executive team and administrators) cannot be assigned to the public website in the editor; changing to a restricted audience clears the public destination. Backend authorization and audience enforcement must still be authoritative; the frontend controls are presentation only.
+
+Announcement and notice records also carry priority, optional expiry, pinned/featured presentation, acknowledgement requirement and optional action label/URL. These are editorial/display attributes only. Expiry enforcement and acknowledgement persistence require backend support. No email, SMS or WhatsApp delivery is initiated by these controls.
 
 ## Ownership boundaries
 

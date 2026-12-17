@@ -5,9 +5,9 @@ import { getToken } from "@/lib/auth";
 
 type StudioView = "homepage" | "pages" | "media" | "gallery" | "banners" | "social" | "events" | "activities";
 type Item = { id: string | number; title: string; detail: string; status: string; slug?: string };
-type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "ARCHIVED"; updatedAt: string };
+type CmsPageSummary = { id: string; slug: string; title: string; introduction: string | null; status: "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED" | "ARCHIVED"; updatedAt: string };
 type CmsPageDetail = CmsPageSummary & { sections: Record<string, unknown>[]; seoTitle: string | null; seoDescription: string | null };
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";\nconst PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://kuhrsa.nexushubgroup.co.ke";
 
 const initial: Record<StudioView, Item[]> = {
   homepage: [
@@ -93,7 +93,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
   const [loadingPages, setLoadingPages] = useState(false);
   const [savingPage, setSavingPage] = useState(false);
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
-  const [archivingPageId, setArchivingPageId] = useState<string | null>(null);
+  const [archivingPageId, setArchivingPageId] = useState<string | null>(null);\n  const [previewLink, setPreviewLink] = useState<string | null>(null);
   const meta = config[view];
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
           id: page.id,
           title: page.title,
           detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`,
-          status: page.status === "ARCHIVED" ? "Archived" : "Draft",
+          status: page.status,
           slug: page.slug,
         })));
       })
@@ -182,7 +182,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
           id: page.id,
           title: page.title,
           detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`,
-          status: page.status === "ARCHIVED" ? "Archived" : "Draft",
+          status: page.status,
           slug: page.slug,
         };
         setItems(current => editingPageId
@@ -267,6 +267,43 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     }
   };
 
+  const runPageAction = async (id: string, action: "submit-review" | "preview-grants" | "review" | "publish", decision?: "APPROVED" | "CHANGES_REQUESTED") => {
+    const token = getToken();
+    if (!token) { setNotice("Your session is unavailable. Sign in again to continue."); return; }
+    let body: string | undefined;
+    if (action === "review") {
+      const notes = window.prompt(decision === "APPROVED" ? "Optional approval note:" : "Explain the changes required:");
+      if (notes === null) return;
+      if (decision === "CHANGES_REQUESTED" && !notes.trim()) { setNotice("A reason is required when requesting changes."); return; }
+      body = JSON.stringify({ decision, notes });
+    }
+    if (action === "publish" && !window.confirm("Publish the currently approved page revision?")) return;
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/cms/pages/${id}/${action}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+        ...(body ? { body } : {}),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.message || "The page workflow action could not be completed.");
+      if (action === "preview-grants") {
+        const url = `${PUBLIC_SITE_URL}/preview/${data.token}`;
+        setPreviewLink(url);
+        setNotice(`Preview generated for revision ${data.revisionNumber}. It expires at ${new Date(data.expiresAt).toLocaleString()}.`);
+      } else {
+        setNotice(action === "submit-review" ? "Page submitted for editorial review." : action === "review" ? decision === "APPROVED" ? "Revision approved. Publishing remains a separate action." : "Changes requested. The editor must update the page and submit a new revision." : "Page published.");
+      }
+      const refresh = await fetch(`${API_URL}/cms/pages`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      if (refresh.ok) {
+        const pages = await refresh.json() as CmsPageSummary[];
+        setItems(pages.map(page => ({ id: page.id, title: page.title, detail: `${page.introduction || "No introduction yet"} · Route: /${page.slug}`, status: page.status, slug: page.slug })));
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The page workflow action failed.");
+    }
+  };
+
   const cancelPageEdit = () => {
     setEditingPageId(null); setTitle(""); setDetail(""); setSlug("");
     setSeoTitle(""); setSeoDescription(""); setPageSections([{ heading: "", body: "" }]);
@@ -330,7 +367,7 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
     </section>
     <section className="rounded-3xl bg-white p-5 ring-1 ring-black/[0.06] sm:p-6">
       <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-black text-[#0B2633]">Current {view === "pages" ? "page register" : view === "homepage" ? "homepage sections" : view === "media" ? "media assets" : view === "gallery" ? "gallery collections" : view === "banners" ? "banners" : view === "social" ? "social drafts" : view === "events" ? "event publicity" : "activity publicity"}</h2><p className="mt-1 text-xs text-black/40">{view === "pages" ? "Saved page drafts from the KUHRSA backend." : "Illustrative starter entries and local additions."}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{items.length} items</span></div>
-      <div className="mt-4 space-y-3">{loadingPages ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-black/50">Loading saved page drafts…</p> : view === "pages" && items.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-black/50">No saved page drafts were returned. Existing public website pages remain unchanged until a future migration and publishing workflow.</p> : items.map((item,index)=><article key={item.id} className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] p-4 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-black text-[#0B2633]">{item.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">{item.status}</span></div><p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-black/50">{item.detail}</p></div><div className="flex shrink-0 items-center gap-2">{view === "pages" ? <><button type="button" onClick={()=>editPage(String(item.id))} disabled={item.status === "Archived" || archivingPageId === item.id} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-40">Edit</button><button type="button" onClick={()=>archivePage(String(item.id))} disabled={item.status === "Archived" || archivingPageId === item.id} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600 disabled:opacity-40">{archivingPageId === item.id ? "Archiving…" : item.status === "Archived" ? "Archived" : "Archive"}</button></> : <><button type="button" onClick={()=>move(item.id,-1)} disabled={index===0} aria-label={`Move ${item.title} up`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↑</button><button type="button" onClick={()=>move(item.id,1)} disabled={index===items.length-1} aria-label={`Move ${item.title} down`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↓</button><button type="button" onClick={()=>setItems(current=>current.filter(entry=>entry.id!==item.id))} aria-label={`Remove ${item.title} from preview`} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600">Remove</button></>}</div></article>)}</div>
+      <div className="mt-4 space-y-3">{loadingPages ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-black/50">Loading saved page drafts…</p> : view === "pages" && items.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-black/50">No saved page drafts were returned. Existing public website pages remain unchanged until a future migration and publishing workflow.</p> : items.map((item,index)=><article key={item.id} className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] p-4 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-black text-[#0B2633]">{item.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">{item.status}</span></div><p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-black/50">{item.detail}</p></div><div className="flex shrink-0 items-center gap-2">{view === "pages" ? <><button type="button" onClick={()=>editPage(String(item.id))} disabled={item.status === "ARCHIVED" || archivingPageId === item.id} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-40">Edit</button><button type="button" onClick={()=>runPageAction(String(item.id),"preview-grants")} disabled={item.status === "ARCHIVED"} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-40">Preview</button>{(item.status === "DRAFT" || item.status === "CHANGES_REQUESTED") && <button type="button" onClick={()=>runPageAction(String(item.id),"submit-review")} className="rounded-lg border px-3 py-2 text-xs font-bold">Submit for review</button>}{item.status === "IN_REVIEW" && <><button type="button" onClick={()=>runPageAction(String(item.id),"review","APPROVED")} className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700">Approve</button><button type="button" onClick={()=>runPageAction(String(item.id),"review","CHANGES_REQUESTED")} className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-bold text-amber-700">Request changes</button></>}{item.status === "APPROVED" && <button type="button" onClick={()=>runPageAction(String(item.id),"publish")} className="rounded-lg bg-[#168DB8] px-3 py-2 text-xs font-bold text-white">Publish</button>}<button type="button" onClick={()=>archivePage(String(item.id))} disabled={item.status === "ARCHIVED" || archivingPageId === item.id} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600 disabled:opacity-40">{archivingPageId === item.id ? "Archiving…" : item.status === "ARCHIVED" ? "Archived" : "Archive"}</button></> : <><button type="button" onClick={()=>move(item.id,-1)} disabled={index===0} aria-label={`Move ${item.title} up`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↑</button><button type="button" onClick={()=>move(item.id,1)} disabled={index===items.length-1} aria-label={`Move ${item.title} down`} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-30">↓</button><button type="button" onClick={()=>setItems(current=>current.filter(entry=>entry.id!==item.id))} aria-label={`Remove ${item.title} from preview`} className="rounded-lg border border-rose-100 px-3 py-2 text-xs font-bold text-rose-600">Remove</button></>}</div></article>)}</div>
     </section>
   </div>;
 }

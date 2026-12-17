@@ -194,7 +194,6 @@ export default function ContentManagementStudio({ view }: { view: StudioView }) 
       return;
     }
     let description = detail.trim();
-    if (view === "pages") description += ` · Route: /${slug.trim().replace(/^\/+/, "") || "to-be-defined"} · SEO: ${seoTitle.trim() || "not set"}`;
     if (view === "media") description += ` · Type: ${assetType} · Alt text: ${extra.trim() || "not set"} · Credit: ${credit.trim() || "not set"} · Rights: ${rights}`;
     if (view === "gallery") description += ` · Assets: ${extra.trim() || "not selected"} · Cover: ${secondary.trim() || "not selected"}`;
     if (view === "banners") description += ` · ${destination} · ${audience} · Placement: ${placement} · CTA: ${ctaLabel.trim() || "none"} (${ctaUrl.trim() || "no URL"}) · Media: ${secondary.trim() || "not selected"} · ${start || "no start"} to ${end || "no end"}`;

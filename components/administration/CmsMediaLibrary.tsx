@@ -22,6 +22,9 @@ type MediaAsset = {
   height: number | null;
   durationSeconds: number | null;
   tags: string[];
+  licenseName: string | null;
+  rightsHolder: string | null;
+  licenseExpiresAt: string | null;
   status: "PENDING_UPLOAD" | "DRAFT" | "PUBLISHED" | "ARCHIVED" | "REJECTED";
   publicUrl: string | null;
   createdAt: string;
@@ -82,6 +85,10 @@ function MediaCard({ asset, onChange, onError }: {
   const [caption, setCaption] = useState(asset.caption || "");
   const [credit, setCredit] = useState(asset.credit || "");
   const [tags, setTags] = useState((asset.tags || []).join(", "));
+  const [licenseName, setLicenseName] = useState(asset.licenseName || "");
+  const [rightsHolder, setRightsHolder] = useState(asset.rightsHolder || "");
+  const [licenseExpiresAt, setLicenseExpiresAt] = useState(asset.licenseExpiresAt ? asset.licenseExpiresAt.slice(0, 10) : "");
+  const [usage, setUsage] = useState<{ total: number; references: { contentType: string; title: string; slug: string | null }[] } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -89,7 +96,10 @@ function MediaCard({ asset, onChange, onError }: {
     setCaption(asset.caption || "");
     setCredit(asset.credit || "");
     setTags((asset.tags || []).join(", "));
-  }, [asset.altText, asset.caption, asset.credit, asset.tags]);
+    setLicenseName(asset.licenseName || "");
+    setRightsHolder(asset.rightsHolder || "");
+    setLicenseExpiresAt(asset.licenseExpiresAt ? asset.licenseExpiresAt.slice(0, 10) : "");
+  }, [asset.altText, asset.caption, asset.credit, asset.tags, asset.licenseName, asset.rightsHolder, asset.licenseExpiresAt]);
 
   const save = async () => {
     setBusy(true);
@@ -101,6 +111,9 @@ function MediaCard({ asset, onChange, onError }: {
           caption,
           credit,
           tags: tags.split(",").map(tag => tag.trim()).filter(Boolean),
+          licenseName: licenseName || null,
+          rightsHolder: rightsHolder || null,
+          licenseExpiresAt: licenseExpiresAt || null,
         }),
       });
       onChange({ ...asset, ...updated });
@@ -124,7 +137,21 @@ function MediaCard({ asset, onChange, onError }: {
   };
 
   const archive = async () => {
-    if (!window.confirm("Archive this media asset from the library? Existing published content will retain its media URL.")) return;
+    setBusy(true);
+    try {
+      const result = await apiRequest("/cms/media/" + asset.id + "/usage");
+      const count = Number(result?.total) || 0;
+      const references = Array.isArray(result?.references) ? result.references : [];
+      const details = references.slice(0, 5).map((item: { contentType: string; title: string; slug: string | null }) => "• " + item.contentType + ": " + item.title + (item.slug ? " (" + item.slug + ")" : "")).join("\\n");
+      const warning = count ? "\\n\\nCurrently referenced by " + count + " published item(s):\\n" + details + (count > 5 ? "\\n…and " + (count - 5) + " more." : "") + "\\n\\nArchiving hides this asset from the library, but the existing published media URL remains available." : "\\n\\nNo published page or article references were found.";
+      setUsage({ total: count, references });
+      if (!window.confirm("Archive this media asset?" + warning)) return;
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Unable to check where this media is used.");
+      return;
+    } finally {
+      setBusy(false);
+    }
     setBusy(true);
     try {
       await apiRequest("/cms/media/" + asset.id, { method: "DELETE" });
@@ -174,6 +201,9 @@ function MediaCard({ asset, onChange, onError }: {
           <span className="mb-1 block text-xs font-bold text-black/60">Tags</span>
           <input value={tags} onChange={event => setTags(event.target.value)} placeholder="e.g. orientation, students, campus" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" />
         </label>
+        <label className="block"><span className="mb-1 block text-xs font-bold text-black/60">License / usage terms</span><input value={licenseName} onChange={event => setLicenseName(event.target.value)} placeholder="e.g. KUHRSA-owned, CC BY 4.0, permission granted" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" /></label>
+        <label className="block"><span className="mb-1 block text-xs font-bold text-black/60">Rights holder</span><input value={rightsHolder} onChange={event => setRightsHolder(event.target.value)} placeholder="Owner or rights holder" className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" /></label>
+        <label className="block"><span className="mb-1 block text-xs font-bold text-black/60">Permission / license expiry</span><input type="date" value={licenseExpiresAt} onChange={event => setLicenseExpiresAt(event.target.value)} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[#168DB8]" /></label>
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" onClick={save} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-40">{busy ? "Saving…" : "Save details"}</button>
           {asset.status === "DRAFT" && <button type="button" onClick={publish} disabled={busy} className="rounded-xl bg-[#0B2633] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">{busy ? "Working…" : "Publish media"}</button>}
@@ -187,11 +217,14 @@ function MediaCard({ asset, onChange, onError }: {
 
 export default function CmsMediaLibrary() {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [altText, setAltText] = useState("");
   const [caption, setCaption] = useState("");
   const [credit, setCredit] = useState("");
   const [tags, setTags] = useState("");
+  const [licenseName, setLicenseName] = useState("");
+  const [rightsHolder, setRightsHolder] = useState("");
+  const [licenseExpiresAt, setLicenseExpiresAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
@@ -231,60 +264,45 @@ export default function CmsMediaLibrary() {
 
   const upload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!file) return;
-    const isImage = IMAGE_TYPES.includes(file.type);
-    const isVideo = VIDEO_TYPES.includes(file.type);
-    if (!isImage && !isVideo) {
-      setNotice("Choose JPEG, PNG, WebP or AVIF images, or MP4 and WebM videos.");
-      return;
-    }
-    const maxBytes = isVideo ? 100 * 1024 * 1024 : 12 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      setNotice(isVideo ? "Videos must be 100 MB or smaller." : "Images must be 12 MB or smaller.");
-      return;
-    }
+    if (!files.length) return;
     setUploading(true);
-    setNotice("Preparing secure upload…");
-    try {
-      const durationSeconds = isVideo ? await readVideoDuration(file) : undefined;
-      if (durationSeconds !== undefined && durationSeconds > 3600) {
-        throw new Error("Videos must be 60 minutes or shorter.");
+    const failures: string[] = [];
+    let completed = 0;
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      const isImage = IMAGE_TYPES.includes(file.type);
+      const isVideo = VIDEO_TYPES.includes(file.type);
+      if (!isImage && !isVideo) { failures.push(file.name + ": unsupported format"); continue; }
+      const maxBytes = isVideo ? 100 * 1024 * 1024 : 12 * 1024 * 1024;
+      if (file.size > maxBytes) { failures.push(file.name + ": exceeds the size limit"); continue; }
+      try {
+        setNotice("Uploading " + (index + 1) + " of " + files.length + ": " + file.name);
+        const durationSeconds = isVideo ? await readVideoDuration(file) : undefined;
+        if (durationSeconds !== undefined && durationSeconds > 3600) throw new Error("Video exceeds 60 minutes.");
+        const intent = await apiRequest("/cms/media/upload-intent", {
+          method: "POST",
+          body: JSON.stringify({
+            fileName: file.name, contentType: file.type, sizeBytes: file.size,
+            altText: isImage ? altText : undefined, caption, credit,
+            tags: tags.split(",").map(tag => tag.trim()).filter(Boolean),
+            licenseName: licenseName || undefined, rightsHolder: rightsHolder || undefined,
+            licenseExpiresAt: licenseExpiresAt || undefined, durationSeconds,
+          }),
+        });
+        const put = await fetch(intent.uploadUrl, { method: "PUT", headers: intent.requiredHeaders || { "Content-Type": file.type }, body: file });
+        if (!put.ok) throw new Error("File transfer failed.");
+        await apiRequest("/cms/media/" + intent.asset.id + "/complete", { method: "POST" });
+        completed++;
+      } catch (error) {
+        failures.push(file.name + ": " + (error instanceof Error ? error.message : "upload failed"));
       }
-      const intent = await apiRequest("/cms/media/upload-intent", {
-        method: "POST",
-        body: JSON.stringify({
-          fileName: file.name,
-          contentType: file.type,
-          sizeBytes: file.size,
-          altText: isImage ? altText : undefined,
-          caption,
-          credit,
-          tags: tags.split(",").map(tag => tag.trim()).filter(Boolean),
-          durationSeconds,
-        }),
-      });
-      const put = await fetch(intent.uploadUrl, {
-        method: "PUT",
-        headers: intent.requiredHeaders || { "Content-Type": file.type },
-        body: file,
-      });
-      if (!put.ok) throw new Error("The media file could not be uploaded. Please try again.");
-      setNotice("Verifying media and saving it as a private draft…");
-      await apiRequest("/cms/media/" + intent.asset.id + "/complete", { method: "POST" });
-      setFile(null);
-      setAltText("");
-      setCaption("");
-      setCredit("");
-      setTags("");
-      const input = document.getElementById("cms-media-file") as HTMLInputElement | null;
-      if (input) input.value = "";
-      await load(1, search, kindFilter, filter, sort, tagFilter);
-      setNotice((isVideo ? "Video" : "Image") + " uploaded and verified. It remains private until you publish it.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Media upload failed.");
-    } finally {
-      setUploading(false);
     }
+    setFiles([]);
+    const input = document.getElementById("cms-media-file") as HTMLInputElement | null;
+    if (input) input.value = "";
+    await load(1, search, kindFilter, filter, sort, tagFilter);
+    setNotice(completed + " of " + files.length + " file(s) uploaded and verified as private drafts." + (failures.length ? " Issues: " + failures.join("; ") : " Publish each asset when it is ready."));
+    setUploading(false);
   };
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
@@ -311,16 +329,19 @@ export default function CmsMediaLibrary() {
         <form onSubmit={upload} className="mt-5 grid gap-3 rounded-2xl bg-[#F8FBFC] p-4 sm:grid-cols-2">
           <label className="sm:col-span-2">
             <span className="mb-1 block text-xs font-bold text-black/60">Choose image or video</span>
-            <input id="cms-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" required onChange={event => setFile(event.target.files?.[0] || null)} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#0B2633] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
-            <span className="mt-1 block text-[11px] text-black/40">Images: JPEG, PNG, WebP or AVIF up to 12 MB. Videos: MP4 or WebM up to 100 MB. Unsupported and executable formats are rejected.</span>
+            <input id="cms-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" required multiple onChange={event => setFiles(Array.from(event.target.files || []))} className="w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#0B2633] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
+            <span className="mt-1 block text-[11px] text-black/40">Select multiple files. Images: JPEG, PNG, WebP or AVIF up to 12 MB each. Videos: MP4 or WebM up to 100 MB each. Unsupported and executable formats are rejected.</span>
           </label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Alternative text (images)</span><input value={altText} onChange={event => setAltText(event.target.value)} placeholder="Describe the image" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
           <label><span className="mb-1 block text-xs font-bold text-black/60">Photographer / source credit</span><input value={credit} onChange={event => setCredit(event.target.value)} placeholder="Source or rights holder" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
           <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Caption / description</span><input value={caption} onChange={event => setCaption(event.target.value)} placeholder="Short media caption" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">License / usage terms</span><input value={licenseName} onChange={event => setLicenseName(event.target.value)} placeholder="KUHRSA-owned, CC BY 4.0, permission granted" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">Rights holder</span><input value={rightsHolder} onChange={event => setRightsHolder(event.target.value)} placeholder="Owner or rights holder" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
+          <label><span className="mb-1 block text-xs font-bold text-black/60">License expiry</span><input type="date" value={licenseExpiresAt} onChange={event => setLicenseExpiresAt(event.target.value)} className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
           <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-black/60">Tags (comma-separated)</span><input value={tags} onChange={event => setTags(event.target.value)} placeholder="e.g. orientation, students, campus" className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm" /></label>
           <div className="sm:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-5 text-black/40">Uploads enter private storage first. Only an authorized publish action makes an asset publicly accessible.</p>
-            <button type="submit" disabled={!file || uploading} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40">{uploading ? "Uploading…" : "Upload media"}</button>
+            <button type="submit" disabled={!files.length || uploading} className="rounded-xl bg-[#0B2633] px-5 py-3 text-xs font-black text-white disabled:opacity-40">{uploading ? "Uploading…" : files.length > 1 ? "Upload " + files.length + " media files" : "Upload media"}</button>
           </div>
         </form>
         {notice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{notice}</p>}

@@ -74,7 +74,7 @@ The Administration Content & Publicity workspace uses the authenticated KUHRSA A
 
 Requests use the existing portal bearer token. The backend enforces `content.pages.view` and `content.pages.manage`; client-side controls are not an authorization boundary. Archived pages cannot be edited.
 
-The page workflow also supports submitting revisions for review, recording review decisions, creating time-limited preview grants, publishing approved revisions and archiving pages. The public website resolves published standard CMS pages while preserving existing specialized routes. This does not automatically import existing static website or blog content; each content domain must be migrated through its own approved workflow. Other Content & Publicity workspaces remain clearly labelled local previews until their APIs are delivered.
+The page workflow supports submitting revisions for review, recording review decisions, creating time-limited preview grants, publishing approved revisions and archiving pages. The public website resolves published standard CMS pages while preserving existing specialized routes. The page and article workflows now share the universal private preview route and content-specific public renderers. Other Content & Publicity workspaces remain local preview experiences until their own backend workflows and public renderers are implemented. Existing static website and blog content is not automatically migrated by these CMS workflows.
 
 ## API integration and security
 
@@ -102,7 +102,7 @@ Follow the current project-owner deployment process and controlled operations do
 
 ## CMS page review controls
 
-The Content Management Studio page register connects to the CMS API for page drafts, editing and archiving. The review workflow branch adds actions to generate a time-limited public-site preview, submit a page for review, approve or request changes, and publish an approved revision. The preview link targets the public website's private preview route. These controls depend on the backend review/publishing API and public frontend preview PRs being accepted and deployed together; they are not production-verified by this source change alone.
+The Content Management Studio page register connects to the CMS API for page drafts, editing, archiving, review and publishing. Editors can generate a private, time-limited preview of the latest saved page revision from the page register or directly from the page editor. The Articles & Blog workspace provides the equivalent action through the article preview-grant endpoint. Both workflows open the shared public website preview route, show the saved revision number and expiry, and keep preview separate from save, review, approval and publication. Unsaved editor changes are not included; save first to create a revision that can be previewed. The portal, backend and public renderer changes have been merged and deployed; authenticated end-to-end preview acceptance remains a separate verification requirement.
 
 
 ## CMS media library and page imagery
